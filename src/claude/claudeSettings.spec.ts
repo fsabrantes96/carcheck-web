@@ -2,9 +2,12 @@
 import settingsRaw from '../../.claude/settings.json?raw';
 import skillRaw from '../../.claude/skills/ship-pr/SKILL.md?raw';
 
-// Especificação do .claude/settings.json e da skill ship-pr (arquivo inteiro,
-// frontmatter, allowed-tools, comandos citados e frase do modo auto) (risco 11
-// do docs/audit.md; registro principal no risco 57 do back).
+// Especificação do .claude/settings.json, da skill ship-pr (arquivo inteiro,
+// frontmatter, allowed-tools, comandos citados e frase do modo auto) e dos
+// agentes de .claude/agents/ (todo comando que produz diff com --no-ext-diff
+// --no-textconv logo depois do subcomando e nenhum git commit com -m ou
+// --message) (risco 11 do docs/audit.md; registro principal no risco 57 do
+// back).
 //
 // ATENÇÃO: o matcher abaixo é uma aproximação da sintaxe documentada em
 // https://code.claude.com/docs/en/permissions (todo `*` casa qualquer texto,
@@ -447,6 +450,39 @@ const INLINE_PROSE_MENTIONS: Record<string, number> = {
   'git diff --output': 1,
 };
 
+// git commit com a mensagem na linha de comando: -m (sozinho, junto com outras
+// opções curtas, como -am, ou colado no valor, como -m"x") ou --message e suas
+// abreviações (--m...). A regra 6 do CLAUDE.md manda usar -F com um arquivo.
+const COMMIT = /^git commit(?:\s|$)/;
+const MESSAGE_FLAG = /(?:^|\s)(?:-[A-Za-z]*m|--m)/;
+
+function usesCommitMessageFlag(command: string): boolean {
+  const text = withoutPrompt(command);
+  return (
+    COMMIT.test(text) && MESSAGE_FLAG.test(text.slice('git commit'.length))
+  );
+}
+
+// Agentes do projeto (.claude/agents/*.md), em ordem alfabética. Cada um é lido
+// inteiro: frontmatter, blocos de código e código inline. A pasta é listada
+// pelo import.meta.glob do Vite, na transformação deste arquivo (o
+// tsconfig.app.json não tem os tipos do Node, então não há readdirSync); com o
+// dot: false do Vite, um .md oculto da pasta não é listado. As chaves vêm
+// ordenadas aqui, e cada texto passa pelo lf().
+const agentsRaw = import.meta.glob('../../.claude/agents/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const agentFiles = Object.keys(agentsRaw).sort();
+
+function agentCommands(): string[] {
+  return agentFiles.flatMap((path) => {
+    const text = lf(agentsRaw[path] ?? '');
+    return [...codeBlockLines(text), ...inlineCode(text)];
+  });
+}
+
 describe('settings.json do Claude Code', () => {
   it('tem o SHA256 fixado em SETTINGS_SHA256 (constante deste repositório; a igualdade com o carcheck-api é conferida à mão)', async () => {
     expect(await sha256(settingsText)).toBe(SETTINGS_SHA256);
@@ -716,6 +752,24 @@ describe('auto-teste do predicado de comandos que produzem diff', () => {
   });
 });
 
+describe('auto-teste do predicado de git commit com -m', () => {
+  it.each<[string, boolean]>([
+    ['git commit -m "msg"', true],
+    ['git commit -am "msg"', true],
+    ['git commit -m"msg"', true],
+    ['git commit --message="msg"', true],
+    ['git commit --mess "msg"', true],
+    ['$ git commit -m "msg"', true],
+    ['git commit -F <arquivo>', false],
+    ['git commit --amend', false],
+    ['git commit -F msg.txt --no-verify', false],
+    ['git log -m', false],
+    ['git commitx -m x', false],
+  ])('%j usa -m no git commit: %s', (command, expected) => {
+    expect(usesCommitMessageFlag(command)).toBe(expected);
+  });
+});
+
 describe('auto-teste da leitura de blocos de código', () => {
   const blockLines = (lines: string[]): string[] =>
     codeBlockLines(lines.join('\n')).filter((line) => line !== '');
@@ -970,5 +1024,21 @@ describe('allowed-tools e comandos da skill ship-pr', () => {
     ]) {
       expect(skill, stale).not.toContain(stale);
     }
+  });
+});
+
+describe('comandos dos agentes de .claude/agents/', () => {
+  it('todo comando que produz diff nos agentes (.claude/agents/*.md) usa --no-ext-diff --no-textconv logo depois do subcomando', () => {
+    const diffs = agentCommands().filter(producesDiff);
+    expect(diffs.filter((command) => !hasDiffFlags(command))).toEqual([]);
+    expect(diffs).toHaveLength(4);
+  });
+
+  it('nenhum git commit dos agentes (.claude/agents/*.md) usa -m ou --message (a mensagem vai com -F, regra 6)', () => {
+    const commits = agentCommands().filter((command) =>
+      COMMIT.test(withoutPrompt(command)),
+    );
+    expect(commits.filter(usesCommitMessageFlag)).toEqual([]);
+    expect(commits).toHaveLength(3);
   });
 });

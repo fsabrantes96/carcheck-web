@@ -46,9 +46,9 @@ Testes novos que já passam (sem bug) vão em um commit `test(<escopo>): ...`.
 
 ## Git e comandos
 
-- Permitido: `git status`, `git diff`, `git add <arquivos específicos>`, `git commit -F <arquivo>`, `npx vitest run <arquivo>`, `npm test`, `npm run lint`, `npm run typecheck`.
-- Proibido: `git add .`/`-A`, `git push`, `git commit --amend`, `--no-verify`, `git reset`, `git checkout`, `git stash`, `npm install`, `npm ci`, `npm run api:sync`. Se precisar de algo assim, peça.
-- Commits em Conventional Commits, pt-BR, com escopo, com a mensagem num arquivo UTF-8 sem BOM fora do repositório (`git commit -F`), terminando com a linha de coautoria que o ambiente indicar.
+- Permitido: `git status`, `git diff --no-ext-diff --no-textconv`, `git log --oneline --name-only main..HEAD`, `git add -- <caminhos específicos>`, `git commit -F <arquivo>` (mensagem num arquivo UTF-8 sem BOM, com caminho absoluto, no scratchpad da sessão, nunca no repositório nem em `.git/`), `npx vitest run <arquivo>`, `npm test`, `npm run lint`, `npm run typecheck`.
+- Proibido: `git add .`/`-A`/`--all`/`-u`, `git add` de pasta ou glob, `git add -f`/`--force`, `git commit -a`/`--all`, `git push`, `git commit --amend`, `--no-verify`, `git reset`, `git checkout`, `git stash`, `npm install`, `npm ci`, `npm run api:sync`. Se precisar de algo assim, peça.
+- Commits em Conventional Commits, pt-BR, com escopo, terminando com a linha de coautoria que o ambiente indicar.
 
 ## Ao terminar, entregue (pt-BR)
 
