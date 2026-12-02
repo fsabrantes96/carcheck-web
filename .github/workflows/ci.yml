@@ -109,17 +109,32 @@ jobs:
             }
             console.log(`spec das permissões: ${r.numPassedTests} testes passaram`);
           '
-      # Confere a formatação de tudo que o .prettierignore não exclui, com o
-      # Prettier do node_modules instalado pelo lock (versão exata no
-      # package.json). Fica depois do spec das permissões, como os demais
-      # passos que rodam ferramentas do projeto.
+      # Os passos daqui em diante chamam o binário de ./node_modules/.bin/
+      # direto (instalado pelo lock), com os mesmos argumentos do script do
+      # package.json, sem npm run, npm test nem npx: um script trocado no
+      # package.json, ou um pre/post, não desliga o passo (risco 11). O spec
+      # das permissões (src/claude/claudeSettings.spec.ts) exige o comando
+      # exato de cada script: mudou um desses scripts, mude o passo na mesma
+      # PR. O typecheck tem uma linha por parte do script: o shell do runner
+      # roda com -e e para na primeira linha que falhar. O api:check roda o
+      # literal node scripts/api-check.mjs, e o script do package.json tem
+      # que ser igual a ele. Ficam depois do spec das permissões, como os
+      # demais passos que rodam ferramentas do projeto.
+      # A formatação confere tudo que o .prettierignore não exclui, com o
+      # Prettier na versão exata do package.json.
       - name: Confere a formatação (Prettier)
-        run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
+        run: ./node_modules/.bin/prettier --check .
+      - name: Lint (ESLint)
+        run: ./node_modules/.bin/eslint .
+      - name: Typecheck (tsc)
+        run: |
+          ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json
+          ./node_modules/.bin/tsc --noEmit -p tsconfig.node.json
+      - name: Testes unitários
+        run: ./node_modules/.bin/vitest run
       # Os tipos commitados batem com o contrato commitado (não precisa do
       # repositório do back).
       - name: Confere os tipos gerados da API
-        run: npm run api:check
-      - run: npm run build
+        run: node scripts/api-check.mjs
+      - name: Build (vite build)
+        run: ./node_modules/.bin/vite build
