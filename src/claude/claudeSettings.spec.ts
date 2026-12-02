@@ -1,6 +1,8 @@
 // @vitest-environment node
 import settingsRaw from '../../.claude/settings.json?raw';
 import skillRaw from '../../.claude/skills/ship-pr/SKILL.md?raw';
+import ciWorkflowRaw from '../../.github/workflows/ci.yml?raw';
+import packageJsonRaw from '../../package.json?raw';
 
 // Especificação do .claude/settings.json, da skill ship-pr (arquivo inteiro,
 // frontmatter, allowed-tools, comandos citados e frase do modo auto) e dos
@@ -481,6 +483,191 @@ function agentCommands(): string[] {
   return agentFiles.flatMap((path) => {
     const text = lf(agentsRaw[path] ?? '');
     return [...codeBlockLines(text), ...inlineCode(text)];
+  });
+}
+
+// Passos do CI (.github/workflows/ci.yml) e scripts do package.json (risco 11,
+// limites do item G; registro principal no risco 57 do back). Um script do
+// package.json trocado (ex.: por "exit 0") ou um pre<script>/post<script>
+// desligaria, sem tocar em .github/, todo passo do CI que rodasse pelo npm
+// run, npm test ou npx. Os passos chamam o binário de ./node_modules/.bin/
+// direto, e este spec confere que cada um chama exatamente o comando do
+// script: mudou o script, o passo do CI (proposta copiada pelo usuário) muda
+// na mesma PR. O ci.yml e o package.json vêm dos imports `?raw` do topo, cujo
+// caminho é literal (por isso não há a constante CI_WORKFLOW do back).
+const ciWorkflowText = lf(ciWorkflowRaw);
+
+// Passo do CI (pelo nome) → script do package.json que ele reproduz. Cada
+// parte do script (scriptCommands) é uma linha do run do passo.
+const CI_STEPS_FROM_SCRIPTS: [string, string][] = [
+  ['Confere a formatação (Prettier)', 'format:check'],
+  ['Lint (ESLint)', 'lint'],
+  ['Typecheck (tsc)', 'typecheck'],
+  ['Testes unitários', 'test'],
+  ['Build (vite build)', 'build'],
+];
+
+// Passo do CI que não chama um binário de ./node_modules/.bin/ → comando
+// fixado aqui e script do package.json que precisa ser igual a ele. O
+// api:check roda com node o scripts/api-check.mjs, que continua editável pelo
+// agente; o passo roda o literal, e o script igual mantém o npm run api:check
+// da ship-pr no mesmo comando do CI.
+const CI_STEPS_FIXED: [string, string, string][] = [
+  [
+    'Confere os tipos gerados da API',
+    'node scripts/api-check.mjs',
+    'api:check',
+  ],
+];
+
+// Únicas chamadas do npm aceitas em posição de comando nos run do CI, cada uma
+// exatamente como está no ci.yml: nenhuma roda script do package.json. npx não
+// é aceito.
+const CI_ALLOWED_NPM = [
+  'npm ci',
+  'npm audit signatures',
+  'npm install-scripts ls --json',
+  'npm install -g "npm@$version" --ignore-scripts',
+  'npm -v',
+];
+
+const packageScripts = (): Record<string, string> =>
+  (JSON.parse(lf(packageJsonRaw)) as { scripts: Record<string, string> })
+    .scripts;
+
+// Parte de um script: palavras simples (letras, dígitos, _ . / : = @ -)
+// separadas por um espaço.
+const SCRIPT_PART = /^[\w./:=@-]+(?: [\w./:=@-]+)*$/;
+
+// Divide um script do package.json em comandos, por " && ". Falha fechado:
+// lança erro se uma parte for vazia ou tiver qualquer caractere fora de
+// SCRIPT_PART (||, ;, |, &, $, aspas, espaço duplo). No CI, cada parte é uma
+// linha do run do passo, e o bash do runner (com -e) para na primeira que
+// falhar, como o &&.
+function scriptCommands(script: string): string[] {
+  const parts = script.split(' && ');
+  if (parts.some((part) => !SCRIPT_PART.test(part))) {
+    throw new Error(`script em forma não suportada: ${script}`);
+  }
+  return parts;
+}
+
+// Passo do job do CI: nome (null sem name:) e run (null sem run:).
+interface CiStep {
+  name: string | null;
+  run: string | null;
+}
+
+const CI_STEP_KEY = /^ {8}([A-Za-z][\w-]*):(?: (.*))?$/;
+const CI_RUN_LINE = /^\s*(?:- )?run:/;
+
+const indentOf = (line: string): number =>
+  line.length - line.trimStart().length;
+
+// Conteúdo de um bloco literal (run: |): sem as linhas em branco do fim e sem
+// o recuo da primeira linha com texto.
+function literalBlock(lines: string[]): string {
+  const content = [...lines];
+  while (content.length > 0 && content.at(-1)?.trim() === '') content.pop();
+  const first = content.find((line) => line.trim() !== '');
+  const indent = first === undefined ? 0 : indentOf(first);
+  return content.map((line) => line.slice(indent)).join('\n');
+}
+
+function parseCiStep(lines: string[]): CiStep {
+  const step: CiStep = { name: null, run: null };
+  let block: string[] | null = null;
+  // Depois de um run inline, uma linha com recuo maior que 8 seria
+  // continuação do valor no YAML (o GitHub rodaria o comando com ela).
+  let afterInlineRun = false;
+  for (const line of lines) {
+    if (afterInlineRun && line.trim() !== '') {
+      if (indentOf(line) > 8) {
+        throw new Error(`ci.yml: run em forma não suportada: ${line.trim()}`);
+      }
+      afterInlineRun = false;
+    }
+    if (block !== null) {
+      if (line.trim() === '' || indentOf(line) > 8) {
+        block.push(line);
+        continue;
+      }
+      step.run = literalBlock(block);
+      block = null;
+    }
+    const match = CI_STEP_KEY.exec(line);
+    if (match === null) continue;
+    const key = match[1];
+    const value = (match[2] ?? '').trim();
+    if (key === 'name') step.name = value;
+    if (key !== 'run') continue;
+    if (value === '|') {
+      block = [];
+      continue;
+    }
+    if (value === '' || /^[|>'"]/.test(value) || / #/.test(value)) {
+      throw new Error(`ci.yml: run em forma não suportada: ${line.trim()}`);
+    }
+    step.run = value;
+    afterInlineRun = true;
+  }
+  if (block !== null) step.run = literalBlock(block);
+  return step;
+}
+
+// Lê os passos do único job do ci.yml sem parser de YAML: cada passo começa
+// numa linha "      - " depois de "    steps:", e as chaves do passo ficam na
+// coluna 8 (a primeira, depois do "- "). O run é inline (run: x) ou um bloco
+// literal (run: |), cujas linhas são as seguintes em branco ou com recuo maior
+// que 8. Falha fechado: lança erro num run: em outra forma (>, |-, aspas,
+// comentário, vazio) e quando o número de linhas run: do arquivo difere do
+// número de run lidos (um run: fora da posição de chave de passo, como em
+// defaults:, ou em outro job).
+function ciSteps(text: string): CiStep[] {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => /^ {4}steps:\s*$/.test(line));
+  if (start === -1) throw new Error('ci.yml sem a linha "    steps:"');
+  const blocks: string[][] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() !== '' && indentOf(line) < 6) break;
+    if (line.startsWith('      - ')) blocks.push([`        ${line.slice(8)}`]);
+    else blocks.at(-1)?.push(line);
+  }
+  const steps = blocks.map(parseCiStep);
+  const runs = steps.filter((step) => step.run !== null).length;
+  const runLines = lines.filter((line) => CI_RUN_LINE.test(line)).length;
+  if (runs !== runLines) {
+    throw new Error(
+      `ci.yml: ${runLines} linhas run:, ${runs} lidas como run de passo`,
+    );
+  }
+  return steps;
+}
+
+// npm ou npx em posição de comando: no início da linha ou depois de $(, (,
+// crase, ;, &, |, {, ! ou de uma palavra reservada ou prefixo (if, then, else,
+// elif, do, while, until, time, exec, command), com um caminho opcional antes
+// do nome (/usr/bin/npm). Um npm dentro de texto ("npm $actual") não está em
+// posição de comando. É uma aproximação: outras grafias (variável, node
+// npm-cli.js) escapam.
+const NPM_AT_COMMAND =
+  /(?:^|[(`;&|{!]|\b(?:if|then|else|elif|do|while|until|time|exec|command)\b)[ \t]*(?:[\w.~/-]*\/)?(np[mx])(?![\w.@/-])/gm;
+const COMMAND_END = /[\n);&|]/;
+
+// Chamadas do npm ou do npx em posição de comando que não estão em
+// CI_ALLOWED_NPM, cada uma do nome até o fim do comando.
+function npmViolations(run: string): string[] {
+  return [...run.matchAll(NPM_AT_COMMAND)].flatMap((match) => {
+    const rest = run.slice((match.index ?? 0) + match[0].length - 3);
+    const allowed = CI_ALLOWED_NPM.some(
+      (command) =>
+        rest.startsWith(command) &&
+        (rest.length === command.length ||
+          COMMAND_END.test(rest.charAt(command.length))),
+    );
+    if (allowed) return [];
+    const end = rest.search(COMMAND_END);
+    return [(end === -1 ? rest : rest.slice(0, end)).trim()];
   });
 }
 
@@ -1080,5 +1267,223 @@ describe('comandos dos agentes de .claude/agents/', () => {
     );
     expect(commits.filter(usesCommitMessageFlag)).toEqual([]);
     expect(commits).toHaveLength(3);
+  });
+});
+
+describe('auto-teste da leitura dos passos do CI e do detector de npm', () => {
+  const yaml = (...lines: string[]): string =>
+    ['jobs:', '  build:', '    steps:', ...lines].join('\n');
+
+  it('lê um run inline em "- run:"', () => {
+    expect(ciSteps(yaml('      - run: npm ci'))).toEqual([
+      { name: null, run: 'npm ci' },
+    ]);
+  });
+
+  it('lê o name antes e depois do run', () => {
+    const text = yaml(
+      '      - name: A',
+      '        run: x',
+      '      - run: y',
+      '        name: B',
+    );
+    expect(ciSteps(text)).toEqual([
+      { name: 'A', run: 'x' },
+      { name: 'B', run: 'y' },
+    ]);
+  });
+
+  it('lê um bloco run: | de várias linhas, com linha em branco no meio, até o recuo', () => {
+    const text = yaml(
+      '      - name: A',
+      '        run: |',
+      '          linha 1',
+      '',
+      '            linha 2',
+      '      - run: z',
+    );
+    expect(ciSteps(text)).toEqual([
+      { name: 'A', run: 'linha 1\n\n  linha 2' },
+      { name: null, run: 'z' },
+    ]);
+  });
+
+  it('deixa fora do run o env: logo depois do bloco', () => {
+    const text = yaml(
+      '      - run: |',
+      '          a',
+      '        env:',
+      '          X: y',
+    );
+    expect(ciSteps(text)).toEqual([{ name: null, run: 'a' }]);
+  });
+
+  it('lança erro num run: > (bloco dobrado)', () => {
+    expect(() => ciSteps(yaml('      - run: >', '          npm ci'))).toThrow(
+      'run em forma não suportada',
+    );
+  });
+
+  it('lança erro num run inline com comentário (" #")', () => {
+    expect(() => ciSteps(yaml('      - run: npm ci # comentário'))).toThrow(
+      'run em forma não suportada',
+    );
+  });
+
+  it('lança erro num run: fora da posição de chave de passo', () => {
+    const text = [
+      'defaults:',
+      '  run:',
+      '    shell: sh',
+      yaml('      - run: x'),
+    ].join('\n');
+    expect(() => ciSteps(text)).toThrow('2 linhas run:, 1 lidas');
+  });
+
+  it('lança erro numa linha de continuação depois de um run inline', () => {
+    const text = yaml(
+      '      - run: ./node_modules/.bin/vitest run',
+      '          || true',
+    );
+    expect(() => ciSteps(text)).toThrow('run em forma não suportada');
+  });
+
+  it('aponta npm que roda script e npx em posição de comando', () => {
+    expect(
+      [
+        'npm run lint',
+        'npm t',
+        'npm rum x',
+        'npx prisma',
+        'a && npm test',
+        'x="$(npm run x)"',
+      ].map(npmViolations),
+    ).toEqual([
+      ['npm run lint'],
+      ['npm t'],
+      ['npm rum x'],
+      ['npx prisma'],
+      ['npm test'],
+      ['npm run x'],
+    ]);
+  });
+
+  it('aponta npm depois de uma palavra reservada (if npm run x; then)', () => {
+    expect(npmViolations('if npm run x; then')).toEqual(['npm run x']);
+  });
+
+  it('aponta npm chamado por caminho (/usr/bin/npm run x)', () => {
+    expect(npmViolations('/usr/bin/npm run x')).toEqual(['npm run x']);
+  });
+
+  it('não aponta npm dentro de texto nem as chamadas permitidas', () => {
+    expect(
+      [
+        'echo "npm $actual"',
+        'npm ci',
+        'npm audit signatures',
+        'npm install-scripts ls --json',
+        'npm install -g "npm@$version" --ignore-scripts',
+        'npm -v',
+      ].map(npmViolations),
+    ).toEqual([[], [], [], [], [], []]);
+  });
+
+  it('aponta npm ci com argumento a mais (npm ci --foo)', () => {
+    expect(npmViolations('npm ci --foo')).toEqual(['npm ci --foo']);
+  });
+});
+
+describe('auto-teste da divisão dos scripts por &&', () => {
+  it('divide o script por " && " e devolve as partes na ordem', () => {
+    expect(
+      scriptCommands(
+        'tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json',
+      ),
+    ).toEqual([
+      'tsc --noEmit -p tsconfig.app.json',
+      'tsc --noEmit -p tsconfig.node.json',
+    ]);
+  });
+
+  it.each([
+    'a || b',
+    'a; b',
+    'a | b',
+    'a & b',
+    'a $(b)',
+    'a "b"',
+    'a &&  b',
+  ])('lança erro no script %j (forma não suportada)', (script) => {
+    expect(() => scriptCommands(script)).toThrow(
+      'script em forma não suportada',
+    );
+  });
+});
+
+describe('passos do CI (.github/workflows/ci.yml) e scripts do package.json', () => {
+  it('nenhum run do CI chama o npm em posição de comando fora da lista permitida, nem npx', () => {
+    const runs = ciSteps(ciWorkflowText).flatMap((step) => step.run ?? []);
+    expect(runs.flatMap(npmViolations)).toEqual([]);
+  });
+
+  it.each(CI_STEPS_FROM_SCRIPTS)(
+    'o passo "%s" do CI chama ./node_modules/.bin/ seguido exatamente de cada parte do script %s do package.json, uma por linha',
+    (name, script) => {
+      const command = packageScripts()[script];
+      expect(command).toBeTypeOf('string');
+      const runs = ciSteps(ciWorkflowText)
+        .filter((step) => step.name === name)
+        .map((step) => step.run);
+      expect(runs).toEqual([
+        scriptCommands(command ?? '')
+          .map((part) => `./node_modules/.bin/${part}`)
+          .join('\n'),
+      ]);
+    },
+  );
+
+  it.each(CI_STEPS_FIXED)(
+    'o passo "%s" do CI roda exatamente %s (o script %s do package.json)',
+    (name, command, script) => {
+      const runs = ciSteps(ciWorkflowText)
+        .filter((step) => step.name === name)
+        .map((step) => step.run);
+      expect(runs).toEqual([command]);
+      expect(packageScripts()[script]).toBe(command);
+    },
+  );
+
+  it('nenhum script do package.json reproduzido no CI tem pre<script> ou post<script>', () => {
+    const scripts = packageScripts();
+    const hooks = [
+      ...CI_STEPS_FROM_SCRIPTS.map(([, script]) => script),
+      ...CI_STEPS_FIXED.map(([, , script]) => script),
+    ]
+      .flatMap((script) => [`pre${script}`, `post${script}`])
+      .filter((name) => Object.hasOwn(scripts, name));
+    expect(hooks).toEqual([]);
+  });
+
+  // Scripts da raiz que o npm ci roda, na ordem do npm ci de
+  // docs/content/using-npm/scripts.md do npm 12.2.1: preinstall, install,
+  // postinstall, prepublish, preprepare, prepare e postprepare. Rodam antes
+  // de todos os passos e poderiam trocar os binários de ./node_modules/.bin/
+  // que eles chamam. O dependencies entra por precaução: a documentação diz
+  // que ele roda quando um comando do npm muda o node_modules, sem
+  // conferência no npm ci.
+  it('o package.json não tem script de instalação', () => {
+    const scripts = packageScripts();
+    const forbidden = [
+      'preinstall',
+      'install',
+      'postinstall',
+      'prepublish',
+      'preprepare',
+      'prepare',
+      'postprepare',
+      'dependencies',
+    ].filter((name) => Object.hasOwn(scripts, name));
+    expect(forbidden).toEqual([]);
   });
 });
