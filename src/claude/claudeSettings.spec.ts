@@ -79,7 +79,7 @@ const SHIP_PR_FRONTMATTER_KEYS = [
 // allowed-tools, chave entre aspas). É própria deste repositório: o
 // allowed-tools da ship-pr do carcheck-api é outro, então o hash também.
 const SHIP_PR_FRONTMATTER_SHA256 =
-  '845AFE8FDEE54A643E11C838B9222C407E038639445BDB8ED310865FE5839147';
+  'D0703DB40194E802A12EB76FA05C4D33005EFC7A17662A254B35969B8659D1A9';
 
 // SHA256 da SKILL.md da ship-pr inteira, com \r\n trocado por \n, em
 // maiúsculas como o (Get-FileHash .claude/skills/ship-pr/SKILL.md).Hash. Trava
@@ -89,7 +89,7 @@ const SHIP_PR_FRONTMATTER_SHA256 =
 // carcheck-api é outra. A skill é editada à mão pelo usuário; atualize esta
 // constante no mesmo commit.
 const SHIP_PR_SKILL_SHA256 =
-  '9337391DD545D656E70572D99625F8D3F9E905B5D73317B2B2A2EE46F904D3F4';
+  '6BEEBA9F4E605F40B06E960F7EB16FFBE4DA99DE5F828CFEC044B69F996C312E';
 
 // Frontmatter: abre na primeira linha e fecha com uma linha que é só ---.
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
