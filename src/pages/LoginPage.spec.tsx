@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
@@ -367,6 +368,56 @@ describe('tela de login', () => {
         'Sem conexão com o servidor. Verifique sua internet e tente de novo.',
       );
       expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+    });
+
+    it('mostra a mensagem de falta de conexão e reabilita o botão com o navegador offline, sem deixar o envio pausado', async () => {
+      server.use(
+        http.post(`${API_URL}/auth/login`, () => HttpResponse.error()),
+      );
+      onlineManager.setOnline(false);
+      onTestFinished(() => onlineManager.setOnline(true));
+      const { user } = renderApp('/login');
+
+      await submitLogin(user);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Sem conexão com o servidor. Verifique sua internet e tente de novo.',
+      );
+      expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+    });
+
+    it('não envia o login sozinho quando a rede volta', async () => {
+      // O onlineManager não corta a rede: offline, quem falha é o handler.
+      let callsOnline = 0;
+      server.use(
+        http.post<never, LoginBody, ErrorResponse>(
+          `${API_URL}/auth/login`,
+          () => {
+            if (!onlineManager.isOnline()) return HttpResponse.error();
+            callsOnline += 1;
+            return HttpResponse.json(
+              errorBody(
+                401,
+                'INVALID_CREDENTIALS',
+                'E-mail ou senha inválidos',
+              ),
+              { status: 401 },
+            );
+          },
+        ),
+      );
+      onlineManager.setOnline(false);
+      onTestFinished(() => onlineManager.setOnline(true));
+      const { user } = renderApp('/login');
+
+      await submitLogin(user);
+      // Dá tempo para o envio feito offline terminar.
+      await delay(500);
+      onlineManager.setOnline(true);
+      // Dá tempo para um eventual envio automático.
+      await delay(500);
+
+      expect(callsOnline).toBe(0);
     });
 
     it('mostra a mensagem de erro do servidor num 500 sem corpo, sem quebrar a tela', async () => {

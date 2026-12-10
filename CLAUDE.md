@@ -56,6 +56,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on PRs to `main` 
 - Branches are `<type>/<name>`, with `<type>` one of `feat`, `fix`, `chore`, `test` or `docs`. Commits use Conventional Commits in Portuguese with a scope, e.g. `feat(auth): adiciona tela de login`.
 - Commit messages are written to a file (UTF-8 **without BOM**) and passed with `git commit -F <file>`; keep the file outside the repo.
 - `git add` only specific files, never `git add .` or `git add -A`.
+- Every `useMutation` declares `networkMode: 'always'`: offline, the default mode leaves the request paused and sends it on its own when the network comes back (risk 15 in [docs/audit.md](docs/audit.md)).
 - PRs follow [.github/pull_request_template.md](.github/pull_request_template.md): "O que mudou", "Como testar", and a checklist that includes the contract sync and the README roadmap.
 - O agente nunca executa comandos que alteram o remoto, com uma única exceção: a skill /ship-pr, quando o usuário a aciona explicitamente. Merge, force push e remoção de branch remota são sempre do usuário.
 - Never change anything in `../carcheck-api` from this repo; a back-end risk found here is reported to the user (and noted in this repo's audit).
