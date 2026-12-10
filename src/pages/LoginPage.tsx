@@ -45,6 +45,9 @@ export function LoginPage() {
     // As variables da mutation têm a senha: sem tempo de cache, a mutation
     // sai do MutationCache assim que a tela desmonta.
     gcTime: 0,
+    // No modo padrão, offline a mutation fica pausada: a tela travaria em
+    // "Entrando…" e a senha sairia sozinha quando a rede voltasse.
+    networkMode: 'always',
     /** Devolve se a sessão nova se manteve depois do /auth/me. */
     mutationFn: async (credentials: LoginDto): Promise<boolean> => {
       // O POST /auth/login sai sem Authorization (client.ts): um 401 aqui é
