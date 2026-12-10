@@ -31,7 +31,7 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * U+FE0F) depois de um caractere não conta.
  */
 function lengthInChars(value: string): number {
-  const variationSelectors = value.match(/[^️︎][️︎]/g);
+  const variationSelectors = value.match(/[^\uFE0F\uFE0E][\uFE0F\uFE0E]/g);
   const surrogatePairs = value.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g);
   return (
     value.length -
@@ -62,10 +62,11 @@ export function validateRegister(values: RegisterDto): RegisterFieldErrors {
     errors.name = REGISTER_FIELD_MESSAGES.name;
   }
 
-  if (!EMAIL_FORMAT.test(email)) {
-    errors.email = REGISTER_FIELD_MESSAGES.email;
-  } else if (lengthInChars(email) > EMAIL_MAX_LENGTH) {
+  // O tamanho vem antes: a regex fica lenta com um texto colado enorme.
+  if (lengthInChars(email) > EMAIL_MAX_LENGTH) {
     errors.email = REGISTER_FIELD_MESSAGES.emailTooLong;
+  } else if (!EMAIL_FORMAT.test(email)) {
+    errors.email = REGISTER_FIELD_MESSAGES.email;
   }
 
   if (lengthInChars(password) < PASSWORD_MIN_LENGTH) {

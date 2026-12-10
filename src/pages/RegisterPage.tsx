@@ -45,7 +45,8 @@ export function RegisterPage() {
     // por IP, e repetir um POST que criou a conta daria 409.
     retry: false,
     // As variables da mutation têm a senha: sem tempo de cache, a mutation
-    // sai do MutationCache assim que a tela desmonta.
+    // sai do MutationCache quando a tela desmonta ou, se o envio estiver em
+    // andamento, quando ele termina.
     gcTime: 0,
     // No modo padrão, offline a mutation fica pausada: a tela travaria em
     // "Criando conta…" e a senha sairia sozinha quando a rede voltasse.

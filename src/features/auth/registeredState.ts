@@ -2,7 +2,9 @@ export const REGISTER_PATH = '/cadastro';
 
 /**
  * State da navegação do cadastro para o login: o e-mail da conta criada.
- * Nunca a senha: o state fica no histórico do navegador.
+ * O state fica no histórico da aba: o e-mail pode continuar lá depois do
+ * login, para quem alternou entre as telas pelos links. A senha nunca vai
+ * no state.
  */
 export type RegisteredState = { registeredEmail: string };
 
