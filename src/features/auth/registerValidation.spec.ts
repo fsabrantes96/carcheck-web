@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  normalizeRegister,
   REGISTER_FIELD_MESSAGES,
   validateRegister,
 } from './registerValidation';
@@ -16,9 +17,11 @@ function emailWithLength(length: number) {
   return 'a'.repeat(length - EMAIL_DOMAIN.length) + EMAIL_DOMAIN;
 }
 
-// Coração com o seletor de variação U+FE0F: 2 unidades UTF-16, 6 bytes em
-// UTF-8 e 1 caractere na contagem do back.
-const HEART = '❤️';
+// Coração com um seletor de variação (emoji, U+FE0F; texto, U+FE0E): 2
+// unidades UTF-16, 6 bytes em UTF-8 e 1 caractere na contagem do back. Pelo
+// código, porque o seletor é invisível no editor e no diff.
+const HEART = String.fromCodePoint(0x2764, 0xfe0f);
+const TEXT_HEART = String.fromCodePoint(0x2764, 0xfe0e);
 
 describe('validateRegister', () => {
   it('não devolve erro com os três campos válidos', () => {
@@ -40,7 +43,8 @@ describe('validateRegister', () => {
       ['com 101 caracteres', 'a'.repeat(101)],
       ['só de espaços', '   '],
       ['com 1 emoji', '😀'],
-      ['com 1 caractere e um seletor de variação', HEART],
+      ['com 1 caractere e o seletor de variação U+FE0F', HEART],
+      ['com 1 caractere e o seletor de variação U+FE0E', TEXT_HEART],
     ])('recusa nome %s', (_case, name) => {
       expect(validateRegister({ ...VALID, name })).toEqual({
         name: REGISTER_FIELD_MESSAGES.name,
@@ -70,6 +74,13 @@ describe('validateRegister', () => {
       expect(
         validateRegister({ ...VALID, email: emailWithLength(255) }),
       ).toEqual({ email: REGISTER_FIELD_MESSAGES.emailTooLong });
+    });
+
+    it('recusa pelo tamanho um e-mail longo e sem formato de e-mail', () => {
+      // O tamanho vem antes do formato: a regex nunca recebe um texto longo.
+      expect(validateRegister({ ...VALID, email: 'a'.repeat(255) })).toEqual({
+        email: REGISTER_FIELD_MESSAGES.emailTooLong,
+      });
     });
   });
 
@@ -105,5 +116,19 @@ describe('validateRegister', () => {
         password: REGISTER_FIELD_MESSAGES.passwordTooLong,
       });
     });
+  });
+});
+
+describe('normalizeRegister', () => {
+  it('não altera a senha, nem os espaços das pontas', () => {
+    const password = '  senha123  ';
+
+    expect(normalizeRegister({ ...VALID, password }).password).toBe(password);
+  });
+
+  it('tira os espaços das pontas do e-mail', () => {
+    expect(
+      normalizeRegister({ ...VALID, email: '  maria@example.com  ' }).email,
+    ).toBe('maria@example.com');
   });
 });

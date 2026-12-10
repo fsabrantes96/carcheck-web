@@ -11,6 +11,7 @@ import {
   respondRegister,
   type ErrorResponse,
   type RegisterBody,
+  type UserResponse,
 } from '../test/api';
 import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
@@ -155,7 +156,9 @@ describe('tela de cadastro', () => {
       });
     });
 
-    it('não envia Authorization', async () => {
+    // A prova com token é a do client.spec.ts:140: aqui, com token, a tela
+    // redireciona para / antes de mostrar o formulário.
+    it('não envia Authorization sem token', async () => {
       const register = respondRegister(MARIA);
       server.use(register.handler);
       const { user } = renderApp('/cadastro');
@@ -222,14 +225,17 @@ describe('tela de cadastro', () => {
         release = resolve;
       });
       server.use(
-        http.post(`${API_URL}/auth/register`, async () => {
-          await released;
-          const { id, name, email, createdAt } = MARIA.user;
-          return HttpResponse.json(
-            { id, name, email, createdAt },
-            { status: 201 },
-          );
-        }),
+        http.post<never, RegisterBody, UserResponse>(
+          `${API_URL}/auth/register`,
+          async () => {
+            await released;
+            const { id, name, email, createdAt } = MARIA.user;
+            return HttpResponse.json(
+              { id, name, email, createdAt },
+              { status: 201 },
+            );
+          },
+        ),
       );
       const { user, router, queryClient, currentPath } = renderApp('/cadastro');
       await submitRegister(user);
@@ -245,31 +251,72 @@ describe('tela de cadastro', () => {
   });
 
   describe('validação antes de enviar', () => {
-    it('mostra o erro de cada campo inválido, com foco no primeiro, sem chamar a API', async () => {
-      const register = respondRegister(MARIA);
-      server.use(register.handler);
+    const INVALID = { name: 'M', email: 'maria', password: 'curta' };
+
+    it('mostra o erro de cada campo inválido', async () => {
       const { user } = renderApp('/cadastro');
 
-      await submitRegister(user, {
-        name: 'M',
-        email: 'maria',
-        password: 'curta',
-      });
+      await submitRegister(user, INVALID);
 
       const name = screen.getByLabelText('Nome');
       expect(name).toHaveAccessibleDescription(
         'O nome precisa ter de 2 a 100 caracteres.',
       );
       expect(name).toBeInvalid();
-      expect(name).toHaveFocus();
       expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(
         'Informe um e-mail válido.',
       );
       expect(screen.getByLabelText('Senha')).toHaveAccessibleDescription(
         'A senha precisa ter pelo menos 8 caracteres.',
       );
+    });
+
+    it('leva o foco para o primeiro campo inválido', async () => {
+      const { user } = renderApp('/cadastro');
+
+      await submitRegister(user, INVALID);
+
+      expect(screen.getByLabelText('Nome')).toHaveFocus();
+    });
+
+    it('não chama a API com campo inválido', async () => {
+      const register = respondRegister(MARIA);
+      server.use(register.handler);
+      const { user } = renderApp('/cadastro');
+
+      await submitRegister(user, INVALID);
+
       await delay(100);
       expect(register.requests).toHaveLength(0);
+    });
+
+    it('apaga o erro do campo quando a pessoa digita nele', async () => {
+      const { user } = renderApp('/cadastro');
+      await submitRegister(user, { name: 'M' });
+      const name = screen.getByLabelText('Nome');
+      expect(name).toBeInvalid();
+
+      await user.type(name, 'a');
+
+      expect(name).toBeValid();
+      expect(name).not.toHaveAccessibleDescription();
+    });
+
+    it('tira o alerta do envio anterior quando o seguinte é inválido', async () => {
+      respondRegisterError(
+        409,
+        errorBody(409, 'EMAIL_ALREADY_REGISTERED', 'E-mail já cadastrado'),
+      );
+      const { user } = renderApp('/cadastro');
+      await submitRegister(user);
+      await screen.findByRole('alert');
+
+      await user.clear(screen.getByLabelText('Nome'));
+      await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+      );
     });
 
     it.each([
@@ -341,8 +388,8 @@ describe('tela de cadastro', () => {
       );
     });
 
-    it('mostra a mensagem de servidor num 500 e não repete o POST', async () => {
-      const register = respondRegisterError(
+    it('mostra a mensagem de servidor num 500', async () => {
+      respondRegisterError(
         500,
         errorBody(500, 'INTERNAL_ERROR', 'Erro interno do servidor'),
       );
@@ -353,6 +400,18 @@ describe('tela de cadastro', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'O servidor está com problemas. Tente de novo em instantes.',
       );
+    });
+
+    it('não repete o POST num 500', async () => {
+      const register = respondRegisterError(
+        500,
+        errorBody(500, 'INTERNAL_ERROR', 'Erro interno do servidor'),
+      );
+      const { user } = renderApp('/cadastro');
+
+      await submitRegister(user);
+      await screen.findByRole('alert');
+
       // Dá tempo para uma eventual nova tentativa automática.
       await delay(1500);
       expect(register.calls()).toBe(1);
