@@ -5,6 +5,8 @@ type Schemas = components['schemas'];
 export type CurrentUser = Schemas['CurrentUserResponseDto'];
 export type LoginBody = Schemas['LoginDto'];
 export type LoginResponse = Schemas['LoginResponseDto'];
+export type RegisterBody = Schemas['RegisterDto'];
+export type UserResponse = Schemas['UserResponseDto'];
 export type ErrorResponse = Schemas['ErrorResponseDto'];
 
 /**
@@ -108,4 +110,24 @@ export function loginByEmail(
       return HttpResponse.json(loginResponse(account));
     },
   );
+}
+
+/**
+ * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
+ * o corpo e o Authorization de cada requisição.
+ */
+export function respondRegister(account: { user: CurrentUser }) {
+  const requests: { body: RegisterBody; authorization: string | null }[] = [];
+  const handler = http.post<never, RegisterBody, UserResponse>(
+    `${API_URL}/auth/register`,
+    async ({ request }) => {
+      requests.push({
+        body: await request.json(),
+        authorization: request.headers.get('Authorization'),
+      });
+      const { id, name, email, createdAt } = account.user;
+      return HttpResponse.json({ id, name, email, createdAt }, { status: 201 });
+    },
+  );
+  return { handler, requests };
 }

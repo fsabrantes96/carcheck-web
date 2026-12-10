@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
@@ -446,6 +446,45 @@ describe('tela de login', () => {
       ).toBeInTheDocument();
       expect(tokenStore.get()).toBeNull();
       expect(currentPath()).toBe('/login');
+    });
+  });
+
+  describe('cadastro', () => {
+    const NOTICE = 'Conta criada. Entre com seu e-mail e senha.';
+
+    /** Abre o login com o state dado, como numa navegação dentro do app. */
+    async function openLoginWithState(state: unknown) {
+      const { router } = renderApp('/rota-que-nao-existe');
+      await act(() => router.navigate('/login', { state }));
+    }
+
+    it('tem o link "Criar conta" para o cadastro', async () => {
+      renderApp('/login');
+
+      expect(
+        await screen.findByRole('link', { name: 'Criar conta' }),
+      ).toHaveAttribute('href', '/cadastro');
+    });
+
+    it('mostra o aviso e preenche o e-mail quando vêm no state', async () => {
+      await openLoginWithState({ registeredEmail: MARIA.user.email });
+
+      expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+      expect(screen.getByLabelText('E-mail')).toHaveValue(MARIA.user.email);
+    });
+
+    it('sem state, não mostra o aviso e deixa o e-mail vazio', async () => {
+      renderApp('/login');
+
+      expect(await screen.findByLabelText('E-mail')).toHaveValue('');
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    });
+
+    it('ignora um state com formato inesperado', async () => {
+      await openLoginWithState({ registeredEmail: 42 });
+
+      expect(await screen.findByLabelText('E-mail')).toHaveValue('');
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     });
   });
 });
