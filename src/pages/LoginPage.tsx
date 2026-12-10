@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
 import { tokenStore } from '../api/tokenStore';
@@ -10,6 +16,10 @@ import {
   LOGIN_MESSAGES,
   loginErrorMessage,
 } from '../features/auth/loginErrorMessage';
+import {
+  REGISTER_PATH,
+  registeredEmailFrom,
+} from '../features/auth/registeredState';
 import { safeRedirectPath } from '../features/auth/safeRedirect';
 
 type LoginDto = components['schemas']['LoginDto'];
@@ -22,7 +32,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUser = useCurrentUser();
-  const [email, setEmail] = useState('');
+  // Vindo do cadastro: aviso e e-mail já preenchido.
+  const location = useLocation();
+  const registeredEmail = registeredEmailFrom(location.state);
+  const [email, setEmail] = useState(registeredEmail ?? '');
   const [password, setPassword] = useState('');
 
   const login = useMutation({
@@ -86,6 +99,11 @@ export function LoginPage() {
       <h1 id={TITLE_ID} className="text-3xl font-bold text-slate-900">
         Entrar
       </h1>
+      {registeredEmail !== null && (
+        <p role="status" className="text-green-800">
+          Conta criada. Entre com seu e-mail e senha.
+        </p>
+      )}
       {/* method="post": se o JavaScript falhar, a senha vai no corpo, não na
           URL. O envio normal é interceptado pelo preventDefault. */}
       <form
@@ -142,6 +160,9 @@ export function LoginPage() {
           {submitting ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+      <Link to={REGISTER_PATH} className="text-blue-700 underline">
+        Criar conta
+      </Link>
     </main>
   );
 }
