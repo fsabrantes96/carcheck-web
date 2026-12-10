@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 CarCheck Web: the front-end (Vite + React + TypeScript SPA) of a car marketplace where a buyer books a verified **inspector** (role `INSPECTOR`) to evaluate a car in person before buying. The back-end is [carcheck-api](../carcheck-api) (NestJS), whose `openapi.json` is the contract this repo generates its types from. It's a personal study project focused on clean backend↔frontend contracts. Code comments, UI text, error messages, commit messages, and PR descriptions are written in **Portuguese (pt-BR)**.
 
-Done: tooling, generated API types, the API client with error handling by `code`, CI, and login and session (login, current user via `/auth/me`, protected routes, logout; sign-up comes later). Next up (README roadmap): listings, then inspectors and appointments. Stack decisions and their reasons are in [docs/decisions.md](docs/decisions.md); don't reopen them without the owner.
+Done: tooling, generated API types, the API client with error handling by `code`, CI, login and session (login, current user via `/auth/me`, protected routes, logout), and sign-up. Next up (README roadmap): listings, then inspectors and appointments. Stack decisions and their reasons are in [docs/decisions.md](docs/decisions.md); don't reopen them without the owner.
 
 Known risks and their status (open, accepted, resolved) live in [docs/audit.md](docs/audit.md). Read it before designing, reviewing, or testing, and update it when a change resolves or introduces a risk.
 

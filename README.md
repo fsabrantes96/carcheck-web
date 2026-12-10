@@ -7,7 +7,8 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 ## Roadmap
 
 - [x] Estrutura inicial: ferramentas, tipos gerados, cliente da API com tratamento de erro por `code`, CI
-- [x] Login e sessão: login, usuário atual (`/auth/me`), rotas protegidas e logout (o cadastro fica para depois)
+- [x] Login e sessão: login, usuário atual (`/auth/me`), rotas protegidas e logout
+- [x] Cadastro
 - [ ] Anúncios
 - [ ] Avaliadores e agendamentos
 
