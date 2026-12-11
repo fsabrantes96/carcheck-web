@@ -245,22 +245,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/appointments/{id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["confirmAppointment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/appointments/{id}/cancel": {
         parameters: {
             query?: never;
@@ -653,7 +637,7 @@ export interface components {
          */
         AppointmentActor: "BUYER" | "SELLER" | "INSPECTOR" | "SYSTEM";
         /**
-         * @description Ação sobre o agendamento, uma por rota de intenção. A lista pode crescer; trate valor desconhecido sem quebrar.
+         * @description Ação sobre o agendamento. A lista pode crescer; trate valor desconhecido sem quebrar.
          * @enum {string}
          */
         AppointmentAction: "ACCEPT" | "DECLINE" | "CONFIRM" | "CANCEL";
@@ -671,7 +655,7 @@ export interface components {
             endsAt: string;
             /**
              * Format: date-time
-             * @description Prazo da etapa atual
+             * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
             meetingAddress: string | null;
@@ -703,7 +687,7 @@ export interface components {
             endsAt: string;
             /**
              * Format: date-time
-             * @description Prazo da etapa atual
+             * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
             meetingAddress: string | null;
@@ -733,7 +717,7 @@ export interface components {
             endsAt: string;
             /**
              * Format: date-time
-             * @description Prazo da etapa atual
+             * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
             meetingAddress: string | null;
@@ -785,10 +769,6 @@ export interface components {
             total: number;
             page: number;
             limit: number;
-        };
-        ConfirmAppointmentDto: {
-            /** @example Rua das Flores, 123, Boituva/SP */
-            meetingAddress: string;
         };
         AppointmentResponseDto: components["schemas"]["BuyerAppointmentResponseDto"] | components["schemas"]["SellerAppointmentResponseDto"] | components["schemas"]["InspectorAppointmentResponseDto"];
     };
@@ -2240,7 +2220,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Aceito (REQUESTED → ACCEPTED); ocupa o horário do avaliador */
+            /** @description Aceito (REQUESTED → ACCEPTED): agendamento confirmado, sem prazo; ocupa o horário do avaliador */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2372,113 +2352,6 @@ export interface operations {
             };
             /** @description Estado não permite, prazo expirado ou estado mudou */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Erro interno do servidor */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    confirmAppointment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmAppointmentDto"];
-            };
-        };
-        responses: {
-            /** @description Confirmado (ACCEPTED → AWAITING_PAYMENT); abre a janela de 30 min para pagar */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SellerAppointmentResponseDto"];
-                };
-            };
-            /** @description Identificador inválido: o id precisa ser uuid, ou meetingAddress ausente ou fora de 5 a 300 caracteres, ou corpo malformado */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Token ausente, inválido ou expirado */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Você não pode confirmar este agendamento (só o vendedor) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Agendamento não encontrado (ou você não participa dele) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Estado não permite, prazo expirado ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Corpo da requisição muito grande (acima de 100kb) */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
-            415: {
                 headers: {
                     [name: string]: unknown;
                 };
