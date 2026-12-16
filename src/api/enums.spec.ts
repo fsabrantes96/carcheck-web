@@ -25,6 +25,19 @@ describe('knownOr', () => {
   it.each([null, undefined, 42, {}])('devolve UNKNOWN para %s', (value) => {
     expect(knownOr(value, ROLES)).toBe('UNKNOWN');
   });
+
+  it('reconhece o estado de espera pela aprovação do vendedor', () => {
+    expect(knownOr('AWAITING_SELLER', APPOINTMENT_STATUSES)).toBe(
+      'AWAITING_SELLER',
+    );
+  });
+
+  it.each(['SELLER_ACCEPT', 'SELLER_DECLINE'])(
+    'reconhece a ação %s do vendedor',
+    (action) => {
+      expect(knownOr(action, APPOINTMENT_ACTIONS)).toBe(action);
+    },
+  );
 });
 
 describe('listas de valores conhecidos', () => {
