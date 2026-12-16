@@ -30,6 +30,7 @@ function allValues<T extends string>() {
 }
 
 export const APPOINTMENT_STATUSES = allValues<AppointmentStatus>()([
+  'AWAITING_SELLER',
   'REQUESTED',
   'ACCEPTED',
   'AWAITING_PAYMENT',
@@ -47,6 +48,8 @@ export const APPOINTMENT_ACTIONS = allValues<AppointmentAction>()([
   'DECLINE',
   'CONFIRM',
   'CANCEL',
+  'SELLER_ACCEPT',
+  'SELLER_DECLINE',
 ]);
 
 export const APPOINTMENT_ACTORS = allValues<AppointmentActor>()([
