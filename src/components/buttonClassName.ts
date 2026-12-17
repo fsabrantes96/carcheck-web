@@ -12,9 +12,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'border-[1.5px] border-line bg-card text-primary',
 };
 
+// O sm (44 px) é o do cabeçalho, com largura mínima de 120 px (min-w-30).
 const SIZES: Record<ButtonSize, string> = {
   md: 'h-12',
-  sm: 'h-11',
+  sm: 'h-11 min-w-30',
 };
 
 /** Classes de um botão ou de um link com cara de botão. */
