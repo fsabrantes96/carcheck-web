@@ -63,9 +63,21 @@ export const APPOINTMENT_ACTORS = allValues<AppointmentActor>()([
 
 export const ROLES = allValues<Role>()(['USER', 'INSPECTOR', 'ADMIN']);
 
-// Provisórias: vazias até a PR trazer os valores com allValues.
-export const FUEL_TYPES: readonly FuelType[] = [];
-export const TRANSMISSIONS: readonly Transmission[] = [];
+export const FUEL_TYPES = allValues<FuelType>()([
+  'GASOLINE',
+  'ETHANOL',
+  'FLEX',
+  'DIESEL',
+  'ELECTRIC',
+  'HYBRID',
+]);
+
+export const TRANSMISSIONS = allValues<Transmission>()([
+  'MANUAL',
+  'AUTOMATIC',
+  'CVT',
+  'AUTOMATED',
+]);
 
 /**
  * Devolve o valor se ele for conhecido, ou UNKNOWN se não for. Use ao
