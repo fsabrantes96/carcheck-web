@@ -4,6 +4,8 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
 import { tokenStore } from '../api/tokenStore';
+import { Button } from '../components/Button';
+import { TextField } from '../components/TextField';
 import type { RegisteredState } from '../features/auth/registeredState';
 import { registerErrorMessage } from '../features/auth/registerErrorMessage';
 import {
@@ -97,7 +99,7 @@ export function RegisterPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 id={TITLE_ID} className="text-3xl font-bold text-slate-900">
+      <h1 id={TITLE_ID} className="text-title-1 text-ink">
         Criar conta
       </h1>
       {/* method="post": se o JavaScript falhar, a senha vai no corpo, não na
@@ -111,52 +113,40 @@ export function RegisterPage() {
       >
         {FIELDS.map(({ name, label, type, autoComplete }) => {
           const id = `register-${name}`;
-          const errorId = `${id}-error`;
           const error = fieldErrors[name];
+          // Sem maxLength: cortaria em silêncio uma senha colada.
           return (
-            <div key={name} className="flex flex-col gap-1">
-              <label htmlFor={id} className="font-medium text-slate-800">
-                {label}
-              </label>
-              {/* Sem maxLength: cortaria em silêncio uma senha colada. */}
-              <input
-                id={id}
-                name={name}
-                type={type}
-                autoComplete={autoComplete}
-                required
-                aria-invalid={error !== undefined}
-                aria-describedby={error ? errorId : undefined}
-                value={values[name]}
-                onChange={(event) => handleChange(name, event.target.value)}
-                className="rounded border border-slate-300 px-3 py-2"
-              />
-              {error && (
-                <p id={errorId} className="text-sm text-red-700">
-                  {error}
-                </p>
-              )}
-            </div>
+            <TextField
+              key={name}
+              id={id}
+              label={label}
+              name={name}
+              type={type}
+              autoComplete={autoComplete}
+              required
+              error={error}
+              value={values[name]}
+              onChange={(event) => handleChange(name, event.target.value)}
+            />
           );
         })}
         {register.isError && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-body text-danger">
             {registerErrorMessage(register.error)}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={submitting}>
           Criar conta
-        </button>
+        </Button>
         {/* Sempre na página, para o leitor de tela anunciar a mudança. */}
-        <p role="status" className="min-h-6 text-slate-600">
+        <p role="status" className="min-h-6 text-caption text-ink-muted">
           {submitting ? 'Criando conta…' : ''}
         </p>
       </form>
-      <Link to={LOGIN_PATH} className="text-blue-700 underline">
+      <Link
+        to={LOGIN_PATH}
+        className="text-body-strong self-start text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
         Já tenho conta
       </Link>
     </main>
