@@ -37,6 +37,9 @@ export const JOAO = {
   },
 } satisfies { token: string; user: CurrentUser };
 
+export type Listing = Schemas['ListingResponseDto'];
+export type ListingsPage = Schemas['PaginatedListingsResponseDto'];
+
 export function errorBody(
   statusCode: number,
   code: Schemas['ErrorCode'],
@@ -110,6 +113,82 @@ export function loginByEmail(
       return HttpResponse.json(loginResponse(account));
     },
   );
+}
+
+/** Anúncio do contrato; o `overrides` troca só os campos do teste. */
+export function listing(overrides: Partial<Listing> = {}): Listing {
+  return {
+    id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    sellerName: 'Carlos Vendedor',
+    title: 'Honda Civic EXL 2.0',
+    description: 'Único dono, revisões na concessionária.',
+    priceCents: 9890000,
+    city: 'Boituva',
+    state: 'SP',
+    vehicle: {
+      brand: 'Honda',
+      model: 'Civic',
+      year: 2019,
+      mileageKm: 54000,
+      fuel: 'FLEX',
+      transmission: 'AUTOMATIC',
+    },
+    createdAt: '2026-12-01T12:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Corpo do PaginatedListingsResponseDto. */
+export function listingsPage(
+  items: Listing[],
+  total: number,
+  page = 1,
+  limit = 12,
+): ListingsPage {
+  return { items, total, page, limit };
+}
+
+/** Parâmetros e Authorization de uma requisição ao GET /listings. */
+export interface ListingsRequest {
+  city: string | null;
+  state: string | null;
+  page: string | null;
+  limit: string | null;
+  authorization: string | null;
+}
+
+/**
+ * GET /listings; guarda os parâmetros e o Authorization de cada requisição.
+ * `respond` é a página devolvida, ou uma função que decide por requisição e
+ * pode devolver uma Response pronta (erro, HttpResponse.error()) ou esperar
+ * (delay).
+ */
+export function respondListings(
+  respond:
+    | ListingsPage
+    | ((
+        request: ListingsRequest,
+      ) => ListingsPage | Response | Promise<ListingsPage | Response>),
+) {
+  const requests: ListingsRequest[] = [];
+  const handler = http.get<never, never, ListingsPage | ErrorResponse>(
+    `${API_URL}/listings`,
+    async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const received: ListingsRequest = {
+        city: searchParams.get('city'),
+        state: searchParams.get('state'),
+        page: searchParams.get('page'),
+        limit: searchParams.get('limit'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
 }
 
 /**
