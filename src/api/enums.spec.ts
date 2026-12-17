@@ -59,4 +59,15 @@ describe('listas de valores conhecidos', () => {
       expect([...known].sort()).toEqual([...contractValues].sort());
     },
   );
+
+  it('InspectorSort tem exatamente os valores do contrato', () => {
+    const inspectorSort = (
+      schemas as Record<string, { enum?: readonly string[] } | undefined>
+    ).InspectorSort;
+
+    expect([...(inspectorSort?.enum ?? [])].sort()).toEqual([
+      'PRICE_ASC',
+      'RECENT',
+    ]);
+  });
 });
