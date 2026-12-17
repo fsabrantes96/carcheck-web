@@ -264,6 +264,17 @@ describe('ListingDetailPage', () => {
       },
     );
 
+    it('reconhece a cidade escrita em maiúsculas ou minúsculas, como o back', async () => {
+      serve(listing({ city: 'TATUÍ' }));
+
+      renderApp(PATH);
+
+      const trail = await screen.findByRole('navigation', { name: 'Trilha' });
+      expect(
+        within(trail).getByRole('link', { name: 'Carros em Tatuí' }),
+      ).toHaveAttribute('href', '/anuncios?cidade=tatui');
+    });
+
     it('leva a "Anúncios" quando a cidade do anúncio não é uma das quatro', async () => {
       serve(listing({ city: 'Sorocaba' }));
 
@@ -504,6 +515,36 @@ describe('ListingDetailPage', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: NOT_FOUND_TITLE }),
       ).toHaveFocus();
+    });
+
+    it('não puxa o foco de volta ao "Anúncio não encontrado" quando a busca se repete', async () => {
+      const { user } = openFromList(() => failure(404, 'LISTING_NOT_FOUND'));
+      await user.click(await screen.findByRole('link', { name: CIVIC.title }));
+      expect(
+        await screen.findByRole('heading', { level: 1, name: NOT_FOUND_TITLE }),
+      ).toHaveFocus();
+      const enter = screen.getByRole('link', { name: 'Entrar' });
+      act(() => enter.focus());
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      serve(async () => {
+        await gate;
+        return failure(404, 'LISTING_NOT_FOUND');
+      });
+
+      onTestFinished(() => onlineManager.setOnline(true));
+      onlineManager.setOnline(false);
+      act(() => onlineManager.setOnline(true));
+
+      expect(await screen.findByText('Carregando…')).toBeInTheDocument();
+      release();
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: NOT_FOUND_TITLE }),
+      ).toBeInTheDocument();
+      expect(enter).toHaveFocus();
     });
 
     it('não puxa o foco de volta ao título quando o anúncio é atualizado', async () => {
