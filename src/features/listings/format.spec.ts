@@ -4,7 +4,7 @@ import { formatMileage, formatPrice, listingDetails } from './format';
 // O Intl põe um espaço sem quebra (U+00A0) entre "R$" e o número: só aqui,
 // no teste do formatador, ele aparece escrito. Nas telas, o getByText e o
 // toHaveTextContent já o tratam como espaço comum.
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 describe('formatPrice', () => {
   it('mostra o preço inteiro sem centavos', () => {

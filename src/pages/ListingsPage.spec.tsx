@@ -273,13 +273,19 @@ describe('ListingsPage', () => {
       expect(screen.queryByRole('link', { name: 'Anterior' })).toBeNull();
     });
 
-    it('pede a página 200, o limite do back', async () => {
+    it('pede a página 200, o limite do back, e não passa dela na navegação', async () => {
       const { requests } = serve(pagesOf(3000));
 
       renderApp('/anuncios?pagina=200');
 
-      expect(await screen.findByText('Página 200 de 250')).toBeInTheDocument();
+      // 3000 anúncios em páginas de 12 dariam 250, mas o back só aceita
+      // page até 200.
+      expect(await screen.findByText('Página 200 de 200')).toBeInTheDocument();
       expect(requests[0]).toMatchObject({ page: '200' });
+      expect(screen.queryByRole('link', { name: 'Próxima' })).toBeNull();
+      expect(
+        screen.getByRole('link', { name: 'Anterior' }),
+      ).toBeInTheDocument();
     });
 
     it.each(['0', '201', '1.5', 'abc', '1e2', '01', '+2', '1.0', ' 2', ''])(
