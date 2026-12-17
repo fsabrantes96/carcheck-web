@@ -10,7 +10,8 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Login e sessão: login, usuário atual (`/auth/me`), rotas protegidas e logout
 - [x] Cadastro
 - [x] Lista pública de anúncios por cidade (`/anuncios`)
-- [ ] Anúncios: detalhe, criar e gerenciar os meus
+- [x] Detalhe público do anúncio (`/anuncios/:id`)
+- [ ] Anúncios: criar e gerenciar os meus
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos

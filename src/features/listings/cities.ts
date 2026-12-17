@@ -15,6 +15,15 @@ export const CITIES: readonly [City, ...City[]] = [
 
 export const DEFAULT_CITY: City = CITIES[0];
 
+/**
+ * A cidade fixa com este nome, ou undefined se não for uma. Não diferencia
+ * maiúsculas de minúsculas, como o filtro do back; o acento conta (risco 20).
+ */
+export function cityByName(name: string): City | undefined {
+  const wanted = name.toLocaleLowerCase('pt-BR');
+  return CITIES.find((city) => city.name.toLocaleLowerCase('pt-BR') === wanted);
+}
+
 /** A cidade do slug, ou Boituva quando ele é ausente ou desconhecido. */
 export function cityBySlug(slug: string | null): City {
   return CITIES.find((city) => city.slug === slug) ?? DEFAULT_CITY;

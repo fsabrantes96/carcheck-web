@@ -8,6 +8,7 @@ import {
   listing,
   listingsPage,
   MARIA,
+  respondListing,
   respondListings,
   respondMe,
   type ListingsRequest,
@@ -168,6 +169,20 @@ describe('ListingsPage', () => {
     });
   });
 
+  describe('cartão', () => {
+    it('clicar no título abre o detalhe do anúncio, e o nome do link é só o título', async () => {
+      serve(listingsPage([CIVIC], 1));
+      server.use(respondListing(CIVIC).handler);
+      const { user, currentPath } = renderApp('/anuncios');
+      const link = await screen.findByRole('link', { name: CIVIC.title });
+      expect(link).toHaveAttribute('href', `/anuncios/${CIVIC.id}`);
+
+      await user.click(link);
+
+      expect(currentPath()).toBe(`/anuncios/${CIVIC.id}`);
+    });
+  });
+
   describe('cidade', () => {
     it('escolher Tatuí muda a URL, pede "Tatuí" e marca a cidade', async () => {
       const { requests } = serve((request) =>
@@ -322,6 +337,22 @@ describe('ListingsPage', () => {
         screen.getByRole('navigation', { name: 'Cidade' }),
       ).toBeInTheDocument();
       await queryClient.cancelQueries();
+    });
+  });
+
+  describe('rolagem', () => {
+    it('"Próxima" leva a rolagem ao topo', async () => {
+      serve(pagesOf(30));
+      const { user } = renderApp('/anuncios');
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      const scrollTo = vi.spyOn(window, 'scrollTo');
+      onTestFinished(() => scrollTo.mockRestore());
+      scrollTo.mockClear();
+
+      await user.click(screen.getByRole('link', { name: 'Próxima' }));
+
+      expect(await screen.findByText(ARGO.title)).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
     });
   });
 

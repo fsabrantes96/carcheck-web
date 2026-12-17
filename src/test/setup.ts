@@ -9,6 +9,14 @@ import { server } from './server';
 // módulo: os matchers somem ("Invalid Chai property").
 expect.extend(matchers);
 
+// O jsdom não implementa window.scrollTo (o ScrollRestoration do React Router
+// o chama a cada navegação) e avisa "Not implemented" no console. Função
+// vazia comum; os testes de rolagem trocam por vi.spyOn(window, 'scrollTo').
+// Os specs com `@vitest-environment node` não têm window.
+if (typeof window !== 'undefined') {
+  window.scrollTo = () => {};
+}
+
 // Requisição sem handler é erro: nenhum teste chega à rede de verdade.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());

@@ -23,6 +23,11 @@ export function parseListingsParams(searchParams: URLSearchParams): {
   };
 }
 
+/** Caminho do detalhe de um anúncio. */
+export function listingPath(id: string): string {
+  return `${LISTINGS_PATH}/${id}`;
+}
+
 /** Caminho da lista; a página 1 não leva `pagina`. */
 export function listingsPath(city: City, page = 1): string {
   const params = new URLSearchParams({ cidade: city.slug });

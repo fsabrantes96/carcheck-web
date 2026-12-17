@@ -191,6 +191,42 @@ export function respondListings(
   return { handler, requests };
 }
 
+/** Id e Authorization de uma requisição ao GET /listings/{id}. */
+export interface ListingRequest {
+  id: string;
+  authorization: string | null;
+}
+
+/**
+ * GET /listings/{id}; guarda o id e o Authorization de cada requisição.
+ * `respond` é o anúncio devolvido, ou uma função que decide por requisição e
+ * pode devolver uma Response pronta (erro, HttpResponse.error()) ou esperar
+ * (delay).
+ */
+export function respondListing(
+  respond:
+    | Listing
+    | ((
+        request: ListingRequest,
+      ) => Listing | Response | Promise<Listing | Response>),
+) {
+  const requests: ListingRequest[] = [];
+  const handler = http.get<{ id: string }, never, Listing | ErrorResponse>(
+    `${API_URL}/listings/:id`,
+    async ({ params, request }) => {
+      const received: ListingRequest = {
+        id: params.id,
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
 /**
  * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
  * o corpo e o Authorization de cada requisição.
