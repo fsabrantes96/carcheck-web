@@ -3,8 +3,10 @@ import {
   APPOINTMENT_ACTIONS,
   APPOINTMENT_ACTORS,
   APPOINTMENT_STATUSES,
+  FUEL_TYPES,
   knownOr,
   ROLES,
+  TRANSMISSIONS,
 } from './enums';
 
 describe('knownOr', () => {
@@ -48,6 +50,8 @@ describe('listas de valores conhecidos', () => {
     ['AppointmentAction', APPOINTMENT_ACTIONS, schemas.AppointmentAction.enum],
     ['AppointmentActor', APPOINTMENT_ACTORS, schemas.AppointmentActor.enum],
     ['Role', ROLES, schemas.Role.enum],
+    ['FuelType', FUEL_TYPES, schemas.FuelType.enum],
+    ['Transmission', TRANSMISSIONS, schemas.Transmission.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {

@@ -6,6 +6,8 @@ export type AppointmentStatus = Schemas['AppointmentStatus'];
 export type AppointmentAction = Schemas['AppointmentAction'];
 export type AppointmentActor = Schemas['AppointmentActor'];
 export type Role = Schemas['Role'];
+export type FuelType = Schemas['FuelType'];
+export type Transmission = Schemas['Transmission'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -60,6 +62,10 @@ export const APPOINTMENT_ACTORS = allValues<AppointmentActor>()([
 ]);
 
 export const ROLES = allValues<Role>()(['USER', 'INSPECTOR', 'ADMIN']);
+
+// Provisórias: vazias até a PR trazer os valores com allValues.
+export const FUEL_TYPES: readonly FuelType[] = [];
+export const TRANSMISSIONS: readonly Transmission[] = [];
 
 /**
  * Devolve o valor se ele for conhecido, ou UNKNOWN se não for. Use ao
