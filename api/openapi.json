@@ -431,7 +431,15 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Perfil do avaliador com a comissão atual e o repasse estimado",
+            "description": "Perfil do avaliador com o endereço completo, a comissão atual e o repasse estimado",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store: a resposta não deve ser guardada em cache",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -525,7 +533,7 @@
             }
           },
           "400": {
-            "description": "Dados inválidos ou basePriceCents (quando enviado) abaixo de MIN_INSPECTION_PRICE_CENTS",
+            "description": "Dados inválidos (\"city, state e address precisam ser enviados juntos\" quando só parte deles vem no corpo) ou basePriceCents (quando enviado) abaixo de MIN_INSPECTION_PRICE_CENTS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1171,7 +1179,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Anúncio arquivado (status ARCHIVED); não é apagado do banco. Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER)."
+            "description": "Anúncio arquivado (status ARCHIVED); não é apagado do banco. Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER)."
           },
           "400": {
             "description": "Identificador inválido: o id precisa ser uuid",
@@ -1270,7 +1278,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Anúncio pausado (ACTIVE → PAUSED). Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER).",
+            "description": "Anúncio pausado (ACTIVE → PAUSED). Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1482,7 +1490,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Anúncio marcado como vendido (ACTIVE ou PAUSED → SOLD). Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER).",
+            "description": "Anúncio marcado como vendido (ACTIVE ou PAUSED → SOLD). Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1588,7 +1596,7 @@
         },
         "responses": {
           "201": {
-            "description": "Pedido criado (REQUESTED); quem pede vira o comprador",
+            "description": "Pedido criado (AWAITING_SELLER: aguarda a aprovação do vendedor); quem pede vira o comprador",
             "content": {
               "application/json": {
                 "schema": {
@@ -1638,7 +1646,7 @@
             }
           },
           "409": {
-            "description": "Avaliador indisponível para o anúncio, preço abaixo do mínimo, horário ocupado ou pedido em andamento duplicado, ou \"Conflito ao processar, tente novamente\" (conflito de transação no banco; repita a requisição)",
+            "description": "Avaliador indisponível para o anúncio, preço abaixo do mínimo, avaliador sem endereço cadastrado, horário ocupado ou pedido em andamento duplicado, ou \"Conflito ao processar, tente novamente\" (conflito de transação no banco; repita a requisição)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1742,6 +1750,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store: a resposta não deve ser guardada em cache",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "description": "",
             "content": {
               "application/json": {
@@ -1819,6 +1835,14 @@
         "responses": {
           "200": {
             "description": "Formato conforme o seu papel (myRole)",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store: a resposta não deve ser guardada em cache",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1849,6 +1873,218 @@
           },
           "404": {
             "description": "Agendamento não encontrado (ou você não participa dele)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
+    "/appointments/{id}/seller-accept": {
+      "post": {
+        "operationId": "acceptAppointmentAsSeller",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aprovado pelo vendedor (AWAITING_SELLER → REQUESTED): o pedido segue para o avaliador, com prazo próprio contado da aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerAppointmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido: o id precisa ser uuid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Você não pode aprovar este agendamento (só o vendedor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agendamento não encontrado (ou você não participa dele)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
+    "/appointments/{id}/seller-decline": {
+      "post": {
+        "operationId": "declineAppointmentAsSeller",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recusado pelo vendedor, sem motivo (AWAITING_SELLER → DECLINED, endedBy SELLER)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerAppointmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido: o id precisa ser uuid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Você não pode recusar este agendamento (só o vendedor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agendamento não encontrado (ou você não participa dele)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou",
             "content": {
               "application/json": {
                 "schema": {
@@ -2010,7 +2246,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Recusado (REQUESTED → DECLINED)",
+            "description": "Recusado pelo avaliador (REQUESTED → DECLINED, endedBy INSPECTOR)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2156,7 +2392,7 @@
             }
           },
           "409": {
-            "description": "Estado não permite (ex.: já pago ou encerrado), prazo expirado ou estado mudou",
+            "description": "Estado não permite (ex.: já pago ou encerrado, ou o vendedor em AWAITING_SELLER, que recusa em vez de cancelar), prazo expirado ou estado mudou",
             "content": {
               "application/json": {
                 "schema": {
@@ -2250,7 +2486,8 @@
           "INSPECTOR_UNAVAILABLE",
           "INSPECTOR_NOT_VERIFIED",
           "PRICE_BELOW_MINIMUM",
-          "INVALID_SCHEDULE"
+          "INVALID_SCHEDULE",
+          "INSPECTOR_ADDRESS_MISSING"
         ],
         "description": "Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP."
       },
@@ -2520,9 +2757,15 @@
               }
             ]
           },
+          "neighborhood": {
+            "type": "string",
+            "nullable": true,
+            "description": "Bairro do avaliador, ou null se o perfil não tem endereço. O endereço completo não é público"
+          },
           "serviceRadiusKm": {
             "type": "integer",
-            "description": "Raio de atendimento em km"
+            "deprecated": true,
+            "description": "Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele"
           },
           "basePriceCents": {
             "type": "integer",
@@ -2539,6 +2782,7 @@
           "specialties",
           "city",
           "state",
+          "neighborhood",
           "serviceRadiusKm",
           "basePriceCents",
           "verified"
@@ -2569,6 +2813,48 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "InspectorAddressDto": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string",
+            "example": "Rua das Oficinas",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "number": {
+            "type": "string",
+            "example": "123",
+            "description": "Número, ou \"S/N\"",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "complement": {
+            "type": "string",
+            "nullable": true,
+            "example": "Galpão 2",
+            "maxLength": 60
+          },
+          "neighborhood": {
+            "type": "string",
+            "example": "Centro",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "zipCode": {
+            "type": "string",
+            "example": "14780-000",
+            "description": "CEP com 8 dígitos, com ou sem hífen; gravado só com dígitos",
+            "pattern": "^\\d{5}-?\\d{3}$"
+          }
+        },
+        "required": [
+          "street",
+          "number",
+          "neighborhood",
+          "zipCode"
         ]
       },
       "CreateInspectorProfileDto": {
@@ -2610,10 +2896,19 @@
               }
             ]
           },
+          "address": {
+            "description": "Endereço onde o avaliador atende, sempre inteiro. Só o bairro é público",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectorAddressDto"
+              }
+            ]
+          },
           "serviceRadiusKm": {
             "type": "integer",
             "example": 30,
-            "description": "Raio de atendimento em km",
+            "deprecated": true,
+            "description": "Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele",
             "minimum": 1,
             "maximum": 200
           },
@@ -2630,8 +2925,40 @@
           "specialties",
           "city",
           "state",
+          "address",
           "serviceRadiusKm",
           "basePriceCents"
+        ]
+      },
+      "InspectorAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "Número, ou \"S/N\""
+          },
+          "complement": {
+            "type": "string",
+            "nullable": true
+          },
+          "neighborhood": {
+            "type": "string"
+          },
+          "zipCode": {
+            "type": "string",
+            "example": "14780000",
+            "description": "CEP, só os 8 dígitos"
+          }
+        },
+        "required": [
+          "street",
+          "number",
+          "complement",
+          "neighborhood",
+          "zipCode"
         ]
       },
       "MyInspectorProfileResponseDto": {
@@ -2668,9 +2995,15 @@
               }
             ]
           },
+          "neighborhood": {
+            "type": "string",
+            "nullable": true,
+            "description": "Bairro do avaliador, ou null se o perfil não tem endereço. O endereço completo não é público"
+          },
           "serviceRadiusKm": {
             "type": "integer",
-            "description": "Raio de atendimento em km"
+            "deprecated": true,
+            "description": "Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele"
           },
           "basePriceCents": {
             "type": "integer",
@@ -2678,6 +3011,16 @@
           },
           "verified": {
             "type": "boolean"
+          },
+          "address": {
+            "nullable": true,
+            "description": "Endereço completo, ou null se o perfil não tem endereço",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectorAddressResponseDto"
+              }
+            ]
           },
           "platformFeeBps": {
             "type": "integer",
@@ -2697,9 +3040,11 @@
           "specialties",
           "city",
           "state",
+          "neighborhood",
           "serviceRadiusKm",
           "basePriceCents",
           "verified",
+          "address",
           "platformFeeBps",
           "estimatedPayoutCents"
         ]
@@ -2743,10 +3088,19 @@
               }
             ]
           },
+          "address": {
+            "description": "Endereço onde o avaliador atende, sempre inteiro. Só o bairro é público",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectorAddressDto"
+              }
+            ]
+          },
           "serviceRadiusKm": {
             "type": "integer",
             "example": 30,
-            "description": "Raio de atendimento em km",
+            "deprecated": true,
+            "description": "Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele",
             "minimum": 1,
             "maximum": 200
           },
@@ -3165,6 +3519,7 @@
       "AppointmentStatus": {
         "type": "string",
         "enum": [
+          "AWAITING_SELLER",
           "REQUESTED",
           "ACCEPTED",
           "AWAITING_PAYMENT",
@@ -3239,6 +3594,33 @@
           "name"
         ]
       },
+      "AppointmentMeetingAreaDto": {
+        "type": "object",
+        "properties": {
+          "neighborhood": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "example": "SP",
+            "description": "Sigla da UF (uma das 27)",
+            "minLength": 2,
+            "maxLength": 2,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrazilianState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "neighborhood",
+          "city",
+          "state"
+        ]
+      },
       "AppointmentActor": {
         "type": "string",
         "enum": [
@@ -3255,7 +3637,9 @@
           "ACCEPT",
           "DECLINE",
           "CONFIRM",
-          "CANCEL"
+          "CANCEL",
+          "SELLER_ACCEPT",
+          "SELLER_DECLINE"
         ],
         "description": "Ação sobre o agendamento. A lista pode crescer; trate valor desconhecido sem quebrar."
       },
@@ -3301,7 +3685,18 @@
           },
           "meetingAddress": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado"
+          },
+          "meetingArea": {
+            "nullable": true,
+            "description": "Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentMeetingAreaDto"
+              }
+            ]
           },
           "endedBy": {
             "nullable": true,
@@ -3345,6 +3740,7 @@
           "endsAt",
           "expiresAt",
           "meetingAddress",
+          "meetingArea",
           "endedBy",
           "availableActions",
           "createdAt",
@@ -3394,7 +3790,18 @@
           },
           "meetingAddress": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado"
+          },
+          "meetingArea": {
+            "nullable": true,
+            "description": "Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentMeetingAreaDto"
+              }
+            ]
           },
           "endedBy": {
             "nullable": true,
@@ -3434,6 +3841,7 @@
           "endsAt",
           "expiresAt",
           "meetingAddress",
+          "meetingArea",
           "endedBy",
           "availableActions",
           "createdAt",
@@ -3482,7 +3890,18 @@
           },
           "meetingAddress": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado"
+          },
+          "meetingArea": {
+            "nullable": true,
+            "description": "Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentMeetingAreaDto"
+              }
+            ]
           },
           "endedBy": {
             "nullable": true,
@@ -3538,6 +3957,7 @@
           "endsAt",
           "expiresAt",
           "meetingAddress",
+          "meetingArea",
           "endedBy",
           "availableActions",
           "createdAt",

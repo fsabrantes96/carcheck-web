@@ -213,6 +213,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/{id}/seller-accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptAppointmentAsSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{id}/seller-decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["declineAppointmentAsSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointments/{id}/accept": {
         parameters: {
             query?: never;
@@ -269,7 +301,7 @@ export interface components {
          * @description Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE";
+        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING";
         ErrorResponseDto: {
             /**
              * @description Status HTTP
@@ -373,7 +405,12 @@ export interface components {
              * @example SP
              */
             state: components["schemas"]["BrazilianState"];
-            /** @description Raio de atendimento em km */
+            /** @description Bairro do avaliador, ou null se o perfil não tem endereço. O endereço completo não é público */
+            neighborhood: string | null;
+            /**
+             * @deprecated
+             * @description Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele
+             */
             serviceRadiusKm: number;
             /** @description Preço base em centavos */
             basePriceCents: number;
@@ -385,6 +422,24 @@ export interface components {
             total: number;
             page: number;
             limit: number;
+        };
+        InspectorAddressDto: {
+            /** @example Rua das Oficinas */
+            street: string;
+            /**
+             * @description Número, ou "S/N"
+             * @example 123
+             */
+            number: string;
+            /** @example Galpão 2 */
+            complement?: string | null;
+            /** @example Centro */
+            neighborhood: string;
+            /**
+             * @description CEP com 8 dígitos, com ou sem hífen; gravado só com dígitos
+             * @example 14780-000
+             */
+            zipCode: string;
         };
         CreateInspectorProfileDto: {
             /** @example Mecânico há 15 anos, especialista em câmbio. */
@@ -403,8 +458,11 @@ export interface components {
              * @example SP
              */
             state: components["schemas"]["BrazilianState"];
+            /** @description Endereço onde o avaliador atende, sempre inteiro. Só o bairro é público */
+            address: components["schemas"]["InspectorAddressDto"];
             /**
-             * @description Raio de atendimento em km
+             * @deprecated
+             * @description Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele
              * @example 30
              */
             serviceRadiusKm: number;
@@ -413,6 +471,18 @@ export interface components {
              * @example 15000
              */
             basePriceCents: number;
+        };
+        InspectorAddressResponseDto: {
+            street: string;
+            /** @description Número, ou "S/N" */
+            number: string;
+            complement: string | null;
+            neighborhood: string;
+            /**
+             * @description CEP, só os 8 dígitos
+             * @example 14780000
+             */
+            zipCode: string;
         };
         MyInspectorProfileResponseDto: {
             /**
@@ -429,11 +499,18 @@ export interface components {
              * @example SP
              */
             state: components["schemas"]["BrazilianState"];
-            /** @description Raio de atendimento em km */
+            /** @description Bairro do avaliador, ou null se o perfil não tem endereço. O endereço completo não é público */
+            neighborhood: string | null;
+            /**
+             * @deprecated
+             * @description Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele
+             */
             serviceRadiusKm: number;
             /** @description Preço base em centavos */
             basePriceCents: number;
             verified: boolean;
+            /** @description Endereço completo, ou null se o perfil não tem endereço */
+            address: components["schemas"]["InspectorAddressResponseDto"] | null;
             /**
              * @description Comissão atual da plataforma em pontos-base (1000 = 10%)
              * @example 1000
@@ -462,8 +539,11 @@ export interface components {
              * @example SP
              */
             state?: components["schemas"]["BrazilianState"];
+            /** @description Endereço onde o avaliador atende, sempre inteiro. Só o bairro é público */
+            address?: components["schemas"]["InspectorAddressDto"];
             /**
-             * @description Raio de atendimento em km
+             * @deprecated
+             * @description Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele
              * @example 30
              */
             serviceRadiusKm?: number;
@@ -608,7 +688,7 @@ export interface components {
          * @description Estado do agendamento. A lista pode crescer; trate valor desconhecido sem quebrar.
          * @enum {string}
          */
-        AppointmentStatus: "REQUESTED" | "ACCEPTED" | "AWAITING_PAYMENT" | "PAID" | "REPORT_SUBMITTED" | "DISPUTED" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+        AppointmentStatus: "AWAITING_SELLER" | "REQUESTED" | "ACCEPTED" | "AWAITING_PAYMENT" | "PAID" | "REPORT_SUBMITTED" | "DISPUTED" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED";
         AppointmentListingDto: {
             /** Format: uuid */
             id: string;
@@ -631,6 +711,15 @@ export interface components {
         AppointmentPersonDto: {
             name: string;
         };
+        AppointmentMeetingAreaDto: {
+            neighborhood: string;
+            city: string;
+            /**
+             * @description Sigla da UF (uma das 27)
+             * @example SP
+             */
+            state: components["schemas"]["BrazilianState"];
+        };
         /**
          * @description Quem executou uma ação no agendamento: comprador, vendedor, avaliador ou o sistema (expiração). A lista pode crescer; trate valor desconhecido sem quebrar.
          * @enum {string}
@@ -640,7 +729,7 @@ export interface components {
          * @description Ação sobre o agendamento. A lista pode crescer; trate valor desconhecido sem quebrar.
          * @enum {string}
          */
-        AppointmentAction: "ACCEPT" | "DECLINE" | "CONFIRM" | "CANCEL";
+        AppointmentAction: "ACCEPT" | "DECLINE" | "CONFIRM" | "CANCEL" | "SELLER_ACCEPT" | "SELLER_DECLINE";
         BuyerAppointmentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -658,7 +747,10 @@ export interface components {
              * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
+            /** @description Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado */
             meetingAddress: string | null;
+            /** @description Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm */
+            meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
             /** @description Ações que quem chama pode executar agora */
@@ -690,7 +782,10 @@ export interface components {
              * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
+            /** @description Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado */
             meetingAddress: string | null;
+            /** @description Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm */
+            meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
             /** @description Ações que quem chama pode executar agora */
@@ -720,7 +815,10 @@ export interface components {
              * @description Prazo da etapa atual; null quando ela não tem prazo (ex.: ACCEPTED)
              */
             expiresAt: string | null;
+            /** @description Endereço completo da avaliação, só do aceite (ACCEPTED) em diante; null antes do aceite e em DECLINED, CANCELLED e EXPIRED, e num agendamento sem endereço registrado */
             meetingAddress: string | null;
+            /** @description Bairro, cidade e estado da avaliação, em qualquer estado do agendamento. Pode ser null, inclusive com meetingAddress preenchido: os agendamentos criados antes da cópia do local não o têm */
+            meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
             /** @description Ações que quem chama pode executar agora */
@@ -1041,9 +1139,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Perfil do avaliador com a comissão atual e o repasse estimado */
+            /** @description Perfil do avaliador com o endereço completo, a comissão atual e o repasse estimado */
             200: {
                 headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -1204,7 +1304,7 @@ export interface operations {
                     "application/json": components["schemas"]["InspectorResponseDto"];
                 };
             };
-            /** @description Dados inválidos ou basePriceCents (quando enviado) abaixo de MIN_INSPECTION_PRICE_CENTS */
+            /** @description Dados inválidos ("city, state e address precisam ser enviados juntos" quando só parte deles vem no corpo) ou basePriceCents (quando enviado) abaixo de MIN_INSPECTION_PRICE_CENTS */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1543,7 +1643,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Anúncio arquivado (status ARCHIVED); não é apagado do banco. Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
+            /** @description Anúncio arquivado (status ARCHIVED); não é apagado do banco. Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1732,7 +1832,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Anúncio pausado (ACTIVE → PAUSED). Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
+            /** @description Anúncio pausado (ACTIVE → PAUSED). Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1902,7 +2002,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Anúncio marcado como vendido (ACTIVE ou PAUSED → SOLD). Os agendamentos em aberto do anúncio (REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
+            /** @description Anúncio marcado como vendido (ACTIVE ou PAUSED → SOLD). Os agendamentos em aberto do anúncio (AWAITING_SELLER, REQUESTED, ACCEPTED, AWAITING_PAYMENT) são cancelados (CANCELLED, endedBy SELLER). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1993,6 +2093,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2050,7 +2152,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Pedido criado (REQUESTED); quem pede vira o comprador */
+            /** @description Pedido criado (AWAITING_SELLER: aguarda a aprovação do vendedor); quem pede vira o comprador */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2095,7 +2197,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Avaliador indisponível para o anúncio, preço abaixo do mínimo, horário ocupado ou pedido em andamento duplicado, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            /** @description Avaliador indisponível para o anúncio, preço abaixo do mínimo, avaliador sem endereço cadastrado, horário ocupado ou pedido em andamento duplicado, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2156,6 +2258,8 @@ export interface operations {
             /** @description Formato conforme o seu papel (myRole) */
             200: {
                 headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2182,6 +2286,176 @@ export interface operations {
             };
             /** @description Agendamento não encontrado (ou você não participa dele) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    acceptAppointmentAsSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aprovado pelo vendedor (AWAITING_SELLER → REQUESTED): o pedido segue para o avaliador, com prazo próprio contado da aprovação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerAppointmentResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Você não pode aprovar este agendamento (só o vendedor) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Agendamento não encontrado (ou você não participa dele) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    declineAppointmentAsSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recusado pelo vendedor, sem motivo (AWAITING_SELLER → DECLINED, endedBy SELLER) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerAppointmentResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Você não pode recusar este agendamento (só o vendedor) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Agendamento não encontrado (ou você não participa dele) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2305,7 +2579,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Recusado (REQUESTED → DECLINED) */
+            /** @description Recusado pelo avaliador (REQUESTED → DECLINED, endedBy INSPECTOR) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2426,7 +2700,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Estado não permite (ex.: já pago ou encerrado), prazo expirado ou estado mudou */
+            /** @description Estado não permite (ex.: já pago ou encerrado, ou o vendedor em AWAITING_SELLER, que recusa em vez de cancelar), prazo expirado ou estado mudou */
             409: {
                 headers: {
                     [name: string]: unknown;
