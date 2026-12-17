@@ -41,8 +41,9 @@ function lengthInChars(value: string): number {
 }
 
 /**
- * Corpo do cadastro a partir do que a pessoa digitou. O trim do nome é daqui:
- * o back não faz e aceitaria um nome só de espaços. A senha vai como está.
+ * Corpo do cadastro a partir do que a pessoa digitou. O trim do nome é daqui
+ * para o erro aparecer sem esperar o servidor (o back também tira os espaços
+ * das pontas). A senha vai como está.
  */
 export function normalizeRegister(values: RegisterDto): RegisterDto {
   return {
