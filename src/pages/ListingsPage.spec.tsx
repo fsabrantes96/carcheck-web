@@ -116,15 +116,15 @@ describe('ListingsPage', () => {
       });
 
       const { queryClient } = renderApp('/anuncios');
-      // A resposta nunca chega: cancela a busca para o fim do teste não
-      // esperar por ela (src/test/pendingQueries.ts).
-      onTestFinished(() => queryClient.cancelQueries());
 
       expect(await screen.findByText('Carregando…')).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { level: 1, name: 'Carros em Boituva' }),
       ).toBeInTheDocument();
       expect(pagination()).not.toBeInTheDocument();
+      // A resposta nunca chega: cancela a busca para o fim do teste não
+      // esperar por ela (src/test/pendingQueries.ts).
+      await queryClient.cancelQueries();
     });
 
     it('mostra a mensagem de cidade sem anúncio, em qualquer página', async () => {
@@ -306,7 +306,6 @@ describe('ListingsPage', () => {
         return listingsPage([CIVIC], 30);
       });
       const { user, queryClient } = renderApp('/anuncios');
-      onTestFinished(() => queryClient.cancelQueries());
       expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
 
       await user.click(screen.getByRole('link', { name: 'Próxima' }));
@@ -320,6 +319,7 @@ describe('ListingsPage', () => {
       expect(
         screen.getByRole('navigation', { name: 'Cidade' }),
       ).toBeInTheDocument();
+      await queryClient.cancelQueries();
     });
   });
 
@@ -352,7 +352,9 @@ describe('ListingsPage', () => {
       serve((request) =>
         listingsPage([request.city === 'Tatuí' ? UNO : CIVIC], 24),
       );
-      const { user } = renderApp('/anuncios');
+      // Na página 2: a troca de cidade muda a página (volta para a 1), e o
+      // foco só fica no chip se a tela distinguir isso de uma troca de página.
+      const { user } = renderApp('/anuncios?pagina=2');
       expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
 
       await user.click(screen.getByRole('link', { name: 'Tatuí' }));
