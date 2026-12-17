@@ -20,6 +20,8 @@ export function SiteHeader() {
   return (
     <header className="border-b border-line bg-card py-4">
       <div className="mx-auto flex max-w-312 items-center justify-between px-6">
+        {/* O logo e "Minha conta" são <Link> e não TextLink: o TextLink é
+            sublinhado, e estes dois não são. */}
         <Link
           to="/anuncios"
           className={`flex items-center gap-2 text-title-2 text-primary ${FOCUS}`}

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
-import { CityChip } from '../components/CityChip';
+import { Chip } from '../components/Chip';
 import { LoadingState } from '../components/LoadingState';
 import { Pagination } from '../components/Pagination';
 import { SiteHeader } from '../components/SiteHeader';
@@ -49,6 +49,7 @@ export function ListingsPage() {
     <>
       <SiteHeader />
       <main className="mx-auto flex max-w-312 flex-col gap-4 px-6 py-6">
+        {/* Só no celular, como no Figma: a partir do breakpoint md some. */}
         <p className="text-body text-ink-muted md:hidden">
           Antes de comprar, peça a avaliação de um avaliador verificado.
         </p>
@@ -59,12 +60,12 @@ export function ListingsPage() {
           <ul className="flex flex-wrap gap-2">
             {CITIES.map((option) => (
               <li key={option.slug}>
-                <CityChip
+                <Chip
                   to={listingsPath(option)}
                   selected={option.slug === city.slug}
                 >
                   {option.name}
-                </CityChip>
+                </Chip>
               </li>
             ))}
           </ul>

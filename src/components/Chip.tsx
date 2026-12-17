@@ -7,8 +7,8 @@ const BASE =
 const SELECTED = 'border-primary bg-primary text-ink-inverse';
 const OTHER = 'border-line bg-card text-ink';
 
-/** Chip de cidade: um link, marcado com aria-current quando é o escolhido. */
-export function CityChip({
+/** Chip: um link de filtro, marcado com aria-current quando é o escolhido. */
+export function Chip({
   to,
   selected,
   children,

@@ -1,6 +1,6 @@
 import { ApiError, hasCode } from '../../api/errors';
 
-export const LISTINGS_MESSAGES = {
+const LISTINGS_MESSAGES = {
   tooManyRequests: 'Muitas buscas seguidas. Aguarde um minuto e tente de novo.',
   server: 'O servidor está com problemas. Tente de novo em instantes.',
   network:

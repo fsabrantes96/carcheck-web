@@ -97,7 +97,9 @@ describe('ListingsPage', () => {
       renderApp('/anuncios?cidade=tatui');
 
       expect(await screen.findByText(UNO.title)).toBeInTheDocument();
-      expect(screen.getByText('Tatuí', { selector: 'p' })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('article')).getByText('Tatuí'),
+      ).toBeInTheDocument();
       expect(screen.getByText('R$ 35.000,50')).toBeInTheDocument();
     });
 

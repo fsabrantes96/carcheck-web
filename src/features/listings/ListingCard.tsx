@@ -4,7 +4,7 @@ import { formatPrice, listingDetails } from './format';
 
 type Listing = components['schemas']['ListingResponseDto'];
 
-/** Cartão de um anúncio. Não é clicável: a tela de detalhe não existe. */
+/** Cartão de um anúncio. */
 export function ListingCard({ listing }: { listing: Listing }) {
   return (
     <article className="h-full overflow-hidden rounded-2xl border border-line bg-card">
