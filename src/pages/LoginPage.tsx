@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
-  Link,
   Navigate,
   useLocation,
   useNavigate,
@@ -13,6 +12,7 @@ import { tokenStore } from '../api/tokenStore';
 import { Button } from '../components/Button';
 import { LoadingState } from '../components/LoadingState';
 import { TextField } from '../components/TextField';
+import { TextLink } from '../components/TextLink';
 import { currentUserQuery, useCurrentUser } from '../features/auth/currentUser';
 import {
   LOGIN_MESSAGES,
@@ -151,12 +151,7 @@ export function LoginPage() {
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
-      <Link
-        to={REGISTER_PATH}
-        className="text-body-strong self-start text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        Criar conta
-      </Link>
+      <TextLink to={REGISTER_PATH}>Criar conta</TextLink>
     </main>
   );
 }

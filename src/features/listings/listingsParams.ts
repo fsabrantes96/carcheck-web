@@ -1,0 +1,31 @@
+import { cityBySlug, type City } from './cities';
+
+/** Anúncios por página. */
+export const PAGE_SIZE = 12;
+/** O back só aceita page de 1 a 200. */
+export const MAX_PAGE = 200;
+
+export const LISTINGS_PATH = '/anuncios';
+
+// Só dígitos, sem zero à esquerda: "01", "1.0", "1e2", "+2" e " 2" valem 1.
+const PAGE_PATTERN = /^[1-9]\d{0,2}$/;
+
+/** Cidade e página da URL; o que for ausente ou inválido vira Boituva e 1. */
+export function parseListingsParams(searchParams: URLSearchParams): {
+  city: City;
+  page: number;
+} {
+  const raw = searchParams.get('pagina');
+  const page = raw !== null && PAGE_PATTERN.test(raw) ? Number(raw) : 1;
+  return {
+    city: cityBySlug(searchParams.get('cidade')),
+    page: page <= MAX_PAGE ? page : 1,
+  };
+}
+
+/** Caminho da lista; a página 1 não leva `pagina`. */
+export function listingsPath(city: City, page = 1): string {
+  const params = new URLSearchParams({ cidade: city.slug });
+  if (page > 1) params.set('pagina', String(page));
+  return `${LISTINGS_PATH}?${params.toString()}`;
+}

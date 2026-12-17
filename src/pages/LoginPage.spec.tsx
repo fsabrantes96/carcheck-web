@@ -6,8 +6,10 @@ import { tokenStore } from '../api/tokenStore';
 import {
   API_URL,
   errorBody,
+  listingsPage,
   loginByEmail,
   MARIA,
+  respondListings,
   respondMe,
   type ErrorResponse,
   type LoginBody,
@@ -139,6 +141,8 @@ describe('tela de login', () => {
 
     it('navega para o from', async () => {
       server.use(loginByEmail(MARIA), respondMe(MARIA.user).handler);
+      // A tela de destino é a lista pública de anúncios.
+      server.use(respondListings(listingsPage([], 0)).handler);
       const { user, currentPath } = renderApp(
         '/login?from=%2Fanuncios%3Fpagina%3D2',
       );
@@ -466,6 +470,8 @@ describe('tela de login', () => {
     it('redireciona para o from ao abrir /login?from=...', async () => {
       tokenStore.set(MARIA.token);
       server.use(respondMe(MARIA.user).handler);
+      // A tela de destino é a lista pública de anúncios.
+      server.use(respondListings(listingsPage([], 0)).handler);
       const { currentPath } = renderApp('/login?from=%2Fanuncios');
 
       await waitFor(() => expect(currentPath()).toBe('/anuncios'));

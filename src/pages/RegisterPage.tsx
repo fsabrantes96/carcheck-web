@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
 import { tokenStore } from '../api/tokenStore';
 import { Button } from '../components/Button';
 import { TextField } from '../components/TextField';
+import { TextLink } from '../components/TextLink';
 import type { RegisteredState } from '../features/auth/registeredState';
 import { registerErrorMessage } from '../features/auth/registerErrorMessage';
 import {
@@ -143,12 +144,7 @@ export function RegisterPage() {
           {submitting ? 'Criando conta…' : ''}
         </p>
       </form>
-      <Link
-        to={LOGIN_PATH}
-        className="text-body-strong self-start text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        Já tenho conta
-      </Link>
+      <TextLink to={LOGIN_PATH}>Já tenho conta</TextLink>
     </main>
   );
 }

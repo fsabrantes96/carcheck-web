@@ -9,7 +9,8 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Estrutura inicial: ferramentas, tipos gerados, cliente da API com tratamento de erro por `code`, CI
 - [x] Login e sessão: login, usuário atual (`/auth/me`), rotas protegidas e logout
 - [x] Cadastro
-- [ ] Anúncios
+- [x] Lista pública de anúncios por cidade (`/anuncios`)
+- [ ] Anúncios: detalhe, criar e gerenciar os meus
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos

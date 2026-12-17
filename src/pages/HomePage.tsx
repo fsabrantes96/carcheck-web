@@ -1,4 +1,5 @@
 import { Button } from '../components/Button';
+import { ButtonLink } from '../components/ButtonLink';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { useLogout } from '../features/auth/useLogout';
 
@@ -15,7 +16,8 @@ export function HomePage() {
       {displayName && (
         <p className="text-body text-ink-muted">Olá, {displayName}</p>
       )}
-      <div>
+      <div className="flex gap-3">
+        <ButtonLink to="/anuncios">Ver anúncios</ButtonLink>
         <Button variant="secondary" onClick={() => void logout()}>
           Sair
         </Button>
