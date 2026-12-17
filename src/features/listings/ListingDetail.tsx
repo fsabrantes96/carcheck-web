@@ -21,6 +21,8 @@ function Breadcrumb({ listing }: { listing: Listing }) {
     <nav aria-label="Trilha" className="text-caption text-ink-muted">
       <ol className="flex flex-wrap items-baseline gap-x-2">
         <li>
+          {/* <Link> e não TextLink: a trilha é caption e ink-muted, e o
+              TextLink é body-strong e primary. */}
           <Link
             to={city ? listingsPath(city) : LISTINGS_PATH}
             className={`underline ${FOCUS}`}
@@ -29,7 +31,9 @@ function Breadcrumb({ listing }: { listing: Listing }) {
           </Link>
         </li>
         <li aria-hidden="true">›</li>
-        <li className="[overflow-wrap:anywhere]">{listing.title}</li>
+        <li aria-current="page" className="[overflow-wrap:anywhere]">
+          {listing.title}
+        </li>
       </ol>
     </nav>
   );
@@ -137,7 +141,8 @@ function Description({ text }: { text: string }) {
 /**
  * Detalhe de um anúncio. No celular, uma coluna na ordem do HTML. No
  * computador (lg), a coluna principal (foto, ficha, descrição) e a lateral de
- * 400 px (o aside, com resumo, caixa e vendedor, nas três linhas). A ficha e a
+ * 400 px (a seção do resumo, com resumo, caixa e vendedor, nas três linhas).
+ * A ficha e a
  * descrição vão para a coluna 1 pela ordem do HTML, então sem veículo a
  * descrição sobe e não sobra espaço no lugar da ficha.
  */
@@ -153,14 +158,14 @@ export function ListingDetail({
       <Breadcrumb listing={listing} />
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
         <Photo />
-        <aside
+        <section
           aria-label="Resumo do anúncio"
           className="flex flex-col gap-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start"
         >
           <Summary listing={listing} titleRef={titleRef} />
           <InspectionBox />
           <Seller listing={listing} />
-        </aside>
+        </section>
         {listing.vehicle && <Ficha vehicle={listing.vehicle} />}
         <Description text={listing.description} />
       </div>

@@ -129,12 +129,12 @@ describe('ListingDetailPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('põe resumo, caixa e vendedor num aside e mantém a ordem foto, aside, ficha, descrição', async () => {
+    it('põe resumo, caixa e vendedor numa seção e mantém a ordem foto, seção, ficha, descrição', async () => {
       serve(CIVIC);
 
       renderApp(PATH);
 
-      const aside = await screen.findByRole('complementary', {
+      const aside = await screen.findByRole('region', {
         name: 'Resumo do anúncio',
       });
       const title = within(aside).getByRole('heading', {
