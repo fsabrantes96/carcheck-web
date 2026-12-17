@@ -1,3 +1,4 @@
+import { Button } from '../components/Button';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { useLogout } from '../features/auth/useLogout';
 
@@ -10,17 +11,15 @@ export function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-4 p-6">
-      <h1 className="text-4xl font-bold text-slate-900">CarCheck</h1>
+      <h1 className="text-title-1 text-ink">CarCheck</h1>
       {displayName && (
-        <p className="text-lg text-slate-600">Olá, {displayName}</p>
+        <p className="text-body text-ink-muted">Olá, {displayName}</p>
       )}
-      <button
-        type="button"
-        onClick={() => void logout()}
-        className="self-start rounded border border-slate-300 px-4 py-2 text-slate-800"
-      >
-        Sair
-      </button>
+      <div>
+        <Button variant="secondary" onClick={() => void logout()}>
+          Sair
+        </Button>
+      </div>
     </main>
   );
 }

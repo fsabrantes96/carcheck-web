@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { useCurrentUser } from './currentUser';
 import { loginPathFrom } from './safeRedirect';
@@ -23,18 +24,15 @@ export function RequireAuth() {
   if (isError) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-body text-danger">
           Não foi possível carregar sua sessão. Verifique sua conexão e tente de
           novo.
         </p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="self-start rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-60"
-        >
-          Tentar de novo
-        </button>
+        <div>
+          <Button onClick={() => void refetch()} disabled={isFetching}>
+            Tentar de novo
+          </Button>
+        </div>
       </main>
     );
   }

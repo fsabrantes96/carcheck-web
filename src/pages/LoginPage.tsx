@@ -10,7 +10,9 @@ import {
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
 import { tokenStore } from '../api/tokenStore';
+import { Button } from '../components/Button';
 import { LoadingState } from '../components/LoadingState';
+import { TextField } from '../components/TextField';
 import { currentUserQuery, useCurrentUser } from '../features/auth/currentUser';
 import {
   LOGIN_MESSAGES,
@@ -99,11 +101,14 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 id={TITLE_ID} className="text-3xl font-bold text-slate-900">
+      <h1 id={TITLE_ID} className="text-title-1 text-ink">
         Entrar
       </h1>
       {registeredEmail !== null && (
-        <p role="status" className="text-green-800">
+        <p
+          role="status"
+          className="rounded-xl bg-verified-soft p-4 text-body text-ink"
+        >
           Conta criada. Entre com seu e-mail e senha.
         </p>
       )}
@@ -115,55 +120,41 @@ export function LoginPage() {
         onSubmit={handleSubmit}
         className="flex flex-col gap-4"
       >
-        <div className="flex flex-col gap-1">
-          <label htmlFor="login-email" className="font-medium text-slate-800">
-            E-mail
-          </label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            maxLength={254}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="rounded border border-slate-300 px-3 py-2"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="login-password"
-            className="font-medium text-slate-800"
-          >
-            Senha
-          </label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={72}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="rounded border border-slate-300 px-3 py-2"
-          />
-        </div>
+        <TextField
+          id="login-email"
+          label="E-mail"
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          maxLength={254}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <TextField
+          id="login-password"
+          label="Senha"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={72}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
         {errorMessage && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-body text-danger">
             {errorMessage}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Entrando…' : 'Entrar'}
-        </button>
+        </Button>
       </form>
-      <Link to={REGISTER_PATH} className="text-blue-700 underline">
+      <Link
+        to={REGISTER_PATH}
+        className="text-body-strong self-start text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
         Criar conta
       </Link>
     </main>
