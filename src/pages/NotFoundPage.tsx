@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { TextLink } from '../components/TextLink';
 
 export function NotFoundPage() {
   return (
@@ -7,12 +7,7 @@ export function NotFoundPage() {
       <p className="text-body text-ink-muted">
         O endereço acessado não existe.
       </p>
-      <Link
-        to="/"
-        className="text-body-strong self-start text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        Voltar ao início
-      </Link>
+      <TextLink to="/">Voltar ao início</TextLink>
     </main>
   );
 }
