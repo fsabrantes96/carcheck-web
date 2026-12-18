@@ -15,6 +15,7 @@ export function AppointmentCard({
 }) {
   const situation = statusLine(appointment, now);
   const place = placeLine(appointment, now);
+  const price = priceLine(appointment);
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
@@ -43,9 +44,11 @@ export function AppointmentCard({
           {place}
         </p>
       )}
-      <p className="border-t border-line pt-3 text-body-strong text-ink">
-        {priceLine(appointment)}
-      </p>
+      {price !== null && (
+        <p className="border-t border-line pt-3 text-body-strong text-ink">
+          {price}
+        </p>
+      )}
     </article>
   );
 }

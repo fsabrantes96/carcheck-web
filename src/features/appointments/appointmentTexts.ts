@@ -93,10 +93,17 @@ export function placeLine(
   return `Bairro da avaliação: ${neighborhood}, ${city} - ${state}`;
 }
 
-/** O valor pago direto ao avaliador. */
-export function priceLine(appointment: BuyerAppointment): string {
+/**
+ * O valor pago direto ao avaliador, ou null quando o pedido foi encerrado sem
+ * avaliação e não há o que pagar.
+ */
+export function priceLine(appointment: BuyerAppointment): string | null {
+  const status = knownOr(appointment.status, APPOINTMENT_STATUSES);
+  if (status === 'DECLINED' || status === 'CANCELLED' || status === 'EXPIRED') {
+    return null;
+  }
   const price = formatPrice(appointment.priceCents);
-  return knownOr(appointment.status, APPOINTMENT_STATUSES) === 'COMPLETED'
+  return status === 'COMPLETED'
     ? `${price}, pago ao avaliador`
     : `${price} ao avaliador`;
 }

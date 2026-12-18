@@ -20,7 +20,7 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-line bg-card py-4">
-      <div className="mx-auto flex max-w-312 items-center justify-between px-6">
+      <div className="mx-auto flex max-w-312 items-center justify-between gap-4 px-6">
         {/* O logo e "Minha conta" são <Link> e não TextLink: o TextLink é
             sublinhado, e estes dois não são. */}
         <Link
@@ -32,19 +32,26 @@ export function SiteHeader() {
         </Link>
         {hasToken ? (
           <div className="flex items-center gap-4">
-            {/* Abaixo de sm o "Meus " some da tela, para o cabeçalho caber;
-                o nome do link continua inteiro para o leitor de tela. */}
+            {/* Abaixo de sm o "Meus" e o "Minha" somem da tela, para o
+                cabeçalho caber; o nome dos links continua inteiro para o
+                leitor de tela. */}
             <Link
               to={MY_APPOINTMENTS_PATH}
-              className={`text-body-strong text-ink ${FOCUS}`}
+              className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
             >
               <span className="max-sm:sr-only">Meus</span>{' '}
               <span className="inline-block max-sm:first-letter:uppercase">
                 agendamentos
               </span>
             </Link>
-            <Link to="/" className={`text-body-strong text-ink ${FOCUS}`}>
-              Minha conta
+            <Link
+              to="/"
+              className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
+            >
+              <span className="max-sm:sr-only">Minha</span>{' '}
+              <span className="inline-block max-sm:first-letter:uppercase">
+                conta
+              </span>
             </Link>
           </div>
         ) : (
