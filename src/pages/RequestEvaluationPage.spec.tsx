@@ -76,6 +76,14 @@ function inOrder(...responses: SlotsResponse[]) {
   return () => responses[Math.min(calls++, responses.length - 1)]!;
 }
 
+/**
+ * Troca os espaços sem quebra (como os do formatPrice) por espaço comum: o
+ * toHaveTextContent normaliza o texto da tela, mas não o esperado.
+ */
+function plain(text: string) {
+  return text.replace(/\s/g, ' ');
+}
+
 function failure(status: number, code: Parameters<typeof errorBody>[1]) {
   return HttpResponse.json(errorBody(status, code, 'Texto do back'), {
     status,
@@ -188,7 +196,7 @@ describe('tela Pedir avaliação', () => {
         const car = screen.getByRole('region', { name: 'Carro' });
         expect(car).toHaveTextContent(CIVIC.title);
         expect(car).toHaveTextContent(
-          `${formatPrice(CIVIC.priceCents)} · Boituva`,
+          plain(`${formatPrice(CIVIC.priceCents)} · Boituva`),
         );
       });
 
@@ -296,7 +304,7 @@ describe('tela Pedir avaliação', () => {
         expect(card).toHaveTextContent('Ana Lima');
         expect(card).toHaveTextContent('Centro');
         expect(card).toHaveTextContent('Avaliador verificado');
-        expect(card).toHaveTextContent(formatPrice(ANA.basePriceCents));
+        expect(card).toHaveTextContent(plain(formatPrice(ANA.basePriceCents)));
       });
 
       it('não mostra bairro no cartão do avaliador que não tem', async () => {
@@ -306,7 +314,9 @@ describe('tela Pedir avaliação', () => {
 
         const card = await screen.findByRole('button', { name: /Bruno Alves/ });
         expect(card).toHaveTextContent('BA');
-        expect(card).toHaveTextContent(formatPrice(BRUNO.basePriceCents));
+        expect(card).toHaveTextContent(
+          plain(formatPrice(BRUNO.basePriceCents)),
+        );
         expect(card).not.toHaveTextContent('Centro');
       });
 
@@ -353,6 +363,34 @@ describe('tela Pedir avaliação', () => {
         ).not.toBeInTheDocument();
         expect(sendButton()).toBeDisabled();
         expect(summary()).not.toHaveTextContent('Ter 15');
+      });
+
+      it('trocar de cidade e voltar não deixa avaliador, dia nem horário marcados', async () => {
+        serve({
+          inspectors: ({ city }) =>
+            city === 'Tatuí'
+              ? inspectorsPage([CAIO])
+              : inspectorsPage([ANA, BRUNO]),
+        });
+
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(screen.getByRole('button', { name: 'Tatuí' }));
+        await screen.findByRole('button', { name: /Caio Mota/ });
+        await user.click(screen.getByRole('button', { name: 'Boituva' }));
+
+        expect(
+          await screen.findByRole('button', { name: /Ana Lima/ }),
+        ).toHaveAttribute('aria-pressed', 'false');
+        expect(
+          screen.getByRole('button', { name: /Bruno Alves/ }),
+        ).toHaveAttribute('aria-pressed', 'false');
+        expect(
+          screen.queryByRole('heading', { name: /Horários livres/ }),
+        ).not.toBeInTheDocument();
+        expect(summary()).not.toHaveTextContent('Ana Lima');
+        expect(summary()).not.toHaveTextContent('14:00');
+        expect(sendButton()).toBeDisabled();
       });
 
       it('mostra a mensagem da lista vazia', async () => {
@@ -516,6 +554,43 @@ describe('tela Pedir avaliação', () => {
             2,
           ),
         );
+      });
+
+      it('ao voltar a um avaliador já visto, não mostra a grade antiga enquanto a nova busca não chega', async () => {
+        let release: () => void = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        let anaCalls = 0;
+        serve({
+          slots: async ({ id }) => {
+            if (id === ANA.id && ++anaCalls === 2) await gate;
+            return SLOTS;
+          },
+        });
+
+        const { user } = await openPage();
+        await pickInspector(user, /Ana Lima/);
+        await screen.findByRole('button', { name: 'Ter 15' });
+        await pickInspector(user, /Bruno Alves/);
+        await screen.findByRole('heading', {
+          name: 'Horários livres de Bruno',
+        });
+        await pickInspector(user, /Ana Lima/);
+
+        expect(
+          await screen.findByRole('heading', {
+            name: 'Horários livres de Ana',
+          }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
+        expect(
+          screen.queryByRole('button', { name: 'Ter 15' }),
+        ).not.toBeInTheDocument();
+        release();
+        expect(
+          await screen.findByRole('button', { name: 'Ter 15' }),
+        ).toBeInTheDocument();
       });
 
       it('mostra a mensagem quando o avaliador não tem horários', async () => {
@@ -828,7 +903,17 @@ describe('tela Pedir avaliação', () => {
       });
 
       it('formata o quando pelo fuso guardado da consulta de horários', async () => {
-        await sendOrder({ slots: slotsResponse([TUE_14], 'Asia/Tokyo') });
+        // Em Tóquio, o horário das 14:00 de Brasília é Qua 16, 02:00.
+        serve({ slots: slotsResponse([TUE_14], 'Asia/Tokyo') });
+        const { user } = await openPage();
+        await pickInspector(user, /Ana Lima/);
+        await user.click(await screen.findByRole('button', { name: 'Qua 16' }));
+        await user.click(screen.getByRole('button', { name: '02:00' }));
+        await user.click(sendButton());
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Pedido enviado',
+        });
 
         expect(summary()).toHaveTextContent('Qua 16 · 02:00');
       });
