@@ -10,10 +10,12 @@ import {
   appointmentsQuery,
 } from '../features/appointments/appointmentsQuery';
 import { HowItWorks } from '../features/appointments/HowItWorks';
+import { focusOnMount } from '../features/appointments/focusOnMount';
 import {
   splitAppointments,
   type BuyerAppointment,
 } from '../features/appointments/splitAppointments';
+import { useCancelAppointment } from '../features/appointments/useCancelAppointment';
 import { LISTINGS_PATH } from '../features/listings/listingsParams';
 
 function Section({
@@ -21,12 +23,15 @@ function Section({
   title,
   items,
   now,
+  cancellation,
 }: {
   id: string;
   title: string;
   items: BuyerAppointment[];
   now: number;
+  cancellation: ReturnType<typeof useCancelAppointment>;
 }) {
+  const { confirmingId, sendingId, keptId, outcome } = cancellation;
   if (items.length === 0) return null;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
@@ -38,6 +43,19 @@ function Section({
           key={appointment.id}
           appointment={appointment}
           now={now}
+          cancel={{
+            confirming: confirmingId === appointment.id,
+            sending: sendingId === appointment.id,
+            busy: sendingId !== null,
+            kept: keptId === appointment.id,
+            errorMessage:
+              outcome?.type === 'error' && outcome.id === appointment.id
+                ? outcome.message
+                : null,
+            onAsk: () => cancellation.ask(appointment.id),
+            onKeep: cancellation.keep,
+            onConfirm: () => cancellation.confirm(appointment.id),
+          }}
         />
       ))}
     </section>
@@ -62,6 +80,13 @@ export function MyAppointmentsPage() {
   // A resposta é a união dos três papéis; com as=BUYER só vêm os do comprador.
   const mine = data?.items.filter((item) => item.myRole === 'BUYER') ?? [];
   const { upcoming, past } = splitAppointments(mine, dataUpdatedAt);
+  const cancellation = useCancelAppointment();
+  const { outcome } = cancellation;
+  // O erro de um pedido que saiu da lista não tem cartão: aparece no topo.
+  const orphanError =
+    outcome?.type === 'error' && !mine.some((item) => item.id === outcome.id)
+      ? outcome.message
+      : null;
 
   return (
     <>
@@ -75,6 +100,27 @@ export function MyAppointmentsPage() {
         </div>
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="flex flex-col gap-5">
+            {outcome?.type === 'success' && (
+              <p
+                role="status"
+                tabIndex={-1}
+                ref={focusOnMount}
+                className="rounded-xl bg-verified-soft p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Pedido cancelado.
+              </p>
+            )}
+            {orphanError !== null && (
+              <p
+                role="alert"
+                tabIndex={-1}
+                ref={focusOnMount}
+                className="text-body text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {orphanError}
+              </p>
+            )}
+
             {isError && (
               <div className="flex flex-col items-start gap-3">
                 <p role="alert" className="text-body text-danger">
@@ -108,12 +154,14 @@ export function MyAppointmentsPage() {
               title="Próximos"
               items={upcoming}
               now={dataUpdatedAt}
+              cancellation={cancellation}
             />
             <Section
               id="past-title"
               title="Anteriores"
               items={past}
               now={dataUpdatedAt}
+              cancellation={cancellation}
             />
           </div>
           <HowItWorks />

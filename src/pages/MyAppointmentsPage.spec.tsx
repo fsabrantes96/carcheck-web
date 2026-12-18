@@ -13,6 +13,7 @@ import {
   errorBody,
   MARIA,
   respondAppointments,
+  respondCancelAppointment,
   respondMe,
   type Appointment,
   type AppointmentsPage,
@@ -83,6 +84,79 @@ function failure(status: number, code: Parameters<typeof errorBody>[1]) {
   return HttpResponse.json(errorBody(status, code, 'Texto do back'), {
     status,
   });
+}
+
+const CANCEL = 'Cancelar pedido';
+const YES = 'Sim, cancelar';
+const NO = 'Não, manter pedido';
+const SENDING = 'Cancelando…';
+const QUESTION = 'Quer mesmo cancelar este pedido?';
+const CANCELLED_NOTICE = 'Pedido cancelado.';
+const CANCEL_GENERIC = 'Não foi possível cancelar o pedido. Tente de novo.';
+const STILL_CANCELLABLE =
+  'Este pedido mudou. A lista foi atualizada; confira e tente de novo.';
+const NOT_CANCELLABLE =
+  'Este pedido mudou e não pode mais ser cancelado. A lista foi atualizada.';
+const GONE = 'Não encontramos este pedido. A lista foi atualizada.';
+
+const CIVIC_TO_CANCEL: Appointment = { ...CIVIC, id: 'civic' };
+const GOL = order('VW Gol', '2030-02-01T17:00:00.000Z', { id: 'gol' });
+
+function cancelled(appointment: Appointment): Appointment {
+  return {
+    ...appointment,
+    status: 'CANCELLED',
+    endedBy: 'BUYER',
+    availableActions: [],
+  };
+}
+
+/** Promessa que só resolve quando o teste chamar `release`. */
+function hold() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { held, release };
+}
+
+type ListAnswer = () => AppointmentsPage | Response | Promise<AppointmentsPage>;
+
+/**
+ * A tela com o Civic e o Gol, os dois canceláveis. `list` troca o que o GET
+ * devolve a partir da próxima busca.
+ */
+async function openToCancel(
+  respond: Parameters<typeof respondCancelAppointment>[0] = cancelled(
+    CIVIC_TO_CANCEL,
+  ),
+) {
+  let answer: ListAnswer = () => appointmentsPage([CIVIC_TO_CANCEL, GOL]);
+  const cancel = respondCancelAppointment(respond);
+  server.use(cancel.handler);
+  const page = await openPage(() => answer());
+  await card('Honda Civic');
+  return {
+    ...page,
+    cancel,
+    list: (next: ListAnswer) => {
+      answer = next;
+    },
+  };
+}
+
+/** O botão do cartão; confere que ele existe antes de devolver. */
+async function buttonIn(title: string, name: string) {
+  const button = (await card(title)).queryByRole('button', { name });
+  expect(button).toBeInTheDocument();
+  return button!;
+}
+
+type User = Awaited<ReturnType<typeof openPage>>['user'];
+
+async function confirmCancel(user: User, title = 'Honda Civic') {
+  await user.click(await buttonIn(title, CANCEL));
+  await user.click(await buttonIn(title, YES));
 }
 
 describe('tela Meus agendamentos', () => {
@@ -227,7 +301,7 @@ describe('tela Meus agendamentos', () => {
 
   describe('cartão', () => {
     it('mostra selo, dia e hora, título, avaliador, situação e valor', async () => {
-      await openPage();
+      await openPage(appointmentsPage([{ ...CIVIC, availableActions: [] }]));
 
       const civic = await card('Honda Civic');
       expect(civic.getByText('Confirmado')).toBeInTheDocument();
@@ -521,6 +595,349 @@ describe('tela Meus agendamentos', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
         NETWORK_MESSAGE,
+      );
+    });
+  });
+
+  describe('cancelar pedido', () => {
+    it('só o pedido com CANCEL nas ações tem o botão', async () => {
+      await openPage(
+        appointmentsPage([CIVIC_TO_CANCEL, { ...GOL, availableActions: [] }]),
+      );
+
+      await buttonIn('Honda Civic', CANCEL);
+      expect((await card('VW Gol')).queryByRole('button')).toBeNull();
+    });
+
+    it('um valor desconhecido nas ações não esconde o botão do CANCEL', async () => {
+      await openPage(
+        appointmentsPage([
+          { ...CIVIC, availableActions: ['NOVA' as never, 'CANCEL'] },
+        ]),
+      );
+
+      await buttonIn('Honda Civic', CANCEL);
+    });
+
+    it('um valor desconhecido sozinho nas ações não mostra botão', async () => {
+      await openPage(
+        appointmentsPage([{ ...CIVIC, availableActions: ['NOVA' as never] }]),
+      );
+
+      expect((await card('Honda Civic')).queryByRole('button')).toBeNull();
+    });
+
+    it('pede a confirmação no cartão, com o foco em "Não, manter pedido"', async () => {
+      const { user, cancel } = await openToCancel();
+
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      const civic = await card('Honda Civic');
+      expect(civic.getByText(QUESTION)).toBeInTheDocument();
+      expect(civic.getByRole('button', { name: YES })).toBeEnabled();
+      expect(civic.getByRole('button', { name: NO })).toHaveFocus();
+      expect(civic.queryByRole('button', { name: CANCEL })).toBeNull();
+      expect(cancel.requests).toHaveLength(0);
+    });
+
+    it('"Não, manter pedido" desfaz e devolve o foco a "Cancelar pedido"', async () => {
+      const { user, cancel } = await openToCancel();
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      await user.click(await buttonIn('Honda Civic', NO));
+
+      const civic = await card('Honda Civic');
+      expect(civic.queryByText(QUESTION)).toBeNull();
+      expect(civic.getByRole('button', { name: CANCEL })).toHaveFocus();
+      expect(cancel.requests).toHaveLength(0);
+    });
+
+    it('só um cartão confirma por vez', async () => {
+      const { user } = await openToCancel();
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      await user.click(await buttonIn('VW Gol', CANCEL));
+
+      expect((await card('VW Gol')).getByText(QUESTION)).toBeInTheDocument();
+      expect(screen.getAllByText(QUESTION)).toHaveLength(1);
+      await buttonIn('Honda Civic', CANCEL);
+    });
+
+    it('cancela o pedido do cartão certo, sem corpo e com o token', async () => {
+      const { user, cancel } = await openToCancel(cancelled(GOL));
+
+      await confirmCancel(user, 'VW Gol');
+
+      await screen.findByText(CANCELLED_NOTICE);
+      expect(cancel.requests).toEqual([
+        { id: 'gol', body: '', authorization: `Bearer ${MARIA.token}` },
+      ]);
+    });
+
+    it('dois cliques em "Sim, cancelar" mandam uma requisição só', async () => {
+      const { user, cancel } = await openToCancel();
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      await user.dblClick(await buttonIn('Honda Civic', YES));
+
+      await screen.findByText(CANCELLED_NOTICE);
+      expect(cancel.requests).toHaveLength(1);
+    });
+
+    it('dois cliques antes de a tela redesenhar mandam uma requisição só', async () => {
+      const { user, cancel } = await openToCancel();
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+      const yes = await buttonIn('Honda Civic', YES);
+
+      act(() => {
+        yes.click();
+        yes.click();
+      });
+
+      await screen.findByText(CANCELLED_NOTICE);
+      expect(cancel.requests).toHaveLength(1);
+    });
+
+    it('durante o envio, desabilita os botões e mostra "Cancelando…"', async () => {
+      const { held, release } = hold();
+      const { user } = await openToCancel(async () => {
+        await held;
+        return cancelled(CIVIC_TO_CANCEL);
+      });
+
+      await confirmCancel(user);
+
+      const civic = await card('Honda Civic');
+      expect(civic.getByRole('button', { name: SENDING })).toBeDisabled();
+      expect(civic.getByRole('button', { name: NO })).toBeDisabled();
+      expect(await buttonIn('VW Gol', CANCEL)).toBeDisabled();
+      release();
+      await screen.findByText(CANCELLED_NOTICE);
+      expect(await buttonIn('VW Gol', CANCEL)).toBeEnabled();
+    });
+
+    it('com sucesso, busca a lista de novo, leva o cartão para Anteriores e avisa', async () => {
+      const { user, appointments, list } = await openToCancel();
+      list(() => appointmentsPage([cancelled(CIVIC_TO_CANCEL), GOL]));
+
+      await confirmCancel(user);
+
+      const notice = await screen.findByRole('status');
+      expect(notice).toHaveTextContent(CANCELLED_NOTICE);
+      expect(notice).toHaveFocus();
+      expect(appointments.requests).toHaveLength(2);
+      expect(titles('Anteriores')).toEqual(['Honda Civic']);
+      const civic = await card('Honda Civic');
+      expect(civic.getByText('Você cancelou o pedido.')).toBeInTheDocument();
+      expect(civic.queryByRole('button')).toBeNull();
+    });
+
+    it.each([
+      ['500', () => failure(500, 'INTERNAL_ERROR'), SERVER_MESSAGE],
+      ['rede caindo', () => HttpResponse.error(), NETWORK_MESSAGE],
+    ])(
+      'com 200 e a nova busca falhando (%s), o cartão vai para Anteriores como cancelado',
+      async (_, respond, listMessage) => {
+        const { user, list } = await openToCancel();
+        list(respond);
+
+        await confirmCancel(user);
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+          CANCELLED_NOTICE,
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(listMessage);
+        expect(
+          screen.queryByRole('region', { name: 'Anteriores' }),
+        ).toBeInTheDocument();
+        expect(titles('Anteriores')).toEqual(['Honda Civic']);
+        const civic = await card('Honda Civic');
+        expect(civic.getByText('Você cancelou o pedido.')).toBeInTheDocument();
+        expect(civic.queryByRole('button', { name: CANCEL })).toBeNull();
+      },
+    );
+
+    it('os botões da confirmação têm a pergunta como descrição', async () => {
+      const { user } = await openToCancel();
+
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      expect(await buttonIn('Honda Civic', NO)).toHaveAccessibleDescription(
+        QUESTION,
+      );
+      expect(await buttonIn('Honda Civic', YES)).toHaveAccessibleDescription(
+        QUESTION,
+      );
+    });
+
+    it('"Pedido cancelado." some ao clicar em "Cancelar pedido" em outro cartão', async () => {
+      const { user, list } = await openToCancel();
+      list(() => appointmentsPage([cancelled(CIVIC_TO_CANCEL), GOL]));
+      await confirmCancel(user);
+      await screen.findByText(CANCELLED_NOTICE);
+
+      await user.click(await buttonIn('VW Gol', CANCEL));
+
+      expect(screen.queryByText(CANCELLED_NOTICE)).toBeNull();
+    });
+
+    it.each([
+      [409, 'INVALID_STATE'],
+      [409, 'APPOINTMENT_EXPIRED'],
+      [409, 'STATE_CHANGED'],
+      [404, 'APPOINTMENT_NOT_FOUND'],
+    ] as const)(
+      'com %s %s, só mostra o erro depois de a lista chegar de novo',
+      async (status, code) => {
+        const { held, release } = hold();
+        const { user, appointments, list } = await openToCancel(() =>
+          failure(status, code),
+        );
+        list(async () => {
+          await held;
+          return appointmentsPage([CIVIC_TO_CANCEL, GOL]);
+        });
+
+        await confirmCancel(user);
+
+        await waitFor(() => expect(appointments.requests).toHaveLength(2));
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(
+          (await card('Honda Civic')).getByRole('button', { name: SENDING }),
+        ).toBeDisabled();
+        release();
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(STILL_CANCELLABLE);
+        expect(alert).toHaveFocus();
+        const civic = await card('Honda Civic');
+        expect(civic.getByRole('alert')).toBe(alert);
+        expect(civic.queryByText(QUESTION)).toBeNull();
+        expect(civic.getByRole('button', { name: CANCEL })).toBeEnabled();
+      },
+    );
+
+    it('se o pedido volta sem CANCEL, o erro no cartão diz que não dá mais', async () => {
+      const { user, list } = await openToCancel(() =>
+        failure(409, 'INVALID_STATE'),
+      );
+      list(() => appointmentsPage([cancelled(CIVIC_TO_CANCEL), GOL]));
+
+      await confirmCancel(user);
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(NOT_CANCELLABLE);
+      expect(alert).toHaveFocus();
+      const civic = await card('Honda Civic');
+      expect(civic.getByRole('alert')).toBe(alert);
+      expect(civic.queryByRole('button')).toBeNull();
+    });
+
+    it('se o pedido sai da lista, o erro aparece no topo, com o foco', async () => {
+      const { user, list } = await openToCancel(() =>
+        failure(404, 'APPOINTMENT_NOT_FOUND'),
+      );
+      list(() => appointmentsPage([GOL]));
+
+      await confirmCancel(user);
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(GONE);
+      expect(alert).toHaveFocus();
+      expect(alert.closest('article')).toBeNull();
+    });
+
+    it('se a nova busca falha, mostra o erro do cartão e o da lista', async () => {
+      const { user, list } = await openToCancel(() =>
+        failure(409, 'STATE_CHANGED'),
+      );
+      list(() => failure(500, 'INTERNAL_ERROR'));
+
+      await confirmCancel(user);
+
+      await screen.findByText(STILL_CANCELLABLE);
+      const civic = await card('Honda Civic');
+      expect(civic.getByRole('alert')).toHaveTextContent(STILL_CANCELLABLE);
+      expect(screen.getByText(SERVER_MESSAGE)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['rede caindo', () => HttpResponse.error(), NETWORK_MESSAGE],
+      ['500', () => failure(500, 'INTERNAL_ERROR'), SERVER_MESSAGE],
+      [
+        '429',
+        () => failure(429, 'TOO_MANY_REQUESTS'),
+        TOO_MANY_ATTEMPTS_MESSAGE,
+      ],
+      [
+        '429 sem code',
+        () => HttpResponse.json({ message: 'Texto do back' }, { status: 429 }),
+        TOO_MANY_ATTEMPTS_MESSAGE,
+      ],
+      ['400', () => failure(400, 'INVALID_ID'), CANCEL_GENERIC],
+      [
+        '409 com code novo',
+        () => failure(409, 'NOVO' as never),
+        CANCEL_GENERIC,
+      ],
+    ])(
+      'com %s, mostra o erro no cartão sem buscar a lista',
+      async (_, respond, message) => {
+        const { user, appointments } = await openToCancel(respond);
+
+        await confirmCancel(user);
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(message);
+        expect(alert).toHaveFocus();
+        const civic = await card('Honda Civic');
+        expect(civic.getByRole('alert')).toBe(alert);
+        expect(civic.queryByText(QUESTION)).toBeNull();
+        expect(civic.getByRole('button', { name: CANCEL })).toBeEnabled();
+        expect(appointments.requests).toHaveLength(1);
+      },
+    );
+
+    it('offline, falha na hora e não manda o pedido quando a rede volta', async () => {
+      const { user, cancel } = await openToCancel(() => HttpResponse.error());
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+      onTestFinished(() => onlineManager.setOnline(true));
+      act(() => onlineManager.setOnline(false));
+
+      await user.click(await buttonIn('Honda Civic', YES));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        NETWORK_MESSAGE,
+      );
+      act(() => onlineManager.setOnline(true));
+      expect(cancel.requests).toHaveLength(1);
+    });
+
+    it('o erro fica depois de uma busca nova da lista e some ao clicar em "Cancelar pedido"', async () => {
+      const { user, appointments, queryClient } = await openToCancel(() =>
+        HttpResponse.error(),
+      );
+      await confirmCancel(user);
+      await screen.findByRole('alert');
+
+      await act(() =>
+        queryClient.refetchQueries({ queryKey: ['appointments'] }),
+      );
+
+      expect(appointments.requests).toHaveLength(2);
+      expect(screen.getByRole('alert')).toHaveTextContent(NETWORK_MESSAGE);
+      await user.click(await buttonIn('VW Gol', CANCEL));
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('a mutation sai do cache quando a tela fecha', async () => {
+      const { user, router, queryClient } = await openToCancel();
+      await confirmCancel(user);
+      await screen.findByText(CANCELLED_NOTICE);
+
+      await act(() => router.navigate('/'));
+
+      await waitFor(() =>
+        expect(queryClient.getMutationCache().getAll()).toHaveLength(0),
       );
     });
   });
