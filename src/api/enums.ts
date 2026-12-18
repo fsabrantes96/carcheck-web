@@ -8,6 +8,7 @@ export type AppointmentActor = Schemas['AppointmentActor'];
 export type Role = Schemas['Role'];
 export type FuelType = Schemas['FuelType'];
 export type Transmission = Schemas['Transmission'];
+export type InspectorSort = Schemas['InspectorSort'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -77,6 +78,12 @@ export const TRANSMISSIONS = allValues<Transmission>()([
   'AUTOMATIC',
   'CVT',
   'AUTOMATED',
+]);
+
+/** Ordenação aceita por `GET /inspectors` (parâmetro `sort`, enum de pedido). */
+export const INSPECTOR_SORTS = allValues<InspectorSort>()([
+  'RECENT',
+  'PRICE_ASC',
 ]);
 
 /**

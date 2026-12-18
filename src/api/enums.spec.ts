@@ -4,6 +4,7 @@ import {
   APPOINTMENT_ACTORS,
   APPOINTMENT_STATUSES,
   FUEL_TYPES,
+  INSPECTOR_SORTS,
   knownOr,
   ROLES,
   TRANSMISSIONS,
@@ -52,6 +53,7 @@ describe('listas de valores conhecidos', () => {
     ['Role', ROLES, schemas.Role.enum],
     ['FuelType', FUEL_TYPES, schemas.FuelType.enum],
     ['Transmission', TRANSMISSIONS, schemas.Transmission.enum],
+    ['InspectorSort', INSPECTOR_SORTS, schemas.InspectorSort.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {
@@ -59,4 +61,15 @@ describe('listas de valores conhecidos', () => {
       expect([...known].sort()).toEqual([...contractValues].sort());
     },
   );
+
+  it('InspectorSort tem exatamente os valores do contrato', () => {
+    const inspectorSort = (
+      schemas as Record<string, { enum?: readonly string[] } | undefined>
+    ).InspectorSort;
+
+    expect([...(inspectorSort?.enum ?? [])].sort()).toEqual([
+      'PRICE_ASC',
+      'RECENT',
+    ]);
+  });
 });

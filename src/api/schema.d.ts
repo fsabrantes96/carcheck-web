@@ -85,6 +85,22 @@ export interface paths {
         patch: operations["updateMyInspectorProfile"];
         trace?: never;
     };
+    "/inspectors/{id}/available-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInspectorAvailableSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inspectors/{id}": {
         parameters: {
             query?: never;
@@ -397,15 +413,20 @@ export interface components {
             roles: components["schemas"]["Role"][];
         };
         /**
-         * @description Especialidade do avaliador.
-         * @enum {string}
-         */
-        Specialty: "ENGINE" | "TRANSMISSION" | "SUSPENSION" | "BRAKES" | "ELECTRICAL" | "BODYWORK" | "AIR_CONDITIONING";
-        /**
          * @description Sigla da UF (uma das 27)
          * @enum {string}
          */
         BrazilianState: "AC" | "AL" | "AP" | "AM" | "BA" | "CE" | "DF" | "ES" | "GO" | "MA" | "MT" | "MS" | "MG" | "PA" | "PB" | "PR" | "PE" | "PI" | "RJ" | "RN" | "RS" | "RO" | "RR" | "SC" | "SP" | "SE" | "TO";
+        /**
+         * @description Ordem da lista de avaliadores.
+         * @enum {string}
+         */
+        InspectorSort: "RECENT" | "PRICE_ASC";
+        /**
+         * @description Especialidade do avaliador.
+         * @enum {string}
+         */
+        Specialty: "ENGINE" | "TRANSMISSION" | "SUSPENSION" | "BRAKES" | "ELECTRICAL" | "BODYWORK" | "AIR_CONDITIONING";
         InspectorResponseDto: {
             /**
              * Format: uuid
@@ -434,7 +455,7 @@ export interface components {
         };
         PaginatedInspectorsResponseDto: {
             items: components["schemas"]["InspectorResponseDto"][];
-            /** @description Total de perfis verificados, em todas as páginas */
+            /** @description Total de avaliadores que podem receber pedido, em todas as páginas */
             total: number;
             page: number;
             limit: number;
@@ -568,6 +589,41 @@ export interface components {
              * @example 15000
              */
             basePriceCents?: number;
+        };
+        AvailableSlotDto: {
+            /**
+             * Format: date-time
+             * @description Início, em ISO 8601 UTC
+             * @example 2030-01-07T11:00:00.000Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description Fim, em ISO 8601 UTC
+             * @example 2030-01-07T12:00:00.000Z
+             */
+            endsAt: string;
+        };
+        AvailableSlotsResponseDto: {
+            /**
+             * @description Fuso da grade (nome IANA). Os dias de from e to e as horas de atendimento são deste fuso
+             * @example America/Sao_Paulo
+             */
+            timeZone: string;
+            /**
+             * Format: date
+             * @description Primeiro dia efetivamente consultado (aaaa-mm-dd)
+             * @example 2030-01-07
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Último dia efetivamente consultado, incluído (aaaa-mm-dd)
+             * @example 2030-01-13
+             */
+            to: string;
+            /** @description Horários livres, do mais cedo ao mais tarde */
+            slots: components["schemas"]["AvailableSlotDto"][];
         };
         /**
          * @description Tipo de combustível do veículo.
@@ -1101,6 +1157,12 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                /** @description Cidade do avaliador. Compara o texto inteiro, sem diferenciar maiúsculas, e o acento conta ("Sao Paulo" não acha "São Paulo"). Os espaços das pontas são ignorados, e um valor só com espaços não filtra */
+                city?: string;
+                /** @description Sigla da UF (uma das 27). Espaços nas pontas e minúsculas são normalizados ("sp" vira "SP") */
+                state?: components["schemas"]["BrazilianState"];
+                /** @description Ordem da lista: RECENT traz os perfis mais recentes primeiro; PRICE_ASC, o menor preço base primeiro */
+                sort?: components["schemas"]["InspectorSort"];
             };
             header?: never;
             path?: never;
@@ -1108,7 +1170,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Perfis verificados, paginados */
+            /** @description Avaliadores que podem receber pedido (verificados, com endereço e com preço base a partir de MIN_INSPECTION_PRICE_CENTS), paginados */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1117,7 +1179,7 @@ export interface operations {
                     "application/json": components["schemas"]["PaginatedInspectorsResponseDto"];
                 };
             };
-            /** @description Paginação inválida (page de 1 a 200, limit de 1 a 50) */
+            /** @description Paginação inválida (page de 1 a 200, limit de 1 a 50), city com mais de 100 caracteres, state fora das 27 UFs ou sort fora de InspectorSort */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1367,6 +1429,89 @@ export interface operations {
             };
             /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listInspectorAvailableSlots: {
+        parameters: {
+            query?: {
+                /** @description Primeiro dia da consulta (aaaa-mm-dd), no horário de Brasília. Ausente ou antes do primeiro dia em que o pedido é possível, vale esse primeiro dia, e o intervalo inteiro anda junto. Depois do último dia possível (horizonte de 60 dias), é 400 */
+                from?: string;
+                /** @description Quantos dias consultar a partir de from. O intervalo termina no último dia possível quando passa do horizonte */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Horários livres do avaliador, só os livres e em ordem, na grade de Brasília (segunda a sábado, das 8h às 18h), com a antecedência mínima e o horizonte de 60 dias do pedido. "Livre" vale para o horário e o avaliador: o POST /appointments ainda confere o comprador, o anúncio e o pedido duplicado, e pode recusar um horário desta lista */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableSlotsResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid; parâmetros inválidos (from no formato aaaa-mm-dd e com uma data que existe, e days de 1 a 14); INVALID_SCHEDULE quando from está além do horizonte de 60 dias */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Avaliador não encontrado (ou ainda não verificado) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Avaliador com preço abaixo do mínimo (INSPECTOR_UNAVAILABLE) ou sem endereço cadastrado (INSPECTOR_ADDRESS_MISSING), os mesmos erros do POST /appointments */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
