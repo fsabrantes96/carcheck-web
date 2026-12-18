@@ -8,7 +8,11 @@ import {
 import { formatDeadline } from '../inspectors/slotFormat';
 import { formatPrice } from '../listings/format';
 import { SCHEDULE_TIME_ZONE } from './scheduleTimeZone';
-import { isUpcoming, type BuyerAppointment } from './splitAppointments';
+import {
+  isUpcoming,
+  type BuyerAppointment,
+  type Schedulable,
+} from './splitAppointments';
 
 export type BadgeTone = 'warning' | 'verified' | 'neutral';
 
@@ -31,20 +35,36 @@ export const STATUS_BADGES: Record<
   UNKNOWN: { label: 'Situação não reconhecida', tone: 'neutral' },
 };
 
-/** Linha de quem precisa responder: o prazo, se houver, e se já acabou. */
-function answerLine(
+/**
+ * Linha de um estado com prazo: `pending` enquanto ele corre, o aviso de que
+ * acabou depois, e `without` quando não há prazo para mostrar.
+ */
+export function deadlineLine(
+  expiresAt: string | null,
+  now: number,
+  pending: (deadline: string) => string,
+  without: string,
+): string {
+  const deadline =
+    expiresAt === null ? '' : formatDeadline(expiresAt, SCHEDULE_TIME_ZONE);
+  if (expiresAt === null || deadline === '') return without;
+  return Date.parse(expiresAt) <= now
+    ? `O prazo para resposta acabou em ${deadline}.`
+    : pending(deadline);
+}
+
+/** Linha de quem precisa responder. */
+export function answerLine(
   who: 'vendedor' | 'avaliador',
   expiresAt: string | null,
   now: number,
 ): string {
-  const deadline =
-    expiresAt === null ? '' : formatDeadline(expiresAt, SCHEDULE_TIME_ZONE);
-  if (expiresAt === null || deadline === '') {
-    return `Aguardando a resposta do ${who}.`;
-  }
-  return Date.parse(expiresAt) <= now
-    ? `O prazo para resposta acabou em ${deadline}.`
-    : `O ${who} tem até ${deadline} para responder.`;
+  return deadlineLine(
+    expiresAt,
+    now,
+    (deadline) => `O ${who} tem até ${deadline} para responder.`,
+    `Aguardando a resposta do ${who}.`,
+  );
 }
 
 /** A situação do pedido em uma frase, ou null quando o estado não tem uma. */
@@ -83,7 +103,8 @@ export function statusLine(
  * bairro, só enquanto o pedido está em Próximos.
  */
 export function placeLine(
-  appointment: BuyerAppointment,
+  appointment: Schedulable &
+    Pick<BuyerAppointment, 'meetingAddress' | 'meetingArea'>,
   now: number,
 ): string | null {
   const { meetingAddress, meetingArea } = appointment;
