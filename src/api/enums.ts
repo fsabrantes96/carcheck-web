@@ -80,7 +80,11 @@ export const TRANSMISSIONS = allValues<Transmission>()([
   'AUTOMATED',
 ]);
 
-/** Ordenação aceita por `GET /inspectors` (parâmetro `sort`, enum de pedido). */
+/**
+ * Ordenação aceita por `GET /inspectors` (parâmetro `sort`). É um enum de
+ * parâmetro de pedido: o front só o envia, a API nunca o devolve, então não
+ * passa por `knownOr` e não tem `UNKNOWN`.
+ */
 export const INSPECTOR_SORTS = allValues<InspectorSort>()([
   'RECENT',
   'PRICE_ASC',

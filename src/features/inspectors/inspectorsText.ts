@@ -1,20 +1,31 @@
-// Versão provisória: devolve valor errado até a implementação.
+import { CITIES, cityByName } from '../listings/cities';
 
 /**
- * Nomes dos chips de cidade: a cidade do carro primeiro (a da lista, se for
- * uma delas, ou como veio), depois as outras cidades fixas.
+ * Nomes dos chips de cidade: a cidade do carro primeiro (com o nome da cidade
+ * fixa, se for uma delas, ou como veio), depois as outras cidades fixas.
  */
 export function cityChoices(listingCity: string): string[] {
-  void listingCity;
-  return [];
+  const first = cityByName(listingCity)?.name ?? listingCity;
+  return [first, ...CITIES.map((city) => city.name).filter((n) => n !== first)];
 }
 
-/** Frase acima da lista de avaliadores. */
-export function inspectorsCountText(count: {
+/**
+ * Frase acima da lista de avaliadores. Quando o total é maior que a lista
+ * mostrada, diz quantos aparecem.
+ */
+export function inspectorsCountText({
+  total,
+  shown,
+  city,
+}: {
   total: number;
   shown: number;
   city: string;
 }): string {
-  void count;
-  return '';
+  if (total > shown) {
+    return `Mostrando os ${shown} de menor preço de ${total} em ${city}`;
+  }
+  return total === 1
+    ? `1 avaliador verificado atende em ${city}`
+    : `${total} avaliadores verificados atendem em ${city}`;
 }
