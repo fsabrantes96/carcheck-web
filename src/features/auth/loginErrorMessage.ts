@@ -1,12 +1,12 @@
+import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../../api/commonMessages';
 import { ApiError, hasCode } from '../../api/errors';
 
 export const LOGIN_MESSAGES = {
   invalidCredentials: 'E-mail ou senha inválidos.',
   validation: 'Confira o e-mail e a senha informados.',
   tooManyRequests: 'Muitas tentativas. Aguarde um minuto e tente de novo.',
-  server: 'O servidor está com problemas. Tente de novo em instantes.',
-  network:
-    'Sem conexão com o servidor. Verifique sua internet e tente de novo.',
+  server: SERVER_MESSAGE,
+  network: NETWORK_MESSAGE,
   generic: 'Não foi possível entrar. Tente de novo.',
 } as const;
 

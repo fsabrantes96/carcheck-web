@@ -1,10 +1,10 @@
+import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../../api/commonMessages';
 import { ApiError, hasCode } from '../../api/errors';
 
 const LISTINGS_MESSAGES = {
   tooManyRequests: 'Muitas buscas seguidas. Aguarde um minuto e tente de novo.',
-  server: 'O servidor está com problemas. Tente de novo em instantes.',
-  network:
-    'Sem conexão com o servidor. Verifique sua internet e tente de novo.',
+  server: SERVER_MESSAGE,
+  network: NETWORK_MESSAGE,
   generic: 'Não foi possível carregar os anúncios. Tente de novo.',
 } as const;
 

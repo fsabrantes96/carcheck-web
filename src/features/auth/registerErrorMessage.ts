@@ -1,3 +1,4 @@
+import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../../api/commonMessages';
 import { ApiError, hasCode } from '../../api/errors';
 
 export const REGISTER_MESSAGES = {
@@ -5,9 +6,8 @@ export const REGISTER_MESSAGES = {
     'Este e-mail já tem cadastro. Entre na sua conta ou use outro e-mail.',
   validation: 'Confira os dados informados.',
   tooManyRequests: 'Muitas tentativas. Aguarde um minuto e tente de novo.',
-  server: 'O servidor está com problemas. Tente de novo em instantes.',
-  network:
-    'Sem conexão com o servidor. Verifique sua internet e tente de novo.',
+  server: SERVER_MESSAGE,
+  network: NETWORK_MESSAGE,
   generic: 'Não foi possível criar a conta. Tente de novo.',
 } as const;
 
