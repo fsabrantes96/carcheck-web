@@ -54,7 +54,21 @@ export function useCancelAppointment() {
       unwrap(
         api.POST('/appointments/{id}/cancel', { params: { path: { id } } }),
       ),
-    onSuccess: async () => {
+    onSuccess: async (cancelled) => {
+      // O pedido devolvido já entra na lista: se a busca nova falhar, o cartão
+      // não fica como ativo. O updatedAt mantém o "agora" da tela, que é o
+      // momento em que a lista chegou.
+      queryClient.setQueryData(
+        queryKey,
+        (list) =>
+          list && {
+            ...list,
+            items: list.items.map((item) =>
+              item.id === cancelled.id ? cancelled : item,
+            ),
+          },
+        { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
+      );
       await refreshList();
       finish({ type: 'success' });
     },

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Button } from '../../components/Button';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { formatSlotWhenWithMonth } from '../inspectors/slotFormat';
@@ -39,6 +40,8 @@ export function AppointmentCard({
   // Durante o envio a confirmação fica, mesmo que a lista nova já tenha vindo.
   const confirming = cancel.sending || (cancel.confirming && canCancel);
   const showCancel = canCancel && !confirming;
+  // Descreve os botões: o foco vai direto para um deles.
+  const questionId = useId();
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
@@ -87,12 +90,15 @@ export function AppointmentCard({
       )}
       {confirming && (
         <div className="flex flex-col gap-3 border-t border-line pt-3">
-          <p className="text-body text-ink">Quer mesmo cancelar este pedido?</p>
+          <p id={questionId} className="text-body text-ink">
+            Quer mesmo cancelar este pedido?
+          </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="secondary"
               size="sm"
               autoFocus
+              aria-describedby={questionId}
               disabled={cancel.sending}
               onClick={cancel.onKeep}
             >
@@ -100,6 +106,7 @@ export function AppointmentCard({
             </Button>
             <Button
               size="sm"
+              aria-describedby={questionId}
               disabled={cancel.sending}
               onClick={cancel.onConfirm}
             >
