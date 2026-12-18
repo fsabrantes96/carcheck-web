@@ -732,6 +732,44 @@ describe('tela Meus agendamentos', () => {
       expect(civic.queryByRole('button')).toBeNull();
     });
 
+    it.each([
+      ['500', () => failure(500, 'INTERNAL_ERROR'), SERVER_MESSAGE],
+      ['rede caindo', () => HttpResponse.error(), NETWORK_MESSAGE],
+    ])(
+      'com 200 e a nova busca falhando (%s), o cartão vai para Anteriores como cancelado',
+      async (_, respond, listMessage) => {
+        const { user, list } = await openToCancel();
+        list(respond);
+
+        await confirmCancel(user);
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+          CANCELLED_NOTICE,
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(listMessage);
+        expect(
+          screen.queryByRole('region', { name: 'Anteriores' }),
+        ).toBeInTheDocument();
+        expect(titles('Anteriores')).toEqual(['Honda Civic']);
+        const civic = await card('Honda Civic');
+        expect(civic.getByText('Você cancelou o pedido.')).toBeInTheDocument();
+        expect(civic.queryByRole('button', { name: CANCEL })).toBeNull();
+      },
+    );
+
+    it('os botões da confirmação têm a pergunta como descrição', async () => {
+      const { user } = await openToCancel();
+
+      await user.click(await buttonIn('Honda Civic', CANCEL));
+
+      expect(await buttonIn('Honda Civic', NO)).toHaveAccessibleDescription(
+        QUESTION,
+      );
+      expect(await buttonIn('Honda Civic', YES)).toHaveAccessibleDescription(
+        QUESTION,
+      );
+    });
+
     it('"Pedido cancelado." some ao clicar em "Cancelar pedido" em outro cartão', async () => {
       const { user, list } = await openToCancel();
       list(() => appointmentsPage([cancelled(CIVIC_TO_CANCEL), GOL]));
