@@ -227,7 +227,7 @@ describe('tela Meus agendamentos', () => {
 
   describe('cartão', () => {
     it('mostra selo, dia e hora, título, avaliador, situação e valor', async () => {
-      await openPage();
+      await openPage(appointmentsPage([{ ...CIVIC, availableActions: [] }]));
 
       const civic = await card('Honda Civic');
       expect(civic.getByText('Confirmado')).toBeInTheDocument();
