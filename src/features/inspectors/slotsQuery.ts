@@ -2,10 +2,10 @@ import { queryOptions } from '@tanstack/react-query';
 import { api, unwrap } from '../../api/client';
 
 /** Dias consultados; o back aceita de 1 a 14. */
-export const SLOTS_DAYS = 14;
+const SLOTS_DAYS = 14;
 
 /** Chave da consulta de horários de um avaliador. */
-export function slotsKey(inspectorId: string) {
+function slotsKey(inspectorId: string) {
   return ['inspector-slots', inspectorId] as const;
 }
 

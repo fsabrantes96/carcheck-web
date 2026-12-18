@@ -4,8 +4,8 @@ import type { components } from '../../api/schema';
 import { ButtonLink } from '../../components/ButtonLink';
 import { CheckIcon } from '../../components/icons/CheckIcon';
 import { formatPrice } from '../listings/format';
-import { CarMini } from './CarMini';
 import { LISTINGS_PATH } from '../listings/listingsParams';
+import { CarMini } from './CarMini';
 import { PAYMENT_NOTICE } from './orderTexts';
 import { formatDeadline, formatSlotWhen } from './slotFormat';
 import { SummaryRow } from './SummaryRow';
@@ -14,9 +14,10 @@ type Appointment = components['schemas']['BuyerAppointmentResponseDto'];
 type Listing = components['schemas']['ListingResponseDto'];
 
 /**
- * Pedido enviado: o resumo vem da resposta do POST. A resposta não traz o
- * fuso da grade, então o dia e a hora usam o da consulta de horários
- * (timeZone). O foco vai para o título ao chegar.
+ * Pedido enviado: o título do carro, o avaliador, o horário e o valor vêm da
+ * resposta do POST; o preço e a cidade do carro vêm do anúncio já carregado.
+ * A resposta não traz o fuso da grade, então o dia e a hora usam o da consulta
+ * de horários (timeZone). O foco vai para o título ao chegar.
  */
 export function OrderSent({
   appointment,

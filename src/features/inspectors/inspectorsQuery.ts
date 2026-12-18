@@ -6,7 +6,7 @@ import type { components } from '../../api/schema';
 type BrazilianState = components['schemas']['BrazilianState'];
 
 /** O back aceita de 1 a 50 por página; a tela mostra só a primeira. */
-export const INSPECTORS_LIMIT = 50;
+const INSPECTORS_LIMIT = 50;
 
 const SORT: InspectorSort = 'PRICE_ASC';
 

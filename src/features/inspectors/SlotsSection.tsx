@@ -22,7 +22,10 @@ export function SlotsSection({
 }: {
   inspectorName: string;
   query: UseQueryResult<SlotsResponse>;
-  /** Os horários agrupados por dia; null se não deu para formatar. */
+  /**
+   * Os horários agrupados por dia: undefined enquanto não chegaram, null se o
+   * fuso da resposta não deu para formatar, a lista de dias se deu certo.
+   */
   groups: DayGroup[] | null | undefined;
   dayKey: string | null;
   startsAt: string | null;

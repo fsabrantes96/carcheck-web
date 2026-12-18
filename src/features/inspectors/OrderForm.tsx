@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import { api, unwrap } from '../../api/client';
 import { hasCode } from '../../api/errors';
 import type { components } from '../../api/schema';
+import { LISTINGS_STATE } from '../listings/cities';
+import { listingPath } from '../listings/listingsParams';
 import { CarMini } from './CarMini';
 import { cityChoices } from './inspectorsText';
 import { InspectorsSection } from './InspectorsSection';
@@ -15,8 +17,6 @@ import { PAYMENT_NOTICE } from './orderTexts';
 import { formatSlotWhen, groupSlotsByDay } from './slotFormat';
 import { SlotsSection } from './SlotsSection';
 import { slotsQuery } from './slotsQuery';
-import { LISTINGS_STATE } from '../listings/cities';
-import { listingPath } from '../listings/listingsParams';
 
 type Listing = components['schemas']['ListingResponseDto'];
 type Appointment = components['schemas']['BuyerAppointmentResponseDto'];
@@ -102,6 +102,8 @@ export function OrderForm({ listing }: { listing: Listing }) {
     ?.find((group) => group.key === dayKey)
     ?.slots.find((slot) => slot.startsAt === startsAt);
   // Escolhido e não mais na lista: uma busca nova trouxe os horários sem ele.
+  // O startsAt escolhido continua no estado: se uma busca seguinte trouxer o
+  // horário de volta, ele volta a ficar escolhido.
   const vanished =
     startsAt !== null && slots.isSuccess && !!groups && choice === undefined;
 
@@ -221,7 +223,7 @@ export function OrderForm({ listing }: { listing: Listing }) {
         <OrderSummary
           listing={listing}
           inspectorName={inspector?.name ?? null}
-          when={choice && startsAt ? formatSlotWhen(startsAt, timeZone) : null}
+          when={choice ? formatSlotWhen(choice.startsAt, timeZone) : null}
           priceCents={inspector?.basePriceCents ?? null}
           errorMessage={order.isError ? orderErrorMessage(order.error) : null}
           pending={order.isPending}

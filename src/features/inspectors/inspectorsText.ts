@@ -6,7 +6,10 @@ import { CITIES, cityByName } from '../listings/cities';
  */
 export function cityChoices(listingCity: string): string[] {
   const first = cityByName(listingCity)?.name ?? listingCity;
-  return [first, ...CITIES.map((city) => city.name).filter((n) => n !== first)];
+  const others = CITIES.map((city) => city.name).filter(
+    (name) => name !== first,
+  );
+  return [first, ...others];
 }
 
 /**

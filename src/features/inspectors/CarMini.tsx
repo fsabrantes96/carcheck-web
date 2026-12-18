@@ -18,7 +18,7 @@ export function CarMini({
 }) {
   return (
     <div className={`${className} items-center gap-3`}>
-      <div className="flex size-14 shrink-0 items-center justify-center rounded-[10px] bg-subtle">
+      <div className="flex size-14 min-h-14 min-w-14 shrink-0 grow-0 items-center justify-center rounded-[10px] bg-subtle">
         <CarIcon className="size-8 text-ink-subtle" />
       </div>
       <div className="flex min-w-0 flex-col">
