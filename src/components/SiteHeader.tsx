@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { tokenStore } from '../api/tokenStore';
 import { MY_APPOINTMENTS_PATH } from '../features/appointments/appointmentsPaths';
 import { loginPathFrom } from '../features/auth/safeRedirect';
@@ -21,8 +21,9 @@ export function SiteHeader() {
   return (
     <header className="border-b border-line bg-card py-4">
       <div className="mx-auto flex max-w-312 items-center justify-between gap-4 px-6">
-        {/* O logo e os links de navegação são <Link> e não TextLink: o
-            TextLink é sublinhado, e estes não são. */}
+        {/* O logo e os links de navegação são <Link> (ou <NavLink>, que marca
+            a página atual) e não TextLink: o TextLink é sublinhado, e estes
+            não são. */}
         <Link
           to="/anuncios"
           className={`flex items-center gap-2 text-title-2 text-primary ${FOCUS}`}
@@ -35,7 +36,7 @@ export function SiteHeader() {
             {/* Abaixo de sm o "Meus" e o "Minha" somem da tela, para o
                 cabeçalho caber; o nome dos links continua inteiro para o
                 leitor de tela. */}
-            <Link
+            <NavLink
               to={MY_APPOINTMENTS_PATH}
               className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
             >
@@ -43,7 +44,7 @@ export function SiteHeader() {
               <span className="inline-block max-sm:first-letter:uppercase">
                 agendamentos
               </span>
-            </Link>
+            </NavLink>
             <Link
               to="/"
               className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
