@@ -581,5 +581,44 @@ describe('ListingsPage', () => {
       expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull();
       expect(me.calls()).toBe(0);
     });
+
+    it('com token, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
+      tokenStore.set(MARIA.token);
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: 'Meus agendamentos' });
+      expect(link).toHaveAttribute('href', '/agendamentos');
+      expect(
+        link.compareDocumentPosition(
+          screen.getByRole('link', { name: 'Minha conta' }),
+        ),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('em /anuncios, não marca "Meus agendamentos" como a página atual', async () => {
+      tokenStore.set(MARIA.token);
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Meus agendamentos' }),
+      ).not.toHaveAttribute('aria-current');
+    });
+
+    it('sem token, não tem o link "Meus agendamentos"', async () => {
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Meus agendamentos' }),
+      ).toBeNull();
+    });
   });
 });

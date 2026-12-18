@@ -3,6 +3,7 @@ import { knownOr, APPOINTMENT_STATUSES } from '../../api/enums';
 import type { components } from '../../api/schema';
 import { ButtonLink } from '../../components/ButtonLink';
 import { CheckIcon } from '../../components/icons/CheckIcon';
+import { MY_APPOINTMENTS_PATH } from '../appointments/appointmentsPaths';
 import { formatPrice } from '../listings/format';
 import { LISTINGS_PATH } from '../listings/listingsParams';
 import { CarMini } from './CarMini';
@@ -87,9 +88,12 @@ export function OrderSent({
           {PAYMENT_NOTICE}
         </p>
       </section>
-      <ButtonLink to={LISTINGS_PATH} variant="secondary">
-        Voltar para os anúncios
-      </ButtonLink>
+      <div className="flex flex-col items-stretch gap-3">
+        <ButtonLink to={MY_APPOINTMENTS_PATH}>Ver meus agendamentos</ButtonLink>
+        <ButtonLink to={LISTINGS_PATH} variant="secondary">
+          Voltar para os anúncios
+        </ButtonLink>
+      </div>
     </div>
   );
 }
