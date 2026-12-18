@@ -66,9 +66,12 @@ function partsOf(formatter: Intl.DateTimeFormat, iso: string): Parts {
   return parts as unknown as Parts;
 }
 
+function weekdayName(parts: Parts): string {
+  return WEEKDAYS[EN_WEEKDAYS.indexOf(parts.weekday)] ?? '';
+}
+
 function dayLabel(parts: Parts): string {
-  const weekday = WEEKDAYS[EN_WEEKDAYS.indexOf(parts.weekday)] ?? '';
-  return `${weekday} ${Number(parts.day)}`;
+  return `${weekdayName(parts)} ${Number(parts.day)}`;
 }
 
 function timeLabel(parts: Parts): string {
@@ -115,14 +118,22 @@ export function formatSlotWhen(startsAt: string, timeZone: string): string {
   }
 }
 
-/** Versão provisória. */
+/**
+ * "Seg 21/12 · 08:00", para listas que passam de um mês; texto vazio se não
+ * der para formatar.
+ */
 export function formatSlotWhenWithMonth(
   startsAt: string,
   timeZone: string,
 ): string {
-  void startsAt;
-  void timeZone;
-  return '';
+  const formatter = formatterFor(timeZone);
+  if (!formatter) return '';
+  try {
+    const parts = partsOf(formatter, startsAt);
+    return `${weekdayName(parts)} ${parts.day}/${parts.month} · ${timeLabel(parts)}`;
+  } catch {
+    return '';
+  }
 }
 
 /** "dd/mm às hh:mm", no fuso da grade; texto vazio se não der para formatar. */

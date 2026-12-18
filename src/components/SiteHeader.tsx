@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { tokenStore } from '../api/tokenStore';
+import { MY_APPOINTMENTS_PATH } from '../features/appointments/appointmentsPaths';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import { ButtonLink } from './ButtonLink';
 import { LogoIcon } from './icons/LogoIcon';
@@ -30,9 +31,22 @@ export function SiteHeader() {
           CarCheck
         </Link>
         {hasToken ? (
-          <Link to="/" className={`text-body-strong text-ink ${FOCUS}`}>
-            Minha conta
-          </Link>
+          <div className="flex items-center gap-4">
+            {/* Abaixo de sm o "Meus " some da tela, para o cabeçalho caber;
+                o nome do link continua inteiro para o leitor de tela. */}
+            <Link
+              to={MY_APPOINTMENTS_PATH}
+              className={`text-body-strong text-ink ${FOCUS}`}
+            >
+              <span className="max-sm:sr-only">Meus</span>{' '}
+              <span className="inline-block max-sm:first-letter:uppercase">
+                agendamentos
+              </span>
+            </Link>
+            <Link to="/" className={`text-body-strong text-ink ${FOCUS}`}>
+              Minha conta
+            </Link>
+          </div>
         ) : (
           <ButtonLink to={loginPathFrom(from)} size="sm">
             Entrar
