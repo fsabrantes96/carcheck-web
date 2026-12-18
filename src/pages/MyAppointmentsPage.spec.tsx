@@ -219,6 +219,42 @@ describe('tela Meus agendamentos', () => {
       expect(civic.queryByRole('link')).not.toBeInTheDocument();
     });
 
+    it.each(['DECLINED', 'CANCELLED', 'EXPIRED'] as const)(
+      'em %s, não tem a linha do valor',
+      async (status) => {
+        await openPage(
+          appointmentsPage([
+            order('Honda Civic', '2030-01-15T17:00:00.000Z', { status }),
+          ]),
+        );
+
+        const civic = await card('Honda Civic');
+        expect(civic.queryByText(/R\$/)).not.toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      'AWAITING_SELLER',
+      'REQUESTED',
+      'ACCEPTED',
+      'AWAITING_PAYMENT',
+      'PAID',
+      'REPORT_SUBMITTED',
+      'DISPUTED',
+      'COMPLETED',
+      // Status que o front não conhece; o cast é só no teste.
+      'ON_HOLD' as never,
+    ] as const)('em %s, tem a linha do valor', async (status) => {
+      await openPage(
+        appointmentsPage([
+          order('Honda Civic', '2030-01-15T17:00:00.000Z', { status }),
+        ]),
+      );
+
+      const civic = await card('Honda Civic');
+      expect(civic.getByText(/R\$ 120/)).toBeInTheDocument();
+    });
+
     it('usa o dia, a hora e o prazo de Brasília, e não os da máquina', async () => {
       onTestFinished(() => {
         vi.unstubAllEnvs();
@@ -380,7 +416,12 @@ describe('tela Meus agendamentos', () => {
         () => failure(429, 'TOO_MANY_REQUESTS'),
         TOO_MANY_ATTEMPTS_MESSAGE,
       ],
-      // Code desconhecido: decide pelo status.
+      // Sem code ou com code desconhecido: decide pelo status.
+      [
+        '429 sem code',
+        () => HttpResponse.json({ message: 'Texto do back' }, { status: 429 }),
+        TOO_MANY_ATTEMPTS_MESSAGE,
+      ],
       [
         '503 com code novo',
         () => failure(503, 'NOVO' as never),
@@ -414,6 +455,37 @@ describe('tela Meus agendamentos', () => {
       await card('Honda Civic');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(appointments.requests).toHaveLength(2);
+    });
+
+    it('"Tentar de novo" fica desabilitado enquanto a nova busca não chega', async () => {
+      // Só com a lista em cache o botão continua na tela durante a busca: sem
+      // dado, a consulta volta a "carregando" e o alerta some.
+      let calls = 0;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { user, queryClient } = await openPage(async () => {
+        calls += 1;
+        if (calls === 2) return failure(500, 'INTERNAL_ERROR');
+        if (calls === 3) await held;
+        return appointmentsPage([CIVIC]);
+      });
+      await card('Honda Civic');
+      await act(() =>
+        queryClient.refetchQueries({ queryKey: ['appointments'] }),
+      );
+      const retry = await screen.findByRole('button', {
+        name: 'Tentar de novo',
+      });
+
+      await user.click(retry);
+
+      expect(retry).toBeDisabled();
+      release();
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+      );
     });
 
     it('offline, falha na hora em vez de ficar carregando', async () => {
