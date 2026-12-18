@@ -94,16 +94,36 @@ export function placeLine(
 }
 
 /**
+ * O que o valor é em cada estado: nada a pagar, a pagar ou pago. Um estado
+ * novo no contrato não compila sem entrada.
+ */
+const PRICE_KINDS: Record<
+  AppointmentStatus | Unknown,
+  'none' | 'due' | 'paid'
+> = {
+  AWAITING_SELLER: 'due',
+  REQUESTED: 'due',
+  ACCEPTED: 'due',
+  AWAITING_PAYMENT: 'due',
+  PAID: 'due',
+  REPORT_SUBMITTED: 'due',
+  DISPUTED: 'due',
+  COMPLETED: 'paid',
+  DECLINED: 'none',
+  CANCELLED: 'none',
+  EXPIRED: 'none',
+  UNKNOWN: 'due',
+};
+
+/**
  * O valor pago direto ao avaliador, ou null quando o pedido foi encerrado sem
  * avaliação e não há o que pagar.
  */
 export function priceLine(appointment: BuyerAppointment): string | null {
-  const status = knownOr(appointment.status, APPOINTMENT_STATUSES);
-  if (status === 'DECLINED' || status === 'CANCELLED' || status === 'EXPIRED') {
-    return null;
-  }
+  const kind = PRICE_KINDS[knownOr(appointment.status, APPOINTMENT_STATUSES)];
+  if (kind === 'none') return null;
   const price = formatPrice(appointment.priceCents);
-  return status === 'COMPLETED'
+  return kind === 'paid'
     ? `${price}, pago ao avaliador`
     : `${price} ao avaliador`;
 }

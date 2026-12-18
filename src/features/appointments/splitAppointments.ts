@@ -2,20 +2,31 @@ import {
   APPOINTMENT_STATUSES,
   knownOr,
   type AppointmentStatus,
+  type Unknown,
 } from '../../api/enums';
 import type { components } from '../../api/schema';
 
 export type BuyerAppointment =
   components['schemas']['BuyerAppointmentResponseDto'];
 
-/** Estados em que o pedido ainda está em aberto. */
-const OPEN_STATUSES: readonly AppointmentStatus[] = [
-  'AWAITING_SELLER',
-  'REQUESTED',
-  'ACCEPTED',
-  'AWAITING_PAYMENT',
-  'PAID',
-];
+/**
+ * Se o pedido ainda está em aberto em cada estado; um estado novo no contrato
+ * não compila sem entrada.
+ */
+const IS_OPEN: Record<AppointmentStatus | Unknown, boolean> = {
+  AWAITING_SELLER: true,
+  REQUESTED: true,
+  ACCEPTED: true,
+  AWAITING_PAYMENT: true,
+  PAID: true,
+  REPORT_SUBMITTED: false,
+  DISPUTED: false,
+  COMPLETED: false,
+  DECLINED: false,
+  CANCELLED: false,
+  EXPIRED: false,
+  UNKNOWN: false,
+};
 
 /** Em aberto e ainda sem terminar em `now` (milissegundos). */
 export function isUpcoming(
@@ -23,11 +34,7 @@ export function isUpcoming(
   now: number,
 ): boolean {
   const status = knownOr(appointment.status, APPOINTMENT_STATUSES);
-  return (
-    status !== 'UNKNOWN' &&
-    OPEN_STATUSES.includes(status) &&
-    Date.parse(appointment.endsAt) > now
-  );
+  return IS_OPEN[status] && Date.parse(appointment.endsAt) > now;
 }
 
 /**
