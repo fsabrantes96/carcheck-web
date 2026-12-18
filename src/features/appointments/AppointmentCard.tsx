@@ -1,21 +1,44 @@
+import { Button } from '../../components/Button';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { formatSlotWhenWithMonth } from '../inspectors/slotFormat';
 import { placeLine, priceLine, statusLine } from './appointmentTexts';
+import { focusOnMount } from './focusOnMount';
 import { SCHEDULE_TIME_ZONE } from './scheduleTimeZone';
 import type { BuyerAppointment } from './splitAppointments';
 import { StatusBadge } from './StatusBadge';
+
+/** O que o cartão mostra do cancelamento deste pedido. */
+export interface CardCancel {
+  confirming: boolean;
+  sending: boolean;
+  /** Há um envio em andamento, deste pedido ou de outro. */
+  busy: boolean;
+  /** A confirmação acabou de ser desfeita neste cartão. */
+  kept: boolean;
+  errorMessage: string | null;
+  onAsk: () => void;
+  onKeep: () => void;
+  onConfirm: () => void;
+}
 
 /** Um pedido do comprador. `now` é o momento em que os dados chegaram. */
 export function AppointmentCard({
   appointment,
   now,
+  cancel,
 }: {
   appointment: BuyerAppointment;
   now: number;
+  cancel: CardCancel;
 }) {
   const situation = statusLine(appointment, now);
   const place = placeLine(appointment, now);
   const price = priceLine(appointment);
+  // Pela lista de ações, nunca pelo status.
+  const canCancel = appointment.availableActions.includes('CANCEL');
+  // Durante o envio a confirmação fica, mesmo que a lista nova já tenha vindo.
+  const confirming = cancel.sending || (cancel.confirming && canCancel);
+  const showCancel = canCancel && !confirming;
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
@@ -44,9 +67,55 @@ export function AppointmentCard({
           {place}
         </p>
       )}
-      {price !== null && (
-        <p className="border-t border-line pt-3 text-body-strong text-ink">
-          {price}
+      {(price !== null || showCancel) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+          <p className="text-body-strong text-ink">{price}</p>
+          {showCancel && (
+            <div className="ml-auto">
+              <Button
+                variant="secondary"
+                size="sm"
+                autoFocus={cancel.kept}
+                disabled={cancel.busy}
+                onClick={cancel.onAsk}
+              >
+                Cancelar pedido
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {confirming && (
+        <div className="flex flex-col gap-3 border-t border-line pt-3">
+          <p className="text-body text-ink">Quer mesmo cancelar este pedido?</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              autoFocus
+              disabled={cancel.sending}
+              onClick={cancel.onKeep}
+            >
+              Não, manter pedido
+            </Button>
+            <Button
+              size="sm"
+              disabled={cancel.sending}
+              onClick={cancel.onConfirm}
+            >
+              {cancel.sending ? 'Cancelando…' : 'Sim, cancelar'}
+            </Button>
+          </div>
+        </div>
+      )}
+      {cancel.errorMessage !== null && (
+        <p
+          role="alert"
+          tabIndex={-1}
+          ref={focusOnMount}
+          className="text-body text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {cancel.errorMessage}
         </p>
       )}
     </article>
