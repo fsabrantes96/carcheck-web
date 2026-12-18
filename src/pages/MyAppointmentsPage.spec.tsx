@@ -139,7 +139,7 @@ async function openToCancel(
   return {
     ...page,
     cancel,
-    list(next: ListAnswer) {
+    list: (next: ListAnswer) => {
       answer = next;
     },
   };
