@@ -5,9 +5,12 @@ import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
+  inspector,
+  inspectorsPage,
   listing,
   listingsPage,
   MARIA,
+  respondInspectors,
   respondListing,
   respondListings,
   respondMe,
@@ -610,6 +613,53 @@ describe('ListingDetailPage', () => {
         await screen.findByRole('heading', { name: 'Carros em Boituva' }),
       ).toBeInTheDocument();
       expect(scrollTo).toHaveBeenCalledWith(0, 340);
+    });
+  });
+
+  describe('pedir avaliação', () => {
+    const ORDER_PATH = `${PATH}/pedir-avaliacao`;
+
+    it('tem o botão "Pedir avaliação" que leva à tela do pedido', async () => {
+      serve(CIVIC);
+
+      renderApp(PATH);
+
+      expect(
+        await screen.findByRole('link', { name: 'Pedir avaliação' }),
+      ).toHaveAttribute('href', ORDER_PATH);
+    });
+
+    it('sem login, o botão leva ao login com a tela do pedido no from', async () => {
+      serve(CIVIC);
+
+      const { user, currentPath } = renderApp(PATH);
+      await user.click(
+        await screen.findByRole('link', { name: 'Pedir avaliação' }),
+      );
+
+      expect(currentPath()).toBe(loginPathFrom(ORDER_PATH));
+    });
+
+    it('com login, o botão abre a tela do pedido', async () => {
+      tokenStore.set(MARIA.token);
+      serve(CIVIC);
+      server.use(
+        respondMe(MARIA.user).handler,
+        respondInspectors(inspectorsPage([inspector()])).handler,
+      );
+
+      const { user, currentPath } = renderApp(PATH);
+      await user.click(
+        await screen.findByRole('link', { name: 'Pedir avaliação' }),
+      );
+
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Pedir avaliação',
+        }),
+      ).toBeInTheDocument();
+      expect(currentPath()).toBe(ORDER_PATH);
     });
   });
 });

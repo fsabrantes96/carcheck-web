@@ -246,3 +246,214 @@ export function respondRegister(account: { user: CurrentUser }) {
   );
   return { handler, requests };
 }
+
+export type Inspector = Schemas['InspectorResponseDto'];
+export type InspectorsPage = Schemas['PaginatedInspectorsResponseDto'];
+export type SlotsResponse = Schemas['AvailableSlotsResponseDto'];
+export type Appointment = Schemas['BuyerAppointmentResponseDto'];
+export type CreateAppointmentBody = Schemas['CreateAppointmentDto'];
+
+/** Avaliador do contrato; o `overrides` troca só os campos do teste. */
+export function inspector(overrides: Partial<Inspector> = {}): Inspector {
+  return {
+    id: '3b241101-e2bb-4255-8caf-4136c566a962',
+    name: 'Ana Lima',
+    bio: 'Mecânica há 15 anos.',
+    specialties: ['ENGINE'],
+    city: 'Boituva',
+    state: 'SP',
+    neighborhood: 'Centro',
+    serviceRadiusKm: 0,
+    basePriceCents: 12000,
+    verified: true,
+    ...overrides,
+  };
+}
+
+/** Corpo do PaginatedInspectorsResponseDto. */
+export function inspectorsPage(
+  items: Inspector[],
+  total = items.length,
+  page = 1,
+  limit = 50,
+): InspectorsPage {
+  return { items, total, page, limit };
+}
+
+/**
+ * Corpo do AvailableSlotsResponseDto com um horário de uma hora para cada
+ * início em ISO UTC dado.
+ */
+export function slotsResponse(
+  startsAt: string[],
+  timeZone = 'America/Sao_Paulo',
+): SlotsResponse {
+  return {
+    timeZone,
+    from: '2030-01-15',
+    to: '2030-01-28',
+    slots: startsAt.map((start) => ({
+      startsAt: start,
+      endsAt: new Date(new Date(start).getTime() + 3_600_000).toISOString(),
+    })),
+  };
+}
+
+/** Pedido criado (201) do contrato; o `overrides` troca só os campos do teste. */
+export function buyerAppointment(
+  overrides: Partial<Appointment> = {},
+): Appointment {
+  return {
+    id: '5d1f8a52-6c0e-4f6b-9a39-0f4d7c1e2b11',
+    status: 'AWAITING_SELLER',
+    listing: {
+      id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      title: 'Honda Civic EXL 2.0',
+      city: 'Boituva',
+      state: 'SP',
+    },
+    inspector: {
+      profileId: '3b241101-e2bb-4255-8caf-4136c566a962',
+      name: 'Ana Lima',
+    },
+    buyer: { name: 'Maria Souza' },
+    seller: { name: 'Carlos Vendedor' },
+    startsAt: '2030-01-15T17:00:00.000Z',
+    endsAt: '2030-01-15T18:00:00.000Z',
+    expiresAt: '2030-01-17T12:00:00.000Z',
+    meetingAddress: null,
+    meetingArea: null,
+    endedBy: null,
+    availableActions: ['CANCEL'],
+    createdAt: '2030-01-14T12:00:00.000Z',
+    myRole: 'BUYER',
+    priceCents: 12000,
+    ...overrides,
+  };
+}
+
+/** Parâmetros e Authorization de uma requisição ao GET /inspectors. */
+export interface InspectorsRequest {
+  city: string | null;
+  state: string | null;
+  sort: string | null;
+  limit: string | null;
+  authorization: string | null;
+}
+
+/**
+ * GET /inspectors; guarda os parâmetros e o Authorization de cada
+ * requisição. `respond` é a página devolvida, ou uma função que decide por
+ * requisição e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondInspectors(
+  respond:
+    | InspectorsPage
+    | ((
+        request: InspectorsRequest,
+      ) => InspectorsPage | Response | Promise<InspectorsPage | Response>),
+) {
+  const requests: InspectorsRequest[] = [];
+  const handler = http.get<never, never, InspectorsPage | ErrorResponse>(
+    `${API_URL}/inspectors`,
+    async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const received: InspectorsRequest = {
+        city: searchParams.get('city'),
+        state: searchParams.get('state'),
+        sort: searchParams.get('sort'),
+        limit: searchParams.get('limit'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
+/** Id, days e Authorization de uma requisição aos horários livres. */
+export interface SlotsRequest {
+  id: string;
+  days: string | null;
+  authorization: string | null;
+}
+
+/**
+ * GET /inspectors/{id}/available-slots, com o Cache-Control no-store do
+ * contrato; guarda o id, o days e o Authorization de cada requisição.
+ * `respond` é a resposta, ou uma função que decide por requisição e pode
+ * devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondSlots(
+  respond:
+    | SlotsResponse
+    | ((
+        request: SlotsRequest,
+      ) => SlotsResponse | Response | Promise<SlotsResponse | Response>),
+) {
+  const requests: SlotsRequest[] = [];
+  const handler = http.get<
+    { id: string },
+    never,
+    SlotsResponse | ErrorResponse
+  >(
+    `${API_URL}/inspectors/:id/available-slots`,
+    async ({ params, request }) => {
+      const received: SlotsRequest = {
+        id: params.id,
+        days: new URL(request.url).searchParams.get('days'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+    },
+  );
+  return { handler, requests };
+}
+
+/** Corpo e Authorization de uma requisição ao POST /appointments. */
+export interface AppointmentRequest {
+  body: CreateAppointmentBody;
+  authorization: string | null;
+}
+
+/**
+ * POST /appointments; guarda o corpo e o Authorization de cada requisição.
+ * `respond` é o pedido criado (201), ou uma função que decide por requisição
+ * e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondCreateAppointment(
+  respond:
+    | Appointment
+    | ((
+        request: AppointmentRequest,
+      ) => Appointment | Response | Promise<Appointment | Response>),
+) {
+  const requests: AppointmentRequest[] = [];
+  const handler = http.post<
+    never,
+    CreateAppointmentBody,
+    Appointment | ErrorResponse
+  >(`${API_URL}/appointments`, async ({ request }) => {
+    const received: AppointmentRequest = {
+      body: await request.json(),
+      authorization: request.headers.get('Authorization'),
+    };
+    requests.push(received);
+    const result =
+      typeof respond === 'function' ? await respond(received) : respond;
+    return result instanceof Response
+      ? result
+      : HttpResponse.json(result, { status: 201 });
+  });
+  return { handler, requests };
+}

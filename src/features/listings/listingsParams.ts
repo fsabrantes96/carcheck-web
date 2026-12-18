@@ -28,6 +28,14 @@ export function listingPath(id: string): string {
   return `${LISTINGS_PATH}/${id}`;
 }
 
+/** Último trecho do caminho da tela de pedir avaliação de um anúncio. */
+export const REQUEST_EVALUATION_SEGMENT = 'pedir-avaliacao';
+
+/** Caminho da tela de pedir avaliação de um anúncio. */
+export function requestEvaluationPath(id: string): string {
+  return `${listingPath(id)}/${REQUEST_EVALUATION_SEGMENT}`;
+}
+
 /** Caminho da lista; a página 1 não leva `pagina`. */
 export function listingsPath(city: City, page = 1): string {
   const params = new URLSearchParams({ cidade: city.slug });

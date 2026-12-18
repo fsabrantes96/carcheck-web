@@ -1,11 +1,16 @@
 import type { Ref } from 'react';
 import { Link } from 'react-router';
 import type { components } from '../../api/schema';
+import { ButtonLink } from '../../components/ButtonLink';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { ShieldIcon } from '../../components/icons/ShieldIcon';
 import { cityByName } from './cities';
 import { formatMileage, formatPrice, listingDetails } from './format';
-import { LISTINGS_PATH, listingsPath } from './listingsParams';
+import {
+  LISTINGS_PATH,
+  listingsPath,
+  requestEvaluationPath,
+} from './listingsParams';
 import { fuelLabel, transmissionLabel } from './vehicleLabels';
 
 type Listing = components['schemas']['ListingResponseDto'];
@@ -70,7 +75,7 @@ function Summary({
   );
 }
 
-function InspectionBox() {
+function InspectionBox({ listingId }: { listingId: string }) {
   return (
     <section className="flex flex-col gap-2 rounded-2xl bg-verified-soft p-4 lg:p-5">
       <h2 className="flex items-center gap-2 text-title-3 text-ink">
@@ -81,6 +86,9 @@ function InspectionBox() {
         Um avaliador verificado confere motor, lataria, suspensão e documentos.
         O vendedor leva o carro até ele, e você recebe o laudo aqui no site.
       </p>
+      <ButtonLink to={requestEvaluationPath(listingId)}>
+        Pedir avaliação
+      </ButtonLink>
     </section>
   );
 }
@@ -163,7 +171,7 @@ export function ListingDetail({
           className="flex flex-col gap-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start"
         >
           <Summary listing={listing} titleRef={titleRef} />
-          <InspectionBox />
+          <InspectionBox listingId={listing.id} />
           <Seller listing={listing} />
         </section>
         {listing.vehicle && <Ficha vehicle={listing.vehicle} />}

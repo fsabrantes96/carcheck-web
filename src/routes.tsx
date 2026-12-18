@@ -2,13 +2,17 @@ import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/RootLayout';
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
-import { LISTINGS_PATH } from './features/listings/listingsParams';
+import {
+  LISTINGS_PATH,
+  REQUEST_EVALUATION_SEGMENT,
+} from './features/listings/listingsParams';
 import { HomePage } from './pages/HomePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { RequestEvaluationPage } from './pages/RequestEvaluationPage';
 
 export const routes: RouteObject[] = [
   {
@@ -18,7 +22,13 @@ export const routes: RouteObject[] = [
       {
         // Rotas que exigem sessão.
         element: <RequireAuth />,
-        children: [{ path: '/', element: <HomePage /> }],
+        children: [
+          { path: '/', element: <HomePage /> },
+          {
+            path: `${LISTINGS_PATH}/:id/${REQUEST_EVALUATION_SEGMENT}`,
+            element: <RequestEvaluationPage />,
+          },
+        ],
       },
       // Públicas: qualquer pessoa vê os anúncios, com ou sem login.
       { path: LISTINGS_PATH, element: <ListingsPage /> },
