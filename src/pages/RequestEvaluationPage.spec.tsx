@@ -1094,15 +1094,21 @@ describe('tela Pedir avaliação', () => {
         ).not.toBeInTheDocument();
       });
 
-      it('tem o botão secundário para os anúncios, sem "Ver meus agendamentos"', async () => {
+      it('tem o botão "Ver meus agendamentos" antes do "Voltar para os anúncios"', async () => {
         await sendOrder();
 
-        expect(
-          screen.getByRole('link', { name: 'Voltar para os anúncios' }),
-        ).toHaveAttribute('href', '/anuncios');
-        expect(
-          screen.queryByRole('link', { name: 'Ver meus agendamentos' }),
-        ).not.toBeInTheDocument();
+        const back = screen.getByRole('link', {
+          name: 'Voltar para os anúncios',
+        });
+        expect(back).toHaveAttribute('href', '/anuncios');
+        const mine = screen.getByRole('link', {
+          name: 'Ver meus agendamentos',
+        });
+        expect(mine).toHaveAttribute('href', '/agendamentos');
+        expect(mine).toHaveClass('bg-primary');
+        expect(mine.compareDocumentPosition(back)).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
       });
     });
   });

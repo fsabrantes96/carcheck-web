@@ -1,5 +1,10 @@
 // @vitest-environment node
-import { formatDeadline, formatSlotWhen, groupSlotsByDay } from './slotFormat';
+import {
+  formatDeadline,
+  formatSlotWhen,
+  formatSlotWhenWithMonth,
+  groupSlotsByDay,
+} from './slotFormat';
 
 const SAO_PAULO = 'America/Sao_Paulo';
 const TOKYO = 'Asia/Tokyo';
@@ -152,5 +157,29 @@ describe('formatDeadline', () => {
     expect(formatDeadline('2030-01-17T12:00:00.000Z', TOKYO)).toBe(
       '17/01 às 21:00',
     );
+  });
+});
+
+describe('formatSlotWhenWithMonth', () => {
+  it('dá o dia da semana, dia/mês e hora no fuso dado, e não no da máquina', () => {
+    setMachineTimeZone(TOKYO);
+
+    // Em UTC já é dia 22; em Brasília ainda é segunda, 21.
+    expect(formatSlotWhenWithMonth('2026-12-22T02:30:00.000Z', SAO_PAULO)).toBe(
+      'Seg 21/12 · 23:30',
+    );
+  });
+
+  it('escreve o dia e o mês com dois dígitos', () => {
+    expect(formatSlotWhenWithMonth('2030-01-05T12:00:00.000Z', SAO_PAULO)).toBe(
+      'Sáb 05/01 · 09:00',
+    );
+  });
+
+  it('devolve texto vazio com fuso ou data inválidos', () => {
+    expect(
+      formatSlotWhenWithMonth('2030-01-05T12:00:00.000Z', 'Marte/Base'),
+    ).toBe('');
+    expect(formatSlotWhenWithMonth('ontem', SAO_PAULO)).toBe('');
   });
 });

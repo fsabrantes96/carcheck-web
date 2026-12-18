@@ -420,6 +420,65 @@ export function respondSlots(
   return { handler, requests };
 }
 
+export type AppointmentsPage = Schemas['PaginatedAppointmentsResponseDto'];
+
+/** Corpo do PaginatedAppointmentsResponseDto. */
+export function appointmentsPage(
+  items: AppointmentsPage['items'],
+  total = items.length,
+  page = 1,
+  limit = 50,
+): AppointmentsPage {
+  return { items, total, page, limit };
+}
+
+/** Parâmetros e Authorization de uma requisição ao GET /appointments. */
+export interface AppointmentsRequest {
+  as: string | null;
+  page: string | null;
+  limit: string | null;
+  status: string | null;
+  authorization: string | null;
+}
+
+/**
+ * GET /appointments, com o Cache-Control no-store do contrato; guarda os
+ * parâmetros e o Authorization de cada requisição. `respond` é a página
+ * devolvida, ou uma função que decide por requisição e pode devolver uma
+ * Response pronta (erro) ou esperar (delay).
+ */
+export function respondAppointments(
+  respond:
+    | AppointmentsPage
+    | ((
+        request: AppointmentsRequest,
+      ) => AppointmentsPage | Response | Promise<AppointmentsPage | Response>),
+) {
+  const requests: AppointmentsRequest[] = [];
+  const handler = http.get<never, never, AppointmentsPage | ErrorResponse>(
+    `${API_URL}/appointments`,
+    async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const received: AppointmentsRequest = {
+        as: searchParams.get('as'),
+        page: searchParams.get('page'),
+        limit: searchParams.get('limit'),
+        status: searchParams.get('status'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+    },
+  );
+  return { handler, requests };
+}
+
 /** Corpo e Authorization de uma requisição ao POST /appointments. */
 export interface AppointmentRequest {
   body: CreateAppointmentBody;
