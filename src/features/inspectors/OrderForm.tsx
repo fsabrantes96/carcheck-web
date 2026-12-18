@@ -15,6 +15,7 @@ import { PAYMENT_NOTICE } from './orderTexts';
 import { formatSlotWhen, groupSlotsByDay } from './slotFormat';
 import { SlotsSection } from './SlotsSection';
 import { slotsQuery } from './slotsQuery';
+import { LISTINGS_STATE } from '../listings/cities';
 import { listingPath } from '../listings/listingsParams';
 
 type Listing = components['schemas']['ListingResponseDto'];
@@ -82,7 +83,9 @@ export function OrderForm({ listing }: { listing: Listing }) {
     timeZone: string;
   } | null>(null);
 
-  const inspectors = useQuery(inspectorsQuery(city));
+  // Cada cidade leva a sua UF: a do anúncio, a dele; as fixas, a de cities.ts.
+  const state = city === cities[0] ? listing.state : LISTINGS_STATE;
+  const inspectors = useQuery(inspectorsQuery(city, state));
   // Um avaliador que saiu da lista numa busca nova deixa de estar escolhido.
   const inspector = inspectors.data?.items.find(
     (item) => item.id === inspectorId,
@@ -120,8 +123,11 @@ export function OrderForm({ listing }: { listing: Listing }) {
     },
   });
 
+  // Com o envio em andamento as escolhas são ignoradas: o reset() soltaria o
+  // isPending, e o botão deixaria enviar um segundo pedido com o primeiro
+  // ainda no ar.
   function selectCity(name: string) {
-    if (name === city) return;
+    if (order.isPending || name === city) return;
     setCity(name);
     setInspectorId(null);
     setDayKey(null);
@@ -130,7 +136,7 @@ export function OrderForm({ listing }: { listing: Listing }) {
   }
 
   function selectInspector(id: string) {
-    if (id === inspectorId) return;
+    if (order.isPending || id === inspectorId) return;
     setInspectorId(id);
     setDayKey(null);
     setStartsAt(null);
@@ -138,12 +144,14 @@ export function OrderForm({ listing }: { listing: Listing }) {
   }
 
   function selectDay(key: string) {
+    if (order.isPending || key === dayKey) return;
     setDayKey(key);
     setStartsAt(null);
     order.reset();
   }
 
   function selectTime(value: string) {
+    if (order.isPending) return;
     setStartsAt(value);
     order.reset();
   }
