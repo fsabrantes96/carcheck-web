@@ -143,6 +143,28 @@ describe('tela Meus agendamentos', () => {
     expect(appointments.requests).toHaveLength(2);
   });
 
+  it('ao sair da tela, não guarda os pedidos em cache', async () => {
+    const { queryClient, router } = await openPage();
+    await card('Honda Civic');
+    expect(queryClient.getQueryData(['appointments', 'BUYER'])).toBeDefined();
+
+    await act(() => router.navigate('/'));
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData(['appointments', 'BUYER']),
+      ).toBeUndefined(),
+    );
+  });
+
+  it('no cabeçalho, marca "Meus agendamentos" como a página atual', async () => {
+    await openPage();
+
+    expect(
+      screen.getByRole('link', { name: 'Meus agendamentos' }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
   describe('separação', () => {
     it('separa em Próximos (mais cedo primeiro) e Anteriores (mais tarde primeiro)', async () => {
       await openPage(

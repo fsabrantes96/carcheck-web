@@ -598,6 +598,18 @@ describe('ListingsPage', () => {
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it('em /anuncios, não marca "Meus agendamentos" como a página atual', async () => {
+      tokenStore.set(MARIA.token);
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Meus agendamentos' }),
+      ).not.toHaveAttribute('aria-current');
+    });
+
     it('sem token, não tem o link "Meus agendamentos"', async () => {
       serve(listingsPage([CIVIC], 24));
 
