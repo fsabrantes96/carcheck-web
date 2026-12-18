@@ -7,3 +7,7 @@ export const NETWORK_MESSAGE =
 
 export const SERVER_MESSAGE =
   'O servidor está com problemas. Tente de novo em instantes.';
+
+/** Limite de requisições (429) de uma ação da pessoa: login, cadastro, pedido. */
+export const TOO_MANY_ATTEMPTS_MESSAGE =
+  'Muitas tentativas. Aguarde um minuto e tente de novo.';
