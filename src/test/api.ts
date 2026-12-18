@@ -479,6 +479,44 @@ export function respondAppointments(
   return { handler, requests };
 }
 
+/** Id, corpo e Authorization de uma requisição ao cancelamento. */
+export interface CancelRequest {
+  id: string;
+  body: string;
+  authorization: string | null;
+}
+
+/**
+ * POST /appointments/{id}/cancel; guarda o id, o corpo e o Authorization de
+ * cada requisição. `respond` é o pedido cancelado (200), ou uma função que
+ * decide por requisição e pode devolver uma Response pronta (erro) ou esperar
+ * (delay).
+ */
+export function respondCancelAppointment(
+  respond:
+    | Appointment
+    | ((
+        request: CancelRequest,
+      ) => Appointment | Response | Promise<Appointment | Response>),
+) {
+  const requests: CancelRequest[] = [];
+  const handler = http.post<{ id: string }, never, Appointment | ErrorResponse>(
+    `${API_URL}/appointments/:id/cancel`,
+    async ({ params, request }) => {
+      const received: CancelRequest = {
+        id: params.id,
+        body: await request.text(),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
 /** Corpo e Authorization de uma requisição ao POST /appointments. */
 export interface AppointmentRequest {
   body: CreateAppointmentBody;
