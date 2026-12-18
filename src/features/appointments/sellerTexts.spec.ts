@@ -131,4 +131,16 @@ describe('sellerStatusLine', () => {
   it.each(cases)('%s', (_, overrides, line) => {
     expect(sellerStatusLine(sellerAppointment(overrides), NOW)).toBe(line);
   });
+
+  it('ACCEPTED com a avaliação em andamento ainda não diz que passou', () => {
+    const running = sellerAppointment({
+      status: 'ACCEPTED',
+      startsAt: '2029-12-31T23:30:00.000Z',
+      endsAt: '2030-01-01T00:30:00.000Z',
+    });
+
+    expect(sellerStatusLine(running, NOW)).toBe(
+      'Avaliação confirmada. Leve o carro ao endereço abaixo no dia e horário marcados e acompanhe a avaliação.',
+    );
+  });
 });
