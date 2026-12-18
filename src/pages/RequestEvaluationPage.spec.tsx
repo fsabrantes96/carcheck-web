@@ -208,6 +208,31 @@ describe('tela Pedir avaliação', () => {
         expect(screen.getAllByText(NOTICE).length).toBeGreaterThan(0);
       });
 
+      it('mostra o erro do anúncio com "Tentar de novo" e busca de novo ao clicar', async () => {
+        let calls = 0;
+        const { detail } = serve({
+          listing: () =>
+            calls++ === 0 ? failure(500, 'INTERNAL_ERROR') : CIVIC,
+        });
+
+        const { user } = renderApp(PATH);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          SERVER_MESSAGE,
+        );
+        await user.click(
+          screen.getByRole('button', { name: 'Tentar de novo' }),
+        );
+
+        expect(
+          await screen.findByRole('heading', {
+            level: 1,
+            name: 'Pedir avaliação',
+          }),
+        ).toBeInTheDocument();
+        expect(detail.requests.length).toBe(2);
+      });
+
       it('mostra "Anúncio não encontrado" quando o anúncio saiu do ar', async () => {
         serve({ listing: () => failure(404, 'LISTING_NOT_FOUND') });
 
@@ -393,6 +418,28 @@ describe('tela Pedir avaliação', () => {
         expect(sendButton()).toBeDisabled();
       });
 
+      it('pede a cidade do anúncio com a UF do anúncio, e as cidades fixas com SP', async () => {
+        const { inspectors } = serve({
+          listing: listing({ city: 'Curitiba', state: 'PR' }),
+        });
+
+        const { user } = await openPage();
+
+        await waitFor(() =>
+          expect(inspectors.requests[0]).toMatchObject({
+            city: 'Curitiba',
+            state: 'PR',
+          }),
+        );
+        await user.click(screen.getByRole('button', { name: 'Tatuí' }));
+        await waitFor(() =>
+          expect(inspectors.requests.at(-1)).toMatchObject({
+            city: 'Tatuí',
+            state: 'SP',
+          }),
+        );
+      });
+
       it('mostra a mensagem da lista vazia', async () => {
         serve({ inspectors: inspectorsPage([]) });
 
@@ -554,6 +601,21 @@ describe('tela Pedir avaliação', () => {
             2,
           ),
         );
+      });
+
+      it('clicar no dia que já está escolhido mantém o horário e o resumo', async () => {
+        serve();
+
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(screen.getByRole('button', { name: 'Ter 15' }));
+
+        expect(screen.getByRole('button', { name: '14:00' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        expect(summary()).toHaveTextContent('Ter 15 · 14:00');
+        expect(sendButton()).toBeEnabled();
       });
 
       it('ao voltar a um avaliador já visto, não mostra a grade antiga enquanto a nova busca não chega', async () => {
@@ -776,6 +838,61 @@ describe('tela Pedir avaliação', () => {
           await screen.findByRole('heading', { name: 'Pedido enviado' }),
         ).toBeInTheDocument();
       });
+      it('com o envio em andamento, ignora as escolhas e não reabilita o envio', async () => {
+        let release: () => void = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const { create } = serve({
+          create: async () => {
+            await gate;
+            return buyerAppointment();
+          },
+        });
+
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(sendButton());
+        await screen.findByRole('button', { name: 'Enviando…' });
+
+        await user.click(screen.getByRole('button', { name: '15:00' }));
+        expect(screen.getByRole('button', { name: '14:00' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        await user.click(screen.getByRole('button', { name: 'Qua 16' }));
+        expect(screen.getByRole('button', { name: 'Ter 15' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        await user.click(screen.getByRole('button', { name: /Bruno Alves/ }));
+        expect(
+          screen.getByRole('button', { name: /Ana Lima/ }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        await user.click(screen.getByRole('button', { name: 'Tatuí' }));
+        expect(screen.getByRole('button', { name: 'Boituva' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        expect(
+          screen.getByRole('button', { name: 'Enviando…' }),
+        ).toBeDisabled();
+
+        release();
+        expect(
+          await screen.findByRole('heading', { name: 'Pedido enviado' }),
+        ).toBeInTheDocument();
+        expect(create.requests).toEqual([
+          {
+            body: {
+              listingId: CIVIC.id,
+              inspectorProfileId: ANA.id,
+              startsAt: TUE_14,
+            },
+            authorization: `Bearer ${MARIA.token}`,
+          },
+        ]);
+      });
     });
 
     describe('erros do envio', () => {
@@ -839,6 +956,29 @@ describe('tela Pedir avaliação', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
           'Você não pode pedir avaliação deste anúncio.',
         );
+      });
+
+      it('code desconhecido: mostra a mensagem genérica do envio, sem o texto do back', async () => {
+        serve({
+          create: () =>
+            HttpResponse.json(
+              {
+                ...errorBody(409, 'INTERNAL_ERROR', 'Texto do back'),
+                code: 'CODE_NOVO',
+              },
+              { status: 409 },
+            ),
+        });
+
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(sendButton());
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(
+          'Não foi possível enviar o pedido. Tente de novo.',
+        );
+        expect(alert).not.toHaveTextContent('Texto do back');
       });
 
       it('sem rede: mostra a mensagem de falta de conexão', async () => {
@@ -937,6 +1077,18 @@ describe('tela Pedir avaliação', () => {
       it('não mostra o prazo do vendedor quando o status não é AWAITING_SELLER', async () => {
         await sendOrder({ create: buyerAppointment({ status: 'REQUESTED' }) });
 
+        expect(
+          screen.queryByText(/O vendedor tem até/),
+        ).not.toBeInTheDocument();
+      });
+
+      it('status desconhecido no 201: mostra a confirmação sem a frase do prazo', async () => {
+        // O tipo gerado do status é fechado; o cast é só no teste.
+        const { title } = await sendOrder({
+          create: buyerAppointment({ status: 'ON_HOLD' as never }),
+        });
+
+        expect(title).toBeInTheDocument();
         expect(
           screen.queryByText(/O vendedor tem até/),
         ).not.toBeInTheDocument();
