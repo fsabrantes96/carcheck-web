@@ -933,6 +933,11 @@ export interface components {
          * @enum {string}
          */
         AppointmentParticipant: "BUYER" | "SELLER" | "INSPECTOR";
+        /**
+         * @description Ordem da lista de agendamentos.
+         * @enum {string}
+         */
+        AppointmentSort: "RECENT" | "STARTS_AT_ASC";
         PaginatedAppointmentsResponseDto: {
             /** @description Cada item vem no formato do seu papel naquele agendamento (myRole) */
             items: components["schemas"]["AppointmentResponseDto"][];
@@ -2300,6 +2305,12 @@ export interface operations {
                 /** @description Só os agendamentos em que você tem este papel */
                 as?: components["schemas"]["AppointmentParticipant"];
                 status?: components["schemas"]["AppointmentStatus"];
+                /** @description Só os agendamentos que começam (startsAt) neste instante ou depois. Data e hora com fuso: aaaa-mm-ddThh:mm:ss (.sss opcional), terminada em Z ou ±hh:mm, com ano de 1900 a 2099. Na URL, o + do fuso vai codificado como %2B (sem isso vira espaço e responde 400) */
+                startsFrom?: string;
+                /** @description Só os agendamentos que começam (startsAt) antes deste instante. Com startsFrom, precisa ser posterior a ele. Data e hora com fuso: aaaa-mm-ddThh:mm:ss (.sss opcional), terminada em Z ou ±hh:mm, com ano de 1900 a 2099. Na URL, o + do fuso vai codificado como %2B (sem isso vira espaço e responde 400) */
+                startsBefore?: string;
+                /** @description Ordem da lista: RECENT traz os pedidos criados mais recentemente primeiro; STARTS_AT_ASC ordena pelo horário da avaliação (startsAt), do mais cedo ao mais tarde */
+                sort?: components["schemas"]["AppointmentSort"];
                 page?: number;
                 limit?: number;
             };
@@ -2319,7 +2330,7 @@ export interface operations {
                     "application/json": components["schemas"]["PaginatedAppointmentsResponseDto"];
                 };
             };
-            /** @description Filtros inválidos (as, status, page, limit <= 50) */
+            /** @description Filtros inválidos (lista em errors): as, status, page, limit <= 50, sort, startsFrom e startsBefore (data e hora com fuso, ano de 1900 a 2099) ou startsFrom que não é anterior a startsBefore */
             400: {
                 headers: {
                     [name: string]: unknown;

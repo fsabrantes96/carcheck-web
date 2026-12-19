@@ -2,6 +2,7 @@ import contract from '../../api/openapi.json';
 import {
   APPOINTMENT_ACTIONS,
   APPOINTMENT_ACTORS,
+  APPOINTMENT_SORTS,
   APPOINTMENT_STATUSES,
   FUEL_TYPES,
   INSPECTOR_SORTS,
@@ -54,6 +55,7 @@ describe('listas de valores conhecidos', () => {
     ['FuelType', FUEL_TYPES, schemas.FuelType.enum],
     ['Transmission', TRANSMISSIONS, schemas.Transmission.enum],
     ['InspectorSort', INSPECTOR_SORTS, schemas.InspectorSort.enum],
+    ['AppointmentSort', APPOINTMENT_SORTS, schemas.AppointmentSort.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {
@@ -70,6 +72,17 @@ describe('listas de valores conhecidos', () => {
     expect([...(inspectorSort?.enum ?? [])].sort()).toEqual([
       'PRICE_ASC',
       'RECENT',
+    ]);
+  });
+
+  it('AppointmentSort tem exatamente os valores do contrato', () => {
+    const appointmentSort = (
+      schemas as Record<string, { enum?: readonly string[] } | undefined>
+    ).AppointmentSort;
+
+    expect([...(appointmentSort?.enum ?? [])].sort()).toEqual([
+      'RECENT',
+      'STARTS_AT_ASC',
     ]);
   });
 });
