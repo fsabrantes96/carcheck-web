@@ -580,6 +580,10 @@ export interface AppointmentsRequest {
   limit: string | null;
   status: string | null;
   authorization: string | null;
+  // Só existem quando vêm na URL: um pedido sem eles se compara sem as chaves.
+  sort?: string;
+  startsFrom?: string;
+  startsBefore?: string;
 }
 
 /**
@@ -607,6 +611,10 @@ export function respondAppointments(
         status: searchParams.get('status'),
         authorization: request.headers.get('Authorization'),
       };
+      for (const name of ['sort', 'startsFrom', 'startsBefore'] as const) {
+        const value = searchParams.get(name);
+        if (value !== null) received[name] = value;
+      }
       requests.push(received);
       const result =
         typeof respond === 'function' ? await respond(received) : respond;

@@ -292,6 +292,18 @@ describe('tela Meus agendamentos: avaliador', () => {
     });
   });
 
+  describe('agenda', () => {
+    it('a aba do avaliador tem o link "Ver minha agenda"', async () => {
+      open(INSPECTOR_PATH);
+      await card('Honda Civic');
+
+      const agenda = await present(() =>
+        screen.queryByRole('link', { name: 'Ver minha agenda' }),
+      );
+      expect(agenda).toHaveAttribute('href', '/agenda');
+    });
+  });
+
   describe('lista', () => {
     it('descarta o item de outro papel', async () => {
       open(
