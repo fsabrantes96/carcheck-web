@@ -72,4 +72,15 @@ describe('listas de valores conhecidos', () => {
       'RECENT',
     ]);
   });
+
+  it('AppointmentSort tem exatamente os valores do contrato', () => {
+    const appointmentSort = (
+      schemas as Record<string, { enum?: readonly string[] } | undefined>
+    ).AppointmentSort;
+
+    expect([...(appointmentSort?.enum ?? [])].sort()).toEqual([
+      'RECENT',
+      'STARTS_AT_ASC',
+    ]);
+  });
 });
