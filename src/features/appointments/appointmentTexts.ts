@@ -118,7 +118,7 @@ export function placeLine(
  * O que o valor é em cada estado: nada a pagar, a pagar ou pago. Um estado
  * novo no contrato não compila sem entrada.
  */
-const PRICE_KINDS: Record<
+export const PRICE_KINDS: Record<
   AppointmentStatus | Unknown,
   'none' | 'due' | 'paid'
 > = {
