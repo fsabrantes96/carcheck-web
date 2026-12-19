@@ -382,7 +382,9 @@ describe('tela Meus agendamentos: vendedor', () => {
 
   describe('cartão', () => {
     it('mostra selo, dia e hora, título, avaliador, comprador e situação, sem valor', async () => {
-      await openSeller([{ ...CONFIRMED, availableActions: [] }]);
+      await openSeller([
+        { ...CONFIRMED, availableActions: [], meetingAddress: 'Rua A, 10' },
+      ]);
 
       const civic = await card('Honda Civic');
       for (const text of [
@@ -443,6 +445,19 @@ describe('tela Meus agendamentos: vendedor', () => {
           'Você tem até 20/12 às 23:00 para aprovar ou recusar.',
         ),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('status que o front não conhece', () => {
+    it('mostra o cartão em Anteriores com "Situação não reconhecida"', async () => {
+      // O tipo gerado do status é fechado; o cast é só no teste.
+      await openSeller([
+        { ...CIVIC, status: 'ON_HOLD' as never, availableActions: [] },
+      ]);
+
+      const civic = await card('Honda Civic');
+      expect(civic.queryByText('Situação não reconhecida')).toBeInTheDocument();
+      expect(titles('Anteriores')).toEqual(['Honda Civic']);
     });
   });
 
@@ -840,6 +855,57 @@ describe('tela Meus agendamentos: vendedor', () => {
         expect(appointments.requests).toHaveLength(1);
       },
     );
+
+    it('com 409 de code novo, mostra o erro genérico sem buscar a lista', async () => {
+      const { user, appointments } = await openSeller([CIVIC, GOL], {
+        accept: () => failure(409, 'NOVO' as never),
+      });
+
+      await click(user, 'Honda Civic', APPROVE);
+
+      const alert = await alertBox();
+      expect(alert).toHaveTextContent(
+        'Não foi possível aprovar o pedido. Tente de novo.',
+      );
+      expect(queryCard('Honda Civic')).toContainElement(alert);
+      expect(appointments.requests).toHaveLength(1);
+    });
+
+    it('trocar de aba descarta a confirmação e os avisos', async () => {
+      const { user } = await openSeller();
+      const leaveAndReturn = async () => {
+        await user.click(await tab(BUYER_TAB));
+        await byText(BUYER_SUBTITLE);
+        await user.click(await tab(SELLER_TAB));
+        await card('Honda Civic');
+      };
+      await click(user, 'Honda Civic', DECLINE);
+      await byText(DECLINE_QUESTION);
+
+      await leaveAndReturn();
+
+      expect(screen.queryByText(DECLINE_QUESTION)).toBeNull();
+      await confirmDecline(user);
+      await byText(DECLINED_NOTICE);
+      await leaveAndReturn();
+      expect(screen.queryByText(DECLINED_NOTICE)).toBeNull();
+    });
+
+    it('a aprovação não muda o dataUpdatedAt da lista', async () => {
+      const { user, queryClient, list } = await openSeller();
+      const updatedAt = () =>
+        queryClient.getQueryState(['appointments', 'SELLER'])?.dataUpdatedAt;
+      const before = updatedAt();
+      // Com a busca nova falhando, só o pedido devolvido mexe no cache.
+      list(() => failure(500, 'INTERNAL_ERROR'));
+
+      await click(user, 'Honda Civic', APPROVE);
+
+      await byText(APPROVED_NOTICE);
+      const civic = await card('Honda Civic');
+      expect(civic.queryByText('Aguardando o avaliador')).toBeInTheDocument();
+      expect(updatedAt()).toBe(before);
+    });
 
     it('offline, falha na hora e não aprova quando a rede volta', async () => {
       const { user, accept } = await openSeller([CIVIC], {

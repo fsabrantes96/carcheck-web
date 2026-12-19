@@ -66,7 +66,7 @@ describe('sellerStatusLine', () => {
     ],
     [
       'ACCEPTED por vir',
-      { status: 'ACCEPTED' },
+      { status: 'ACCEPTED', meetingAddress: 'Rua A, 10' },
       'Avaliação confirmada. Leve o carro ao endereço abaixo no dia e horário marcados e acompanhe a avaliação.',
     ],
     [
@@ -137,10 +137,22 @@ describe('sellerStatusLine', () => {
       status: 'ACCEPTED',
       startsAt: '2029-12-31T23:30:00.000Z',
       endsAt: '2030-01-01T00:30:00.000Z',
+      meetingAddress: 'Rua A, 10',
     });
 
     expect(sellerStatusLine(running, NOW)).toBe(
       'Avaliação confirmada. Leve o carro ao endereço abaixo no dia e horário marcados e acompanhe a avaliação.',
+    );
+  });
+
+  it('ACCEPTED por vir sem meetingAddress não aponta um endereço abaixo', () => {
+    const noAddress = sellerAppointment({
+      status: 'ACCEPTED',
+      meetingAddress: null,
+    });
+
+    expect(sellerStatusLine(noAddress, NOW)).toBe(
+      'Avaliação confirmada. Leve o carro no dia e horário marcados e acompanhe a avaliação.',
     );
   });
 });
