@@ -399,6 +399,80 @@ export function respondSellerAction(
   return { handler, requests };
 }
 
+export type InspectorAppointment = Schemas['InspectorAppointmentResponseDto'];
+
+/**
+ * Pedido visto pelo avaliador, com preço, comissão e repasse; o `overrides`
+ * troca campos.
+ */
+export function inspectorAppointment(
+  overrides: Partial<InspectorAppointment> = {},
+): InspectorAppointment {
+  return {
+    id: '2c9b7d31-4a5e-4c8f-8b12-9e0a6d5f3c74',
+    status: 'REQUESTED',
+    listing: {
+      id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      title: 'Honda Civic EXL 2.0',
+      city: 'Boituva',
+      state: 'SP',
+    },
+    inspector: {
+      profileId: '3b241101-e2bb-4255-8caf-4136c566a962',
+      name: 'João Lima',
+    },
+    buyer: { name: 'Maria Souza' },
+    seller: { name: 'Carlos Vendedor' },
+    startsAt: '2030-01-15T17:00:00.000Z',
+    endsAt: '2030-01-15T18:00:00.000Z',
+    expiresAt: '2030-01-10T12:00:00.000Z',
+    meetingAddress: null,
+    meetingArea: null,
+    endedBy: null,
+    availableActions: ['ACCEPT', 'DECLINE', 'CANCEL'],
+    createdAt: '2030-01-09T12:00:00.000Z',
+    myRole: 'INSPECTOR',
+    priceCents: 15000,
+    platformFeeBps: 1000,
+    platformFeeCents: 1500,
+    inspectorPayoutCents: 13500,
+    ...overrides,
+  };
+}
+
+type InspectorAnswer = InspectorAppointment | Response;
+
+/**
+ * POST /appointments/{id}/accept, decline ou cancel pelo avaliador; guarda o
+ * id, o corpo e o Authorization de cada requisição. `respond` é o pedido
+ * devolvido (200), ou uma função que decide por requisição e pode devolver uma
+ * Response pronta (erro) ou esperar (delay).
+ */
+export function respondInspectorAction(
+  action: 'accept' | 'decline' | 'cancel',
+  respond:
+    | InspectorAppointment
+    | ((request: CancelRequest) => InspectorAnswer | Promise<InspectorAnswer>),
+) {
+  const requests: CancelRequest[] = [];
+  const handler = http.post<
+    { id: string },
+    never,
+    InspectorAppointment | ErrorResponse
+  >(`${API_URL}/appointments/:id/${action}`, async ({ params, request }) => {
+    const received: CancelRequest = {
+      id: params.id,
+      body: await request.text(),
+      authorization: request.headers.get('Authorization'),
+    };
+    requests.push(received);
+    const result =
+      typeof respond === 'function' ? await respond(received) : respond;
+    return result instanceof Response ? result : HttpResponse.json(result);
+  });
+  return { handler, requests };
+}
+
 /** Parâmetros e Authorization de uma requisição ao GET /inspectors. */
 export interface InspectorsRequest {
   city: string | null;
