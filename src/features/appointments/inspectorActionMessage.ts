@@ -2,7 +2,10 @@ import type { AppointmentAction } from '../../api/enums';
 import { hasCode } from '../../api/errors';
 import { appointmentsErrorMessage } from './appointmentsErrorMessage';
 import { cancelFailure, type CancelFailure } from './cancelErrorMessage';
-import type { InspectorAppointment } from './inspectorTexts';
+import {
+  inspectorCanCancel,
+  type InspectorAppointment,
+} from './inspectorTexts';
 
 export type InspectorAction = 'accept' | 'decline' | 'cancel';
 
@@ -70,7 +73,12 @@ export function refreshedInspectorMessage(
     return 'Não encontramos este pedido. A lista foi atualizada.';
   }
   const { needs, unavailable } = MESSAGES[action];
-  return appointment.availableActions.includes(needs)
+  // No cancelar vale a regra do botão: sem ele, não há o que tentar de novo.
+  const available =
+    action === 'cancel'
+      ? inspectorCanCancel(appointment)
+      : appointment.availableActions.includes(needs);
+  return available
     ? 'Este pedido mudou. A lista foi atualizada; confira e tente de novo.'
     : unavailable;
 }

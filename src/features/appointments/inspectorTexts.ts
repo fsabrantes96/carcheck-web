@@ -39,6 +39,19 @@ export const INSPECTOR_BADGES: Record<
   UNKNOWN: STATUS_BADGES.UNKNOWN,
 };
 
+/**
+ * Se o avaliador vê "Cancelar avaliação". Quando dá para recusar, o cancelar
+ * some: cancelar ali diria ao comprador que o avaliador cancelou um pedido que
+ * ele nem aceitou.
+ */
+export function inspectorCanCancel({
+  availableActions,
+}: Pick<InspectorAppointment, 'availableActions'>): boolean {
+  return (
+    !availableActions.includes('DECLINE') && availableActions.includes('CANCEL')
+  );
+}
+
 type InspectorLine = (
   appointment: InspectorAppointment,
   now: number,
