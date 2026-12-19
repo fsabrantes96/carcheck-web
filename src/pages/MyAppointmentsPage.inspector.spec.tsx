@@ -488,11 +488,26 @@ describe('tela Meus agendamentos: avaliador', () => {
   });
 
   describe('botões', () => {
-    it('com ACCEPT, DECLINE e CANCEL, tem Aceitar, Recusar e Cancelar avaliação', async () => {
+    it('com ACCEPT, DECLINE e CANCEL, tem Aceitar e Recusar, sem Cancelar avaliação', async () => {
       await openInspector([CIVIC]);
 
       await buttonIn('Honda Civic', ACCEPT);
       await buttonIn('Honda Civic', DECLINE);
+      expect(screen.queryByRole('button', { name: CANCEL })).toBeNull();
+    });
+
+    it('com DECLINE e CANCEL, mostra Recusar e não mostra Cancelar avaliação', async () => {
+      await openInspector([
+        { ...CIVIC, availableActions: ['DECLINE', 'CANCEL'] },
+      ]);
+
+      await buttonIn('Honda Civic', DECLINE);
+      expect(screen.queryByRole('button', { name: CANCEL })).toBeNull();
+    });
+
+    it('com CANCEL sem DECLINE, mostra Cancelar avaliação', async () => {
+      await openInspector([{ ...CIVIC, availableActions: ['CANCEL'] }]);
+
       await buttonIn('Honda Civic', CANCEL);
     });
 
@@ -568,7 +583,11 @@ describe('tela Meus agendamentos: avaliador', () => {
 
     it('durante o envio, desabilita os botões e mostra "Aceitando…"', async () => {
       const { held, release } = hold();
-      const { user } = await openInspector([CIVIC, GOL], {
+      const uno = order('Fiat Uno', '2030-03-01T17:00:00.000Z', {
+        status: 'ACCEPTED',
+        availableActions: ['CANCEL'],
+      });
+      const { user } = await openInspector([CIVIC, GOL, uno], {
         accept: async () => {
           await held;
           return ACCEPTED;
@@ -581,10 +600,12 @@ describe('tela Meus agendamentos: avaliador', () => {
       expect(await buttonIn('Honda Civic', DECLINE)).toBeDisabled();
       expect(await buttonIn('VW Gol', ACCEPT)).toBeDisabled();
       expect(await buttonIn('VW Gol', DECLINE)).toBeDisabled();
-      expect(await buttonIn('VW Gol', CANCEL)).toBeDisabled();
+      expect(await buttonIn('Fiat Uno', CANCEL)).toBeDisabled();
       release();
       await byText(ACCEPTED_NOTICE);
       expect(await buttonIn('VW Gol', ACCEPT)).toBeEnabled();
+      const gol = await card('VW Gol');
+      expect(gol.queryByRole('button', { name: CANCEL })).toBeNull();
     });
 
     it('dois cliques antes de a tela redesenhar mandam um aceite só', async () => {
@@ -688,7 +709,10 @@ describe('tela Meus agendamentos: avaliador', () => {
     });
 
     it('só uma confirmação aberta por vez, entre recusar e cancelar', async () => {
-      const { user } = await openInspector();
+      const { user } = await openInspector([
+        CIVIC,
+        { ...GOL, status: 'ACCEPTED', availableActions: ['CANCEL'] },
+      ]);
       await click(user, 'Honda Civic', DECLINE);
 
       await click(user, 'VW Gol', CANCEL);
@@ -871,13 +895,13 @@ describe('tela Meus agendamentos: avaliador', () => {
     );
 
     it.each([
-      ['recusar', DECLINE, DECLINE_YES],
-      ['cancelar', CANCEL, CANCEL_YES],
+      ['recusar', CIVIC, DECLINE, DECLINE_YES],
+      ['cancelar', ACCEPTED, CANCEL, CANCEL_YES],
     ])(
       'ao %s com 500, mostra o erro no cartão sem buscar a lista',
-      async (_, ask, yes) => {
+      async (_, item, ask, yes) => {
         const respond = () => failure(500, 'INTERNAL_ERROR');
-        const { user, appointments } = await openInspector([CIVIC], {
+        const { user, appointments } = await openInspector([item], {
           decline: respond,
           cancel: respond,
         });
