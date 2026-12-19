@@ -65,7 +65,9 @@ export function InspectorAppointmentCard({
   // Pela lista de ações, nunca pelo status.
   const { availableActions } = appointment;
   const canDecline = availableActions.includes('DECLINE');
-  const canCancel = availableActions.includes('CANCEL');
+  // Quando dá para recusar, o cancelar some: cancelar ali diria ao comprador
+  // que o avaliador cancelou um pedido que ele nem aceitou.
+  const canCancel = !canDecline && availableActions.includes('CANCEL');
   const accepting = actions.sending === 'accept';
   // Durante o envio a confirmação fica, mesmo que a lista nova já tenha vindo.
   const stillAsking =
