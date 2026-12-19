@@ -32,14 +32,31 @@ describe('inspectorActionFailure', () => {
 });
 
 describe('refreshedInspectorMessage', () => {
-  it.each(['decline', 'cancel'] as const)(
+  it.each([
+    ['decline', ['ACCEPT', 'DECLINE', 'CANCEL']],
+    ['cancel', ['CANCEL']],
+  ] as const)(
     'em %s, com a ação ainda disponível, pede para tentar de novo',
-    (action) => {
-      expect(refreshedInspectorMessage(inspectorAppointment(), action)).toBe(
+    (action, available) => {
+      const appointment = inspectorAppointment({
+        availableActions: [...available],
+      });
+
+      expect(refreshedInspectorMessage(appointment, action)).toBe(
         'Este pedido mudou. A lista foi atualizada; confira e tente de novo.',
       );
     },
   );
+
+  it('em cancel, com DECLINE e CANCEL na lista nova, diz que a avaliação não pode mais ser cancelada', () => {
+    const appointment = inspectorAppointment({
+      availableActions: ['DECLINE', 'CANCEL'],
+    });
+
+    expect(refreshedInspectorMessage(appointment, 'cancel')).toBe(
+      'Esta avaliação mudou e não pode mais ser cancelada. A lista foi atualizada.',
+    );
+  });
 
   it.each([
     [
