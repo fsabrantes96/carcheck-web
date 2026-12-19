@@ -332,6 +332,73 @@ export function buyerAppointment(
   };
 }
 
+export type SellerAppointment = Schemas['SellerAppointmentResponseDto'];
+
+/** Pedido visto pelo vendedor (sem priceCents); o `overrides` troca campos. */
+export function sellerAppointment(
+  overrides: Partial<SellerAppointment> = {},
+): SellerAppointment {
+  return {
+    id: '8a2f4c10-1b7d-4e2a-9c55-2d6b3f9e7a41',
+    status: 'AWAITING_SELLER',
+    listing: {
+      id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      title: 'Honda Civic EXL 2.0',
+      city: 'Boituva',
+      state: 'SP',
+    },
+    inspector: {
+      profileId: '3b241101-e2bb-4255-8caf-4136c566a962',
+      name: 'Ana Lima',
+    },
+    buyer: { name: 'Maria Souza' },
+    seller: { name: 'Carlos Vendedor' },
+    startsAt: '2030-01-15T17:00:00.000Z',
+    endsAt: '2030-01-15T18:00:00.000Z',
+    expiresAt: '2030-01-10T12:00:00.000Z',
+    meetingAddress: null,
+    meetingArea: null,
+    endedBy: null,
+    availableActions: ['SELLER_ACCEPT', 'SELLER_DECLINE'],
+    createdAt: '2030-01-09T12:00:00.000Z',
+    myRole: 'SELLER',
+    ...overrides,
+  };
+}
+
+type SellerAnswer = SellerAppointment | Response;
+
+/**
+ * POST /appointments/{id}/seller-accept, seller-decline ou cancel pelo
+ * vendedor; guarda o id, o corpo e o Authorization de cada requisição.
+ * `respond` é o pedido devolvido (200), ou uma função que decide por
+ * requisição e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondSellerAction(
+  action: 'seller-accept' | 'seller-decline' | 'cancel',
+  respond:
+    | SellerAppointment
+    | ((request: CancelRequest) => SellerAnswer | Promise<SellerAnswer>),
+) {
+  const requests: CancelRequest[] = [];
+  const handler = http.post<
+    { id: string },
+    never,
+    SellerAppointment | ErrorResponse
+  >(`${API_URL}/appointments/:id/${action}`, async ({ params, request }) => {
+    const received: CancelRequest = {
+      id: params.id,
+      body: await request.text(),
+      authorization: request.headers.get('Authorization'),
+    };
+    requests.push(received);
+    const result =
+      typeof respond === 'function' ? await respond(received) : respond;
+    return result instanceof Response ? result : HttpResponse.json(result);
+  });
+  return { handler, requests };
+}
+
 /** Parâmetros e Authorization de uma requisição ao GET /inspectors. */
 export interface InspectorsRequest {
   city: string | null;

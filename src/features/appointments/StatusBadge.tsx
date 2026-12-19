@@ -14,9 +14,18 @@ const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   neutral: { badge: 'bg-subtle text-ink-muted', dot: 'bg-ink-subtle' },
 };
 
-/** Selo do estado do pedido, com um ponto na cor do tom. */
-export function StatusBadge({ status }: { status: AppointmentStatus }) {
-  const { label, tone } = STATUS_BADGES[knownOr(status, APPOINTMENT_STATUSES)];
+/**
+ * Selo do estado do pedido, com um ponto na cor do tom. `badges` troca os
+ * textos do papel; o padrão são os do comprador.
+ */
+export function StatusBadge({
+  status,
+  badges = STATUS_BADGES,
+}: {
+  status: AppointmentStatus;
+  badges?: typeof STATUS_BADGES;
+}) {
+  const { label, tone } = badges[knownOr(status, APPOINTMENT_STATUSES)];
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption-strong ${TONES[tone].badge}`}

@@ -5,21 +5,19 @@ import { api, unwrap } from '../../api/client';
 export const APPOINTMENTS_LIMIT = 50;
 
 /**
- * Pedidos em que o usuário é o comprador (GET /appointments?as=BUYER). A
- * resposta é no-store e tem dado privado, então nada fica guardado: staleTime
- * 0, gcTime 0 e refetchOnMount 'always'. networkMode 'always' faz falhar na
- * hora sem conexão (risco 16 do audit), refetchOnReconnect true repõe o
- * padrão que o 'always' desliga, e retry false deixa o erro aparecer.
+ * Pedidos em que o usuário tem o papel `as`. A resposta é no-store e tem dado
+ * privado, então nada fica guardado: staleTime 0, gcTime 0 e refetchOnMount
+ * 'always'. networkMode 'always' faz falhar na hora sem conexão (risco 16 do
+ * audit), refetchOnReconnect true repõe o padrão que o 'always' desliga, e
+ * retry false deixa o erro aparecer.
  */
-export function appointmentsQuery() {
+function participantQuery<Role extends 'BUYER' | 'SELLER'>(as: Role) {
   return queryOptions({
-    queryKey: ['appointments', 'BUYER'] as const,
+    queryKey: ['appointments', as] as const,
     queryFn: () =>
       unwrap(
         api.GET('/appointments', {
-          params: {
-            query: { as: 'BUYER', page: 1, limit: APPOINTMENTS_LIMIT },
-          },
+          params: { query: { as, page: 1, limit: APPOINTMENTS_LIMIT } },
         }),
       ),
     staleTime: 0,
@@ -29,4 +27,14 @@ export function appointmentsQuery() {
     refetchOnReconnect: true,
     retry: false,
   });
+}
+
+/** Os pedidos do comprador (GET /appointments?as=BUYER). */
+export function appointmentsQuery() {
+  return participantQuery('BUYER');
+}
+
+/** Os pedidos nos anúncios do vendedor (GET /appointments?as=SELLER). */
+export function sellerAppointmentsQuery() {
+  return participantQuery('SELLER');
 }

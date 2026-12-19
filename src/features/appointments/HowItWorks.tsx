@@ -5,8 +5,11 @@ const STEPS = [
   'Você paga direto ao avaliador, no dia da avaliação.',
 ];
 
-/** O caminho de um pedido, do envio até a avaliação. */
-export function HowItWorks() {
+/**
+ * O caminho de um pedido, do envio até a avaliação. O padrão são os passos do
+ * comprador.
+ */
+export function HowItWorks({ steps = STEPS }: { steps?: string[] }) {
   return (
     <section
       aria-labelledby="how-it-works-title"
@@ -16,7 +19,7 @@ export function HowItWorks() {
         Como funciona
       </h2>
       <ol className="flex list-decimal flex-col gap-2 pl-5 text-body text-ink-muted">
-        {STEPS.map((step) => (
+        {steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>

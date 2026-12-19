@@ -28,11 +28,14 @@ const IS_OPEN: Record<AppointmentStatus | Unknown, boolean> = {
   UNKNOWN: false,
 };
 
+/** O que a separação lê de um pedido, de qualquer papel. */
+export type Schedulable = Pick<
+  BuyerAppointment,
+  'status' | 'startsAt' | 'endsAt'
+>;
+
 /** Em aberto e ainda sem terminar em `now` (milissegundos). */
-export function isUpcoming(
-  appointment: BuyerAppointment,
-  now: number,
-): boolean {
+export function isUpcoming(appointment: Schedulable, now: number): boolean {
   const status = knownOr(appointment.status, APPOINTMENT_STATUSES);
   return IS_OPEN[status] && Date.parse(appointment.endsAt) > now;
 }
@@ -41,16 +44,16 @@ export function isUpcoming(
  * Separa os pedidos em Próximos (do mais cedo ao mais tarde) e Anteriores
  * (todo o resto, do mais tarde ao mais cedo).
  */
-export function splitAppointments(
-  items: readonly BuyerAppointment[],
+export function splitAppointments<T extends Schedulable>(
+  items: readonly T[],
   now: number,
-): { upcoming: BuyerAppointment[]; past: BuyerAppointment[] } {
-  const upcoming: BuyerAppointment[] = [];
-  const past: BuyerAppointment[] = [];
+): { upcoming: T[]; past: T[] } {
+  const upcoming: T[] = [];
+  const past: T[] = [];
   for (const item of items) {
     (isUpcoming(item, now) ? upcoming : past).push(item);
   }
-  const byStart = (a: BuyerAppointment, b: BuyerAppointment) =>
+  const byStart = (a: T, b: T) =>
     Date.parse(a.startsAt) - Date.parse(b.startsAt);
   upcoming.sort(byStart);
   past.sort((a, b) => byStart(b, a));
