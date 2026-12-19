@@ -55,10 +55,13 @@ const SELLER_LINES: Record<AppointmentStatus | Unknown, SellerLine> = {
       'Aguardando a sua resposta.',
     ),
   REQUESTED: ({ expiresAt }, now) => answerLine('avaliador', expiresAt, now),
-  ACCEPTED: ({ endsAt }, now) =>
-    Date.parse(endsAt) <= now
-      ? 'O horário da avaliação já passou.'
-      : 'Avaliação confirmada. Leve o carro ao endereço abaixo no dia e horário marcados e acompanhe a avaliação.',
+  ACCEPTED: ({ endsAt, meetingAddress }, now) => {
+    if (Date.parse(endsAt) <= now) return 'O horário da avaliação já passou.';
+    // Sem endereço registrado, não há "endereço abaixo" para apontar.
+    return meetingAddress === null
+      ? 'Avaliação confirmada. Leve o carro no dia e horário marcados e acompanhe a avaliação.'
+      : 'Avaliação confirmada. Leve o carro ao endereço abaixo no dia e horário marcados e acompanhe a avaliação.';
+  },
   AWAITING_PAYMENT: NO_LINE,
   PAID: NO_LINE,
   REPORT_SUBMITTED: NO_LINE,
