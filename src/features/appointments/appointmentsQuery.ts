@@ -11,7 +11,9 @@ export const APPOINTMENTS_LIMIT = 50;
  * audit), refetchOnReconnect true repõe o padrão que o 'always' desliga, e
  * retry false deixa o erro aparecer.
  */
-function participantQuery<Role extends 'BUYER' | 'SELLER'>(as: Role) {
+function participantQuery<Role extends 'BUYER' | 'SELLER' | 'INSPECTOR'>(
+  as: Role,
+) {
   return queryOptions({
     queryKey: ['appointments', as] as const,
     queryFn: () =>
@@ -37,4 +39,9 @@ export function appointmentsQuery() {
 /** Os pedidos nos anúncios do vendedor (GET /appointments?as=SELLER). */
 export function sellerAppointmentsQuery() {
   return participantQuery('SELLER');
+}
+
+/** Os pedidos em que o usuário é o avaliador (?as=INSPECTOR). */
+export function inspectorAppointmentsQuery() {
+  return participantQuery('INSPECTOR');
 }

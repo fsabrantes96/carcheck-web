@@ -7,19 +7,28 @@ import {
 const TABS: { view: AppointmentsView; label: string }[] = [
   { view: 'BUYER', label: 'Meus pedidos' },
   { view: 'SELLER', label: 'Pedidos nos meus anúncios' },
+  { view: 'INSPECTOR', label: 'Pedidos para avaliar' },
 ];
 
 /**
  * Abas de /agendamentos. São <Link>, e não TextLink, que é sublinhado; o
  * NavLink não serve, porque não compara o query param.
  */
-export function ViewTabs({ view }: { view: AppointmentsView }) {
+export function ViewTabs({
+  view,
+  isInspector,
+}: {
+  view: AppointmentsView;
+  isInspector: boolean;
+}) {
+  // A aba do avaliador só existe para quem tem o papel.
+  const tabs = TABS.filter((tab) => tab.view !== 'INSPECTOR' || isInspector);
   return (
     <nav
       aria-label="Visão dos agendamentos"
       className="flex flex-wrap gap-x-5 border-b border-line"
     >
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <Link
           key={tab.view}
           to={appointmentsViewPath(tab.view)}
