@@ -9,6 +9,7 @@ export type Role = Schemas['Role'];
 export type FuelType = Schemas['FuelType'];
 export type Transmission = Schemas['Transmission'];
 export type InspectorSort = Schemas['InspectorSort'];
+export type AppointmentSort = Schemas['AppointmentSort'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -88,6 +89,16 @@ export const TRANSMISSIONS = allValues<Transmission>()([
 export const INSPECTOR_SORTS = allValues<InspectorSort>()([
   'RECENT',
   'PRICE_ASC',
+]);
+
+/**
+ * Ordenação aceita por `GET /appointments` (parâmetro `sort`). É um enum de
+ * parâmetro de pedido: só vai do front para a API, que nunca o devolve, então
+ * não passa por `knownOr` e não tem `UNKNOWN`.
+ */
+export const APPOINTMENT_SORTS = allValues<AppointmentSort>()([
+  'RECENT',
+  'STARTS_AT_ASC',
 ]);
 
 /**
