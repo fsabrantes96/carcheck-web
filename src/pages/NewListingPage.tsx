@@ -83,6 +83,7 @@ export function NewListingPage() {
         <ListingFormLayout
           labelledBy={TITLE_ID}
           initialValues={EMPTY}
+          autoFillTitle
           submitting={create.isPending || create.isSuccess}
           submitLabel="Publicar anúncio"
           submittingLabel="Publicando…"

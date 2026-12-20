@@ -9,6 +9,7 @@ import {
   REQUEST_EVALUATION_SEGMENT,
 } from './features/listings/listingsParams';
 import {
+  editListingPath,
   MY_LISTINGS_PATH,
   NEW_LISTING_PATH,
 } from './features/listings/myListingsPaths';
@@ -40,7 +41,7 @@ export const routes: RouteObject[] = [
           { path: MY_LISTINGS_PATH, element: <MyListingsPage /> },
           { path: NEW_LISTING_PATH, element: <NewListingPage /> },
           {
-            path: `${MY_LISTINGS_PATH}/:id/editar`,
+            path: editListingPath(':id'),
             element: <EditListingPage />,
           },
           {

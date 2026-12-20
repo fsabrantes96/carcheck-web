@@ -56,6 +56,10 @@ interface ListingFormLayoutProps {
   labelledBy: string;
   /** Lido só na montagem: mudar depois não altera o que está nos campos. */
   initialValues: ListingFormValues;
+  /** Preencher o título com "marca modelo" até a pessoa mexer nele. */
+  autoFillTitle: boolean;
+  /** Cidade fora das fixas, que ganha um chip a mais. */
+  extraCity?: string;
   submitting: boolean;
   submitLabel: string;
   submittingLabel: string;
@@ -71,6 +75,8 @@ interface ListingFormLayoutProps {
 export function ListingFormLayout({
   labelledBy,
   initialValues,
+  autoFillTitle,
+  extraCity,
   submitting,
   submitLabel,
   submittingLabel,
@@ -84,9 +90,12 @@ export function ListingFormLayout({
   // Depois que a pessoa mexe no título, ele não é mais preenchido sozinho.
   const [titleEdited, setTitleEdited] = useState(false);
   const cityRef = useRef<HTMLFieldSetElement>(null);
+  const cityNames = CITIES.map((city) => city.name);
+  if (extraCity !== undefined) cityNames.push(extraCity);
 
   function handleChange(field: keyof ListingFormValues, value: string) {
-    const fillsTitle = !titleEdited && (field === 'brand' || field === 'model');
+    const fillsTitle =
+      autoFillTitle && !titleEdited && (field === 'brand' || field === 'model');
     if (field === 'title') setTitleEdited(true);
     setValues((current) => {
       const next = { ...current, [field]: value };
@@ -184,13 +193,13 @@ export function ListingFormLayout({
               Cidade
             </legend>
             <div className="flex flex-wrap gap-2">
-              {CITIES.map((city) => (
+              {cityNames.map((name) => (
                 <ChipButton
-                  key={city.slug}
-                  selected={values.city === city.name}
-                  onClick={() => handleChange('city', city.name)}
+                  key={name}
+                  selected={values.city === name}
+                  onClick={() => handleChange('city', name)}
                 >
-                  {city.name}
+                  {name}
                 </ChipButton>
               ))}
             </div>

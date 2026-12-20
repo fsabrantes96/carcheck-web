@@ -28,3 +28,21 @@ export function myListingsQuery() {
     retry: false,
   });
 }
+
+/**
+ * Um anúncio do próprio usuário, em qualquer status menos arquivado
+ * (GET /listings/mine/{id}). As opções são as da lista, pelos mesmos motivos.
+ */
+export function myListingQuery(id: string) {
+  return queryOptions({
+    queryKey: ['listings', 'mine', id] as const,
+    queryFn: () =>
+      unwrap(api.GET('/listings/mine/{id}', { params: { path: { id } } })),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    networkMode: 'always',
+    refetchOnReconnect: true,
+    retry: false,
+  });
+}

@@ -4,6 +4,7 @@ import { SCHEDULE_TIME_ZONE } from '../appointments/scheduleTimeZone';
 import { formatPrice, listingDetails } from './format';
 import { listingPath } from './listingsParams';
 import { listingStatusLabel } from './listingStatusLabels';
+import { editListingPath } from './myListingsPaths';
 
 type MyListing = components['schemas']['MyListingResponseDto'];
 
@@ -13,6 +14,9 @@ const DATE = new Intl.DateTimeFormat('pt-BR', {
   year: 'numeric',
   timeZone: SCHEDULE_TIME_ZONE,
 });
+
+// O arquivado não se edita, nem um status que o front não conhece.
+const EDITABLE: readonly MyListing['status'][] = ['ACTIVE', 'PAUSED', 'SOLD'];
 
 /** Um anúncio do próprio usuário. Só o ativo tem página pública. */
 export function MyListingCard({ listing }: { listing: MyListing }) {
@@ -36,10 +40,25 @@ export function MyListingCard({ listing }: { listing: MyListing }) {
       <p className="text-caption text-ink-muted">
         {`Publicado em ${DATE.format(new Date(listing.createdAt))}`}
       </p>
-      {active && (
-        <ButtonLink to={listingPath(listing.id)} variant="secondary" size="sm">
-          Ver anúncio
-        </ButtonLink>
+      {EDITABLE.includes(listing.status) && (
+        <div className="flex flex-wrap gap-2">
+          {active && (
+            <ButtonLink
+              to={listingPath(listing.id)}
+              variant="secondary"
+              size="sm"
+            >
+              Ver anúncio
+            </ButtonLink>
+          )}
+          <ButtonLink
+            to={editListingPath(listing.id)}
+            variant="secondary"
+            size="sm"
+          >
+            Editar
+          </ButtonLink>
+        </div>
       )}
     </article>
   );
