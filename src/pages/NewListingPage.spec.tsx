@@ -77,6 +77,15 @@ const cityGroup = () => screen.getByRole('group', { name: 'Cidade' });
 const preview = () => screen.getByRole('region', { name: PREVIEW });
 const alertBox = () => present(() => screen.queryByRole('alert'));
 
+/**
+ * Cola o texto no campo: digitar tecla por tecla o formulário inteiro passava
+ * do tempo limite com a suíte toda rodando.
+ */
+async function paste(user: User, field: string, text: string) {
+  await user.click(textbox(field));
+  await user.paste(text);
+}
+
 /** Preenche o formulário com valores válidos; `city: null` não escolhe. */
 async function fill(
   user: User,
@@ -86,15 +95,15 @@ async function fill(
   }: { city?: string | null; year?: string } = {},
 ) {
   await publishButton();
-  await user.type(textbox('Marca'), '  Honda ');
-  await user.type(textbox('Modelo'), ' Civic ');
-  await user.type(textbox('Ano'), year);
-  await user.type(textbox('Quilometragem'), '54.000');
+  await paste(user, 'Marca', '  Honda ');
+  await paste(user, 'Modelo', ' Civic ');
+  await paste(user, 'Ano', year);
+  await paste(user, 'Quilometragem', '54.000');
   await user.selectOptions(select('Câmbio'), 'Automático');
   await user.selectOptions(select('Combustível'), 'Flex');
-  await user.type(textbox('Preço'), '98.900,50');
+  await paste(user, 'Preço', '98.900,50');
   if (city !== null) await user.click(chip(city));
-  await user.type(textbox('Descrição'), ` ${DESCRIPTION} `);
+  await paste(user, 'Descrição', ` ${DESCRIPTION} `);
 }
 
 async function publish(user: User) {
