@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
@@ -36,6 +36,19 @@ type UpdateListingDto = components['schemas']['UpdateListingDto'];
 const TITLE_ID = 'edit-listing-title';
 const LOAD_ERROR = 'Não foi possível carregar o anúncio. Tente de novo.';
 
+// O id da URL só vira requisição se tiver o formato de uuid (o back o devolve
+// em minúsculas, mas a rota aceita as duas caixas).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function ListingNotFound() {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-body text-ink-muted">{LISTING_NOT_FOUND_MESSAGE}</p>
+      <TextLink to={MY_LISTINGS_PATH}>Voltar para Meus anúncios</TextLink>
+    </div>
+  );
+}
+
 /**
  * O formulário preenchido com o anúncio que chegou. Os campos são lidos uma
  * vez, na montagem: uma busca nova não sobrescreve o que a pessoa digitou.
@@ -43,6 +56,9 @@ const LOAD_ERROR = 'Não foi possível carregar o anúncio. Tente de novo.';
 function EditListingForm({ listing }: { listing: MyListing }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // O anúncio do momento em que o formulário abriu. Uma busca nova pode trazer
+  // outro, mas o chip extra e a cidade e a UF do envio seguem este.
+  const [original] = useState(listing);
   // O isPending só muda no próximo render: sem esta trava, dois submits
   // seguidos salvariam duas vezes.
   const sending = useRef(false);
@@ -55,7 +71,7 @@ function EditListingForm({ listing }: { listing: MyListing }) {
     mutationFn: (body: UpdateListingDto) =>
       unwrap(
         api.PATCH('/listings/{id}', {
-          params: { path: { id: listing.id } },
+          params: { path: { id: original.id } },
           body,
         }),
       ),
@@ -71,7 +87,7 @@ function EditListingForm({ listing }: { listing: MyListing }) {
   function handleSubmit(values: ListingFormValues) {
     if (sending.current) return;
     sending.current = true;
-    update.mutate(toUpdateListingBody(values, listing), {
+    update.mutate(toUpdateListingBody(values, original), {
       // Aqui, e não no useMutation: este só roda com a tela montada, então
       // quem saiu dela durante o envio não é levado para a lista.
       onSuccess: () => {
@@ -83,14 +99,15 @@ function EditListingForm({ listing }: { listing: MyListing }) {
     });
   }
 
-  const fixedCity = CITIES.some((city) => city.name === listing.city);
+  const fixedCity = CITIES.some((city) => city.name === original.city);
+  const blankCity = original.city.trim() === '';
 
   return (
     <ListingFormLayout
       labelledBy={TITLE_ID}
-      initialValues={listingToFormValues(listing)}
+      initialValues={listingToFormValues(original)}
       autoFillTitle={false}
-      extraCity={fixedCity || listing.city === '' ? undefined : listing.city}
+      extraCity={fixedCity || blankCity ? undefined : original.city}
       submitting={update.isPending || update.isSuccess}
       submitLabel="Salvar alterações"
       submittingLabel="Salvando…"
@@ -108,25 +125,19 @@ function EditListingForm({ listing }: { listing: MyListing }) {
 /** Edição de um anúncio do próprio usuário (exige login). */
 export function EditListingPage() {
   const { id = '' } = useParams();
-  const { data, error, isPending, isFetching, refetch } = useQuery(
-    myListingQuery(id),
-  );
+  const validId = UUID.test(id);
+  const { data, error, isPending, isFetching, refetch } = useQuery({
+    ...myListingQuery(id),
+    enabled: validId,
+  });
 
   // Com o anúncio em mãos, o formulário fica: uma busca nova que falha não
   // apaga o que foi digitado.
   function content() {
+    if (!validId) return <ListingNotFound />;
     if (data) return <EditListingForm key={data.id} listing={data} />;
     if (isPending) return <LoadingState />;
-    if (isListingNotFound(error)) {
-      return (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-body text-ink-muted">
-            {LISTING_NOT_FOUND_MESSAGE}
-          </p>
-          <TextLink to={MY_LISTINGS_PATH}>Voltar para Meus anúncios</TextLink>
-        </div>
-      );
-    }
+    if (isListingNotFound(error)) return <ListingNotFound />;
     return (
       <div className="flex flex-col items-start gap-3">
         <p role="alert" className="text-body text-danger">

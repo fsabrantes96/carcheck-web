@@ -107,7 +107,8 @@ export function listingToFormValues(listing: MyListing): ListingFormValues {
     transmission: transmission === UNKNOWN ? '' : transmission,
     fuel: fuel === UNKNOWN ? '' : fuel,
     price: priceText(listing.priceCents),
-    city: listing.city,
+    // Uma cidade só com espaços vale como vazia: a pessoa tem que escolher.
+    city: listing.city.trim() === '' ? '' : listing.city,
     description: listing.description,
   };
 }
