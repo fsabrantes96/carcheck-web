@@ -390,6 +390,20 @@ describe('tela Minha agenda', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('com um code desconhecido, o alerta mostra a frase da agenda', async () => {
+    open(PATH, () =>
+      HttpResponse.json(errorBody(409, 'NOVO' as never, 'Texto do back'), {
+        status: 409,
+      }),
+    );
+
+    const alert = await alertBox();
+
+    expect(alert.textContent).toBe(
+      'Não foi possível carregar sua agenda. Tente de novo.',
+    );
+  });
+
   it('offline, falha na hora em vez de ficar carregando', async () => {
     const { router } = open('/', () => HttpResponse.error());
     await present(() =>
