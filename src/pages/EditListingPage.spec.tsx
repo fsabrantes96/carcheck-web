@@ -210,6 +210,18 @@ describe('tela Editar anúncio', () => {
         expect(screen.queryByRole('button', { name: SAVE })).toBeNull();
       },
     );
+
+    it('com um id que não é uuid, mostra "Anúncio não encontrado." sem consultar o anúncio', async () => {
+      const { read } = open({ path: '/meus-anuncios/nao-e-uuid/editar' });
+
+      await byText(NOT_FOUND);
+
+      expect(screen.getByRole('link', { name: BACK })).toHaveAttribute(
+        'href',
+        LIST_PATH,
+      );
+      expect(read.requests).toEqual([]);
+    });
   });
 
   describe('formulário preenchido', () => {
@@ -355,6 +367,52 @@ describe('tela Editar anúncio', () => {
         expect(screen.queryByText(NOT_FOUND)).toBeNull();
       },
     );
+
+    it('uma busca nova com outra cidade não muda o chip extra nem a cidade e a UF enviadas', async () => {
+      let current = myListing({ city: 'Porto Feliz', state: 'PR' });
+      const {
+        user,
+        queryClient,
+        save: patch,
+      } = open({
+        listing: current,
+        load: () => current,
+      });
+      await ready();
+      current = myListing({ city: 'Sorocaba', state: 'SP' });
+
+      reconnect();
+      await waitFor(() =>
+        expect(queryClient.getQueryData(QUERY_KEY)).toEqual(current),
+      );
+
+      const extra = screen.queryByRole('button', { name: 'Porto Feliz' });
+      expect(extra).not.toBeNull();
+      expect(extra).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.queryByRole('button', { name: 'Sorocaba' })).toBeNull();
+      await save(user);
+      await waitFor(() =>
+        expect(
+          patch.requests.map(({ body }) => [body.city, body.state]),
+        ).toEqual([['Porto Feliz', 'PR']]),
+      );
+    });
+
+    it('numa cidade só com espaços, não cria chip extra e pede para escolher a cidade', async () => {
+      const { user, save: patch } = open({
+        listing: myListing({ city: '   ' }),
+      });
+      await ready();
+
+      expect(within(cityGroup()).getAllByRole('button')).toHaveLength(4);
+      for (const name of CITY_NAMES) {
+        expect(chip(name)).toHaveAttribute('aria-pressed', 'false');
+      }
+      await save(user);
+
+      expect(cityGroup()).toHaveAccessibleDescription('Escolha a cidade.');
+      expect(patch.requests).toEqual([]);
+    });
 
     it('mostra a prévia com os dados do anúncio e as dicas', async () => {
       open();
