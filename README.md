@@ -11,7 +11,8 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Cadastro
 - [x] Lista pública de anúncios por cidade (`/anuncios`)
 - [x] Detalhe público do anúncio (`/anuncios/:id`)
-- [ ] Anúncios: criar e gerenciar os meus
+- [x] Anúncios: ver os meus e criar (`/meus-anuncios`)
+- [ ] Anúncios: editar, pausar, reativar, marcar como vendido e arquivar
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos
