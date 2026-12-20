@@ -10,6 +10,7 @@ export type FuelType = Schemas['FuelType'];
 export type Transmission = Schemas['Transmission'];
 export type InspectorSort = Schemas['InspectorSort'];
 export type AppointmentSort = Schemas['AppointmentSort'];
+export type ListingStatus = Schemas['ListingStatus'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -80,6 +81,8 @@ export const TRANSMISSIONS = allValues<Transmission>()([
   'CVT',
   'AUTOMATED',
 ]);
+
+export const LISTING_STATUSES: readonly ListingStatus[] = [];
 
 /**
  * Ordenação aceita por `GET /inspectors` (parâmetro `sort`). É um enum de

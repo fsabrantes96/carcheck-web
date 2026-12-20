@@ -7,6 +7,7 @@ import {
   FUEL_TYPES,
   INSPECTOR_SORTS,
   knownOr,
+  LISTING_STATUSES,
   ROLES,
   TRANSMISSIONS,
 } from './enums';
@@ -56,6 +57,7 @@ describe('listas de valores conhecidos', () => {
     ['Transmission', TRANSMISSIONS, schemas.Transmission.enum],
     ['InspectorSort', INSPECTOR_SORTS, schemas.InspectorSort.enum],
     ['AppointmentSort', APPOINTMENT_SORTS, schemas.AppointmentSort.enum],
+    ['ListingStatus', LISTING_STATUSES, schemas.ListingStatus.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {
