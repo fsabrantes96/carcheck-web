@@ -39,6 +39,7 @@ export function SiteHeader() {
           {/* Sem token, o RequireAuth leva ao login e volta. */}
           <NavLink
             to={MY_LISTINGS_PATH}
+            end
             className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
           >
             Anunciar
