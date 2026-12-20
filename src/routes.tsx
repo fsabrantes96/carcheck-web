@@ -13,6 +13,7 @@ import {
   NEW_LISTING_PATH,
 } from './features/listings/myListingsPaths';
 import { AgendaPage } from './pages/AgendaPage';
+import { EditListingPage } from './pages/EditListingPage';
 import { HomePage } from './pages/HomePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
@@ -38,6 +39,10 @@ export const routes: RouteObject[] = [
           { path: AGENDA_PATH, element: <AgendaPage /> },
           { path: MY_LISTINGS_PATH, element: <MyListingsPage /> },
           { path: NEW_LISTING_PATH, element: <NewListingPage /> },
+          {
+            path: `${MY_LISTINGS_PATH}/:id/editar`,
+            element: <EditListingPage />,
+          },
           {
             path: `${LISTINGS_PATH}/:id/${REQUEST_EVALUATION_SEGMENT}`,
             element: <RequestEvaluationPage />,

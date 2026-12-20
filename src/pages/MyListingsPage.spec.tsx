@@ -251,7 +251,38 @@ describe('tela Meus anúncios', () => {
 
         const civic = await card();
 
-        expect(civic.queryByRole('link')).toBeNull();
+        expect(civic.queryByRole('link', { name: 'Ver anúncio' })).toBeNull();
+      },
+    );
+
+    it.each(['ACTIVE', 'PAUSED', 'SOLD'] as const)(
+      'no status %s, "Editar" leva à edição',
+      async (status) => {
+        open(myListingsPage([myListing({ status })]));
+
+        const civic = await card();
+
+        const link = civic.queryByRole('link', { name: 'Editar' });
+        expect(link).not.toBeNull();
+        expect(link).toHaveAttribute(
+          'href',
+          `/meus-anuncios/${CIVIC.id}/editar`,
+        );
+      },
+    );
+
+    it.each(['ARCHIVED', 'SUSPENDED'])(
+      'no status %s, não tem "Editar"',
+      async (status) => {
+        open(
+          myListingsPage([
+            myListing({ status: status as MyListing['status'] }),
+          ]),
+        );
+
+        const civic = await card();
+
+        expect(civic.queryByRole('link', { name: 'Editar' })).toBeNull();
       },
     );
 
@@ -261,6 +292,14 @@ describe('tela Meus anúncios', () => {
       await card();
 
       expect(screen.queryByText('Anúncio publicado.')).toBeNull();
+    });
+
+    it('numa visita direta, não mostra "Anúncio atualizado."', async () => {
+      open();
+
+      await card();
+
+      expect(screen.queryByText('Anúncio atualizado.')).toBeNull();
     });
   });
 });

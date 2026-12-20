@@ -79,6 +79,36 @@ export function parsePriceCents(text: string): number | null {
   return total >= MIN_PRICE_CENTS && total <= MAX_PRICE_CENTS ? total : null;
 }
 
+/** O anúncio salvo nos valores do formulário (ainda não implementada). */
+export function listingToFormValues(
+  listing: components['schemas']['MyListingResponseDto'],
+): ListingFormValues {
+  const value = listing.id;
+  return {
+    brand: value,
+    model: value,
+    title: value,
+    year: value,
+    mileage: value,
+    transmission: value,
+    fuel: value,
+    price: value,
+    city: value,
+    description: value,
+  };
+}
+
+/** Corpo do PATCH /listings/{id} (ainda não implementada). */
+export function toUpdateListingBody(
+  values: ListingFormValues,
+  original: Pick<
+    components['schemas']['MyListingResponseDto'],
+    'city' | 'state'
+  >,
+): components['schemas']['UpdateListingDto'] {
+  return { title: values.city + original.city };
+}
+
 /** "marca modelo", com o que já foi digitado. */
 export function autoTitle(brand: string, model: string): string {
   return [brand.trim(), model.trim()].filter(Boolean).join(' ');
