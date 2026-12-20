@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
 import { tokenStore } from '../api/tokenStore';
+import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -429,4 +430,20 @@ describe('tela Minha agenda', () => {
       expect(screen.queryByRole('link', { name: NEXT }) !== null).toBe(shown);
     },
   );
+
+  it('sem token, vai para o login com o caminho no from', async () => {
+    const path = '/agenda?inicio=2026-12-28';
+
+    const { currentPath } = renderApp(path);
+
+    await waitFor(() => expect(currentPath()).toBe(loginPathFrom(path)));
+  });
+
+  it('com todos os itens recebidos, não avisa sobre excedente', async () => {
+    open(PATH, appointmentsPage([CIVIC]));
+
+    await card('Honda Civic');
+
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
 });

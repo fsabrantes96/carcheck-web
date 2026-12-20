@@ -52,6 +52,9 @@ export function inspectorCanCancel({
   );
 }
 
+/** Avaliação confirmada cujo horário terminou; a agenda usa a mesma frase. */
+export const ENDED_LINE = 'O horário da avaliação já passou.';
+
 type InspectorLine = (
   appointment: InspectorAppointment,
   now: number,
@@ -78,7 +81,7 @@ const INSPECTOR_LINES: Record<AppointmentStatus | Unknown, InspectorLine> = {
     ),
   ACCEPTED: ({ endsAt }, now) =>
     Date.parse(endsAt) <= now
-      ? 'O horário da avaliação já passou.'
+      ? ENDED_LINE
       : 'Avaliação confirmada. O comprador e o vendedor levam o carro ao seu endereço no dia e horário marcados.',
   AWAITING_PAYMENT: NO_LINE,
   PAID: NO_LINE,

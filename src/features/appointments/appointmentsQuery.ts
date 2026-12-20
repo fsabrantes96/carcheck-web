@@ -5,12 +5,22 @@ import { api, unwrap } from '../../api/client';
 export const APPOINTMENTS_LIMIT = 50;
 
 /**
- * Pedidos em que o usuário tem o papel `as`. A resposta é no-store e tem dado
+ * Opções das consultas do GET /appointments. A resposta é no-store e tem dado
  * privado, então nada fica guardado: staleTime 0, gcTime 0 e refetchOnMount
  * 'always'. networkMode 'always' faz falhar na hora sem conexão (risco 16 do
  * audit), refetchOnReconnect true repõe o padrão que o 'always' desliga, e
  * retry false deixa o erro aparecer.
  */
+const APPOINTMENTS_OPTIONS = {
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnMount: 'always',
+  networkMode: 'always',
+  refetchOnReconnect: true,
+  retry: false,
+} as const;
+
+/** Pedidos em que o usuário tem o papel `as`. */
 function participantQuery<Role extends 'BUYER' | 'SELLER' | 'INSPECTOR'>(
   as: Role,
 ) {
@@ -22,12 +32,34 @@ function participantQuery<Role extends 'BUYER' | 'SELLER' | 'INSPECTOR'>(
           params: { query: { as, page: 1, limit: APPOINTMENTS_LIMIT } },
         }),
       ),
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
-    networkMode: 'always',
-    refetchOnReconnect: true,
-    retry: false,
+    ...APPOINTMENTS_OPTIONS,
+  });
+}
+
+/**
+ * As avaliações confirmadas do avaliador que começam entre `startsFrom`
+ * (inclusive) e `startsBefore` (exclusive), da mais cedo à mais tarde.
+ */
+export function inspectorAgendaQuery(startsFrom: string, startsBefore: string) {
+  return queryOptions({
+    queryKey: ['appointments', 'INSPECTOR', 'agenda', startsFrom] as const,
+    queryFn: () =>
+      unwrap(
+        api.GET('/appointments', {
+          params: {
+            query: {
+              as: 'INSPECTOR',
+              status: 'ACCEPTED',
+              sort: 'STARTS_AT_ASC',
+              startsFrom,
+              startsBefore,
+              page: 1,
+              limit: APPOINTMENTS_LIMIT,
+            },
+          },
+        }),
+      ),
+    ...APPOINTMENTS_OPTIONS,
   });
 }
 

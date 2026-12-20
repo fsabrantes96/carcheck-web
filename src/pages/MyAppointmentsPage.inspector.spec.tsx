@@ -302,6 +302,19 @@ describe('tela Meus agendamentos: avaliador', () => {
       );
       expect(agenda).toHaveAttribute('href', '/agenda');
     });
+
+    it.each([
+      ['do comprador', PATH],
+      ['do vendedor', '/agendamentos?visao=vendedor'],
+    ])('a aba %s não tem o link "Ver minha agenda"', async (_, path) => {
+      open(path, appointmentsPage([]));
+
+      await tab(INSPECTOR_TAB);
+
+      expect(
+        screen.queryByRole('link', { name: 'Ver minha agenda' }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('lista', () => {
