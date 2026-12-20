@@ -58,74 +58,79 @@ export function AgendaWeek() {
   const mine = data?.items.filter((item) => item.myRole === 'INSPECTOR') ?? [];
 
   return (
-    <>
-      <p className="text-body text-ink-muted">
-        {`${shortDate(start)} a ${shortDate(addDays(start, 6))}`}
-      </p>
-      <p className="text-body text-ink-muted">
-        Pedidos que você ainda não aceitou não ocupam horário.{' '}
-        <TextLink to={appointmentsViewPath('INSPECTOR')}>
-          Pedidos para avaliar
-        </TextLink>
-      </p>
-      <div className="flex flex-wrap justify-between gap-2">
-        {previous !== null && (
-          <ButtonLink to={agendaPath(previous)} variant="secondary" size="sm">
-            Semana anterior
-          </ButtonLink>
-        )}
-        {next !== null && (
-          // ml-auto: fica à direita também quando está sozinho.
-          <div className="ml-auto flex">
-            <ButtonLink to={agendaPath(next)} variant="secondary" size="sm">
-              Próxima semana
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      {/* Antes dos dias na tela estreita; à direita a partir de lg. */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-6 lg:order-last">
+        <p className="text-body text-ink-muted">
+          Pedidos que você ainda não aceitou não ocupam horário.{' '}
+          <TextLink to={appointmentsViewPath('INSPECTOR')}>
+            Pedidos para avaliar
+          </TextLink>
+        </p>
+      </div>
+      <div className="flex flex-col gap-5">
+        <p className="text-body text-ink-muted">
+          {`${shortDate(start)} a ${shortDate(addDays(start, 6))}`}
+        </p>
+        <div className="flex flex-wrap justify-between gap-2">
+          {previous !== null && (
+            <ButtonLink to={agendaPath(previous)} variant="secondary" size="sm">
+              Semana anterior
             </ButtonLink>
+          )}
+          {next !== null && (
+            // ml-auto: fica à direita também quando está sozinho.
+            <div className="ml-auto flex">
+              <ButtonLink to={agendaPath(next)} variant="secondary" size="sm">
+                Próxima semana
+              </ButtonLink>
+            </div>
+          )}
+        </div>
+
+        {isError && (
+          <div className="flex flex-col items-start gap-3">
+            <p role="alert" className="text-body text-danger">
+              {appointmentsErrorMessage(error, ERROR_MESSAGE)}
+            </p>
+            <Button onClick={() => void refetch()} disabled={isFetching}>
+              Tentar de novo
+            </Button>
           </div>
         )}
-      </div>
 
-      {isError && (
-        <div className="flex flex-col items-start gap-3">
-          <p role="alert" className="text-body text-danger">
-            {appointmentsErrorMessage(error, ERROR_MESSAGE)}
+        {isPending && <LoadingState />}
+
+        {data && data.total > data.items.length && (
+          <p role="status" className="text-body text-ink-muted">
+            {`Mostrando as ${APPOINTMENTS_LIMIT} primeiras avaliações desta semana.`}
           </p>
-          <Button onClick={() => void refetch()} disabled={isFetching}>
-            Tentar de novo
-          </Button>
-        </div>
-      )}
+        )}
 
-      {isPending && <LoadingState />}
-
-      {data && data.total > data.items.length && (
-        <p role="status" className="text-body text-ink-muted">
-          {`Mostrando as ${APPOINTMENTS_LIMIT} primeiras avaliações desta semana.`}
-        </p>
-      )}
-
-      {data &&
-        groupByDay(mine, weekDays(start), SCHEDULE_TIME_ZONE).map((day) => (
-          <section
-            key={day.key}
-            aria-labelledby={`day-${day.key}`}
-            className="flex flex-col gap-3"
-          >
-            <h2 id={`day-${day.key}`} className="text-title-2 text-ink">
-              {day.label}
-            </h2>
-            {day.items.length === 0 ? (
-              <p className="text-body text-ink-muted">Nenhuma avaliação</p>
-            ) : (
-              day.items.map((appointment) => (
-                <AgendaItem
-                  key={appointment.id}
-                  appointment={appointment}
-                  now={dataUpdatedAt}
-                />
-              ))
-            )}
-          </section>
-        ))}
-    </>
+        {data &&
+          groupByDay(mine, weekDays(start), SCHEDULE_TIME_ZONE).map((day) => (
+            <section
+              key={day.key}
+              aria-labelledby={`day-${day.key}`}
+              className="flex flex-col gap-3"
+            >
+              <h2 id={`day-${day.key}`} className="text-title-2 text-ink">
+                {day.label}
+              </h2>
+              {day.items.length === 0 ? (
+                <p className="text-body text-ink-muted">Nenhuma avaliação</p>
+              ) : (
+                day.items.map((appointment) => (
+                  <AgendaItem
+                    key={appointment.id}
+                    appointment={appointment}
+                    now={dataUpdatedAt}
+                  />
+                ))
+              )}
+            </section>
+          ))}
+      </div>
+    </div>
   );
 }
