@@ -322,6 +322,75 @@ export function respondCreateListing(
   return { handler, requests };
 }
 
+export type UpdateListingBody = Schemas['UpdateListingDto'];
+
+/**
+ * GET /listings/mine/{id}; guarda o id e o Authorization de cada requisição.
+ * `respond` é o anúncio devolvido, ou uma função que decide por requisição e
+ * pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondMyListing(
+  respond:
+    | MyListing
+    | ((
+        request: ListingRequest,
+      ) => MyListing | Response | Promise<MyListing | Response>),
+) {
+  const requests: ListingRequest[] = [];
+  const handler = http.get<{ id: string }, never, MyListing | ErrorResponse>(
+    `${API_URL}/listings/mine/:id`,
+    async ({ params, request }) => {
+      const received: ListingRequest = {
+        id: params.id,
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
+/** Id, corpo e Authorization de uma requisição ao PATCH /listings/{id}. */
+export interface UpdateListingRequest {
+  id: string;
+  body: UpdateListingBody;
+  authorization: string | null;
+}
+
+/**
+ * PATCH /listings/{id}; guarda o id, o corpo e o Authorization de cada
+ * requisição. `respond` é o anúncio salvo (200), ou uma função que decide por
+ * requisição e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondUpdateListing(
+  respond:
+    | MyListing
+    | ((
+        request: UpdateListingRequest,
+      ) => MyListing | Response | Promise<MyListing | Response>),
+) {
+  const requests: UpdateListingRequest[] = [];
+  const handler = http.patch<
+    { id: string },
+    UpdateListingBody,
+    MyListing | ErrorResponse
+  >(`${API_URL}/listings/:id`, async ({ params, request }) => {
+    const received: UpdateListingRequest = {
+      id: params.id,
+      body: await request.json(),
+      authorization: request.headers.get('Authorization'),
+    };
+    requests.push(received);
+    const result =
+      typeof respond === 'function' ? await respond(received) : respond;
+    return result instanceof Response ? result : HttpResponse.json(result);
+  });
+  return { handler, requests };
+}
+
 /**
  * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
  * o corpo e o Authorization de cada requisição.

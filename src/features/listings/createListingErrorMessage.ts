@@ -11,9 +11,12 @@ const GENERIC_MESSAGE = 'Não foi possível publicar o anúncio. Tente de novo.'
 /**
  * Mensagem do envio de um anúncio: pelo code e, num code desconhecido, pelo
  * status. O que não é ApiError é falta de conexão. A lista errors[] do back
- * não aparece.
+ * não aparece. `generic` é a frase do que falhou; o padrão é a de publicar.
  */
-export function createListingErrorMessage(error: unknown): string {
+export function createListingErrorMessage(
+  error: unknown,
+  generic = GENERIC_MESSAGE,
+): string {
   if (!(error instanceof ApiError)) return NETWORK_MESSAGE;
   // Lido antes: o hasCode é type guard e estreita o error no ramo falso.
   const { status } = error;
@@ -23,5 +26,5 @@ export function createListingErrorMessage(error: unknown): string {
   if (status >= 500) return SERVER_MESSAGE;
   if (status === 429) return TOO_MANY_ATTEMPTS_MESSAGE;
   if (status === 400) return VALIDATION_MESSAGE;
-  return GENERIC_MESSAGE;
+  return generic;
 }

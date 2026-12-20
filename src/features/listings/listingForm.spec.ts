@@ -1,9 +1,12 @@
 // @vitest-environment node
+import type { components } from '../../api/schema';
 import {
   autoTitle,
+  listingToFormValues,
   parseMileageKm,
   parsePriceCents,
   toCreateListingBody,
+  toUpdateListingBody,
   validateListing,
   type ListingFormValues,
 } from './listingForm';
@@ -194,6 +197,109 @@ describe('toCreateListingBody', () => {
         transmission: 'AUTOMATIC',
       },
     });
+  });
+});
+
+type MyListing = components['schemas']['MyListingResponseDto'];
+
+const VEHICLE: NonNullable<MyListing['vehicle']> = {
+  brand: 'Honda',
+  model: 'Civic',
+  year: 2019,
+  mileageKm: 54000,
+  fuel: 'FLEX',
+  transmission: 'AUTOMATIC',
+};
+
+function saved(overrides: Partial<MyListing> = {}): MyListing {
+  return {
+    id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    sellerName: 'Carlos Vendedor',
+    title: 'Honda Civic EXL',
+    description: VALID.description,
+    priceCents: 9890050,
+    city: 'Tatuí',
+    state: 'SP',
+    vehicle: VEHICLE,
+    createdAt: '2026-12-01T12:00:00.000Z',
+    status: 'ACTIVE',
+    ...overrides,
+  };
+}
+
+describe('listingToFormValues', () => {
+  it('converte o anúncio nos valores do formulário', () => {
+    expect(listingToFormValues(saved())).toEqual({
+      ...VALID,
+      title: 'Honda Civic EXL',
+    });
+  });
+
+  it.each([
+    [9890000, '98.900'],
+    [9890050, '98.900,50'],
+    [100000, '1.000'],
+    [99999, '999,99'],
+    [5, '0,05'],
+  ])('formata o preço de %i centavos como "%s"', (priceCents, expected) => {
+    expect(listingToFormValues(saved({ priceCents })).price).toBe(expected);
+  });
+
+  it.each([
+    [0, '0'],
+    [1000, '1.000'],
+    [2000000, '2.000.000'],
+  ])('formata a quilometragem %i como "%s"', (mileageKm, expected) => {
+    const listing = saved({ vehicle: { ...VEHICLE, mileageKm } });
+
+    expect(listingToFormValues(listing).mileage).toBe(expected);
+  });
+
+  it('sem veículo, deixa os campos do veículo vazios', () => {
+    expect(listingToFormValues(saved({ vehicle: null }))).toMatchObject({
+      brand: '',
+      model: '',
+      year: '',
+      mileage: '',
+      transmission: '',
+      fuel: '',
+    });
+  });
+
+  it('troca câmbio e combustível desconhecidos por vazio', () => {
+    const vehicle = {
+      ...VEHICLE,
+      transmission: 'NOVO' as 'MANUAL',
+      fuel: 'NOVO' as 'FLEX',
+    };
+
+    expect(listingToFormValues(saved({ vehicle }))).toMatchObject({
+      transmission: '',
+      fuel: '',
+    });
+  });
+});
+
+describe('toUpdateListingBody', () => {
+  it.each([
+    ['Porto Feliz', 'Porto Feliz'],
+    ['  Porto Feliz ', 'Porto Feliz'],
+  ])('mantém a UF original quando a cidade "%s" não muda', (original, sent) => {
+    const body = toUpdateListingBody(
+      { ...VALID, city: original },
+      { city: original, state: 'PR' },
+    );
+
+    expect([body.city, body.state]).toEqual([sent, 'PR']);
+  });
+
+  it('usa SP quando a cidade muda', () => {
+    const body = toUpdateListingBody(VALID, {
+      city: 'Porto Feliz',
+      state: 'PR',
+    });
+
+    expect([body.city, body.state]).toEqual(['Tatuí', 'SP']);
   });
 });
 

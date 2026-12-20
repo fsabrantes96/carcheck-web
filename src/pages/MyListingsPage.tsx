@@ -9,6 +9,7 @@ import { focusOnMount } from '../features/appointments/focusOnMount';
 import { MyListingCard } from '../features/listings/MyListingCard';
 import {
   isPublishedState,
+  isUpdatedState,
   NEW_LISTING_PATH,
 } from '../features/listings/myListingsPaths';
 import {
@@ -22,11 +23,19 @@ function NewListingButton() {
   return <ButtonLink to={NEW_LISTING_PATH}>Novo anúncio</ButtonLink>;
 }
 
+/** O aviso de quem chegou do formulário, ou null numa visita direta. */
+function arrivalNotice(state: unknown): string | null {
+  if (isPublishedState(state)) return 'Anúncio publicado.';
+  if (isUpdatedState(state)) return 'Anúncio atualizado.';
+  return null;
+}
+
 /** Os anúncios do usuário (exige login). */
 export function MyListingsPage() {
   const location = useLocation();
   const { data, error, isError, isPending, isFetching, refetch } =
     useQuery(myListingsQuery());
+  const notice = arrivalNotice(location.state);
 
   return (
     <>
@@ -37,14 +46,14 @@ export function MyListingsPage() {
           <NewListingButton />
         </div>
 
-        {isPublishedState(location.state) && (
+        {notice !== null && (
           <p
             role="status"
             tabIndex={-1}
             ref={focusOnMount}
             className="rounded-xl bg-verified-soft p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Anúncio publicado.
+            {notice}
           </p>
         )}
 

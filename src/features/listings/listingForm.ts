@@ -5,6 +5,8 @@ import { LISTINGS_STATE } from './cities';
 
 type CreateListingDto = components['schemas']['CreateListingDto'];
 type VehicleDto = components['schemas']['VehicleDto'];
+type UpdateListingDto = components['schemas']['UpdateListingDto'];
+type MyListing = components['schemas']['MyListingResponseDto'];
 
 /** O que a pessoa digitou ou escolheu no formulário de anúncio. */
 export interface ListingFormValues {
@@ -77,6 +79,52 @@ export function parsePriceCents(text: string): number | null {
   const [, reais = '', cents = ''] = match;
   const total = withoutThousands(reais) * 100 + Number(cents.padEnd(2, '0'));
   return total >= MIN_PRICE_CENTS && total <= MAX_PRICE_CENTS ? total : null;
+}
+
+const NUMBER = new Intl.NumberFormat('pt-BR');
+
+/** "98.900" ou "98.900,50", com reais e centavos separados como inteiros. */
+function priceText(priceCents: number): string {
+  const reais = NUMBER.format(Math.floor(priceCents / 100));
+  const cents = priceCents % 100;
+  return cents === 0 ? reais : `${reais},${String(cents).padStart(2, '0')}`;
+}
+
+/**
+ * O anúncio salvo nos valores do formulário. Câmbio ou combustível que o front
+ * não conhece fica vazio, para a pessoa escolher.
+ */
+export function listingToFormValues(listing: MyListing): ListingFormValues {
+  const { vehicle } = listing;
+  const transmission = knownOr(vehicle?.transmission ?? '', TRANSMISSIONS);
+  const fuel = knownOr(vehicle?.fuel ?? '', FUEL_TYPES);
+  return {
+    brand: vehicle?.brand ?? '',
+    model: vehicle?.model ?? '',
+    title: listing.title,
+    year: vehicle ? String(vehicle.year) : '',
+    mileage: vehicle ? NUMBER.format(vehicle.mileageKm) : '',
+    transmission: transmission === UNKNOWN ? '' : transmission,
+    fuel: fuel === UNKNOWN ? '' : fuel,
+    price: priceText(listing.priceCents),
+    // Uma cidade só com espaços vale como vazia: a pessoa tem que escolher.
+    city: listing.city.trim() === '' ? '' : listing.city,
+    description: listing.description,
+  };
+}
+
+/**
+ * Corpo do PATCH /listings/{id}: o formulário inteiro, nunca com null. Só para
+ * valores que passaram pela validação. Sem troca de cidade, vão a cidade e a
+ * UF do anúncio (a cidade pode não ser uma das fixas, nem de SP).
+ */
+export function toUpdateListingBody(
+  values: ListingFormValues,
+  original: Pick<MyListing, 'city' | 'state'>,
+): UpdateListingDto {
+  const body = toCreateListingBody(values);
+  if (values.city !== original.city) return body;
+  return { ...body, city: original.city.trim(), state: original.state };
 }
 
 /** "marca modelo", com o que já foi digitado. */
