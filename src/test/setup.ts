@@ -1,4 +1,5 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
+import { configure } from '@testing-library/dom';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { waitForIdleQueries } from './pendingQueries';
 import { server } from './server';
@@ -8,6 +9,10 @@ import { server } from './server';
 // no Windows com o drive em minúscula (c:\dev), pega outra instância do
 // módulo: os matchers somem ("Invalid Chai property").
 expect.extend(matchers);
+
+// Com a máquina ocupada, a tela passava de 1 s (o padrão) em "Carregando…" e
+// o teste falhava. 3 s ainda cabe no testTimeout de 5 s do Vitest.
+configure({ asyncUtilTimeout: 3000 });
 
 // O jsdom não implementa window.scrollTo (o ScrollRestoration do React Router
 // o chama a cada navegação) e avisa "Not implemented" no console. Função
