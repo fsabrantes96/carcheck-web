@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
+import { fieldClassName } from './fieldClassName';
 
 type TextFieldProps = Omit<
   ComponentPropsWithoutRef<'input'>,
@@ -9,11 +10,6 @@ type TextFieldProps = Omit<
   help?: string;
   error?: string;
 };
-
-const FIELD =
-  'rounded-xl bg-card px-3.5 py-[13px] text-base/5.5 text-ink placeholder:text-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const DEFAULT_BORDER = 'border border-line-field';
-const ERROR_BORDER = 'border-[1.5px] border-danger';
 
 /**
  * Campo de texto com rótulo. A mensagem de erro ocupa o lugar da ajuda (as
@@ -44,7 +40,7 @@ export function TextField({
         id={id}
         aria-invalid={hasError}
         aria-describedby={describedBy}
-        className={`${FIELD} ${hasError ? ERROR_BORDER : DEFAULT_BORDER}`}
+        className={fieldClassName(hasError)}
       />
       {hasError ? (
         <p id={errorId} className="text-caption text-danger">
