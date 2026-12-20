@@ -682,5 +682,18 @@ describe('ListingsPage', () => {
         'page',
       );
     });
+
+    it('em /meus-anuncios/novo, não marca "Anunciar" como a página atual', async () => {
+      tokenStore.set(MARIA.token);
+      server.use(respondMe(MARIA.user).handler);
+
+      renderApp('/meus-anuncios/novo');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Anunciar' })).not.toBeNull(),
+      );
+      const link = screen.getByRole('link', { name: 'Anunciar' });
+      expect(link.getAttribute('aria-current')).toBeNull();
+    });
   });
 });
