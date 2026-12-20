@@ -408,6 +408,27 @@ describe('tela Novo anúncio', () => {
       await present(() => screen.queryByText(PUBLISHED));
     });
 
+    it('quem abre Meus anúncios durante o envio vê o anúncio novo quando ele chega', async () => {
+      let release: (listing: MyListing) => void = () => {};
+      const pending = new Promise<MyListing>((resolve) => {
+        release = resolve;
+      });
+      const { user } = open(() => pending);
+      await fill(user);
+      await publish(user);
+      await present(() =>
+        screen.queryByRole('button', { name: 'Publicando…' }),
+      );
+      await user.click(screen.getByRole('link', { name: 'Anunciar' }));
+      await present(() => screen.queryByText('Você ainda não tem anúncios.'));
+
+      release(CREATED);
+
+      await present(() =>
+        screen.queryByRole('heading', { level: 2, name: 'Honda Civic' }),
+      );
+    });
+
     it('dois envios seguidos fazem um POST só', async () => {
       const { user, create } = open();
       await fill(user);

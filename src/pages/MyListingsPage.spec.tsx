@@ -211,6 +211,14 @@ describe('tela Meus anúncios', () => {
       expect(civic.getByText('2019 · 54.000 km · Boituva')).toBeInTheDocument();
     });
 
+    it('num anúncio sem veículo, o resumo mostra só a cidade', async () => {
+      open(myListingsPage([myListing({ vehicle: null })]));
+
+      const civic = await card();
+
+      expect(civic.getByText('Boituva')).toBeInTheDocument();
+    });
+
     it('mostra a data de publicação no fuso de São Paulo', async () => {
       open(
         myListingsPage([myListing({ createdAt: '2026-12-02T01:00:00.000Z' })]),
