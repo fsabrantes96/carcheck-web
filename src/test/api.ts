@@ -227,6 +227,101 @@ export function respondListing(
   return { handler, requests };
 }
 
+export type MyListing = Schemas['MyListingResponseDto'];
+export type MyListingsPage = Schemas['PaginatedMyListingsResponseDto'];
+export type CreateListingBody = Schemas['CreateListingDto'];
+
+/** Anúncio do próprio usuário; o `overrides` troca só os campos do teste. */
+export function myListing(overrides: Partial<MyListing> = {}): MyListing {
+  return { ...listing(), status: 'ACTIVE', ...overrides };
+}
+
+/** Corpo do PaginatedMyListingsResponseDto. */
+export function myListingsPage(
+  items: MyListing[],
+  total = items.length,
+  page = 1,
+  limit = 50,
+): MyListingsPage {
+  return { items, total, page, limit };
+}
+
+/** Parâmetros e Authorization de uma requisição ao GET /listings/mine. */
+export interface MyListingsRequest {
+  page: string | null;
+  limit: string | null;
+  authorization: string | null;
+}
+
+/**
+ * GET /listings/mine; guarda os parâmetros e o Authorization de cada
+ * requisição. `respond` é a página devolvida, ou uma função que decide por
+ * requisição e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondMyListings(
+  respond:
+    | MyListingsPage
+    | ((
+        request: MyListingsRequest,
+      ) => MyListingsPage | Response | Promise<MyListingsPage | Response>),
+) {
+  const requests: MyListingsRequest[] = [];
+  const handler = http.get<never, never, MyListingsPage | ErrorResponse>(
+    `${API_URL}/listings/mine`,
+    async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const received: MyListingsRequest = {
+        page: searchParams.get('page'),
+        limit: searchParams.get('limit'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
+/** Corpo e Authorization de uma requisição ao POST /listings. */
+export interface CreateListingRequest {
+  body: CreateListingBody;
+  authorization: string | null;
+}
+
+/**
+ * POST /listings; guarda o corpo e o Authorization de cada requisição.
+ * `respond` é o anúncio criado (201), ou uma função que decide por requisição
+ * e pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondCreateListing(
+  respond:
+    | MyListing
+    | ((
+        request: CreateListingRequest,
+      ) => MyListing | Response | Promise<MyListing | Response>),
+) {
+  const requests: CreateListingRequest[] = [];
+  const handler = http.post<
+    never,
+    CreateListingBody,
+    MyListing | ErrorResponse
+  >(`${API_URL}/listings`, async ({ request }) => {
+    const received: CreateListingRequest = {
+      body: await request.json(),
+      authorization: request.headers.get('Authorization'),
+    };
+    requests.push(received);
+    const result =
+      typeof respond === 'function' ? await respond(received) : respond;
+    return result instanceof Response
+      ? result
+      : HttpResponse.json(result, { status: 201 });
+  });
+  return { handler, requests };
+}
+
 /**
  * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
  * o corpo e o Authorization de cada requisição.

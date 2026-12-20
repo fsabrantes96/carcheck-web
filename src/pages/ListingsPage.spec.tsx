@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
@@ -8,9 +8,11 @@ import {
   listing,
   listingsPage,
   MARIA,
+  myListingsPage,
   respondListing,
   respondListings,
   respondMe,
+  respondMyListings,
   type ListingsRequest,
 } from '../test/api';
 import { renderApp } from '../test/renderApp';
@@ -619,6 +621,79 @@ describe('ListingsPage', () => {
       expect(
         screen.queryByRole('link', { name: 'Meus agendamentos' }),
       ).toBeNull();
+    });
+
+    it('com token, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
+      tokenStore.set(MARIA.token);
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      const link = screen.queryByRole('link', { name: 'Anunciar' });
+      expect(link).not.toBeNull();
+      expect(link).toHaveAttribute('href', '/meus-anuncios');
+      expect(
+        link!.compareDocumentPosition(
+          screen.getByRole('link', { name: 'Meus agendamentos' }),
+        ),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('sem token, também tem o link "Anunciar"', async () => {
+      serve(listingsPage([CIVIC], 24));
+
+      renderApp('/anuncios');
+
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      const link = screen.queryByRole('link', { name: 'Anunciar' });
+      expect(link).not.toBeNull();
+      expect(link).toHaveAttribute('href', '/meus-anuncios');
+    });
+
+    it('sem token, "Anunciar" leva ao login com o from de Meus anúncios', async () => {
+      serve(listingsPage([CIVIC], 24));
+      const { user, currentPath } = renderApp('/anuncios');
+      expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
+      const link = screen.queryByRole('link', { name: 'Anunciar' });
+      expect(link).not.toBeNull();
+
+      await user.click(link!);
+
+      await waitFor(() =>
+        expect(currentPath()).toBe(loginPathFrom('/meus-anuncios')),
+      );
+    });
+
+    it('em /meus-anuncios, marca "Anunciar" como a página atual', async () => {
+      tokenStore.set(MARIA.token);
+      server.use(
+        respondMe(MARIA.user).handler,
+        respondMyListings(myListingsPage([])).handler,
+      );
+
+      renderApp('/meus-anuncios');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Anunciar' })).not.toBeNull(),
+      );
+      expect(screen.getByRole('link', { name: 'Anunciar' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    it('em /meus-anuncios/novo, não marca "Anunciar" como a página atual', async () => {
+      tokenStore.set(MARIA.token);
+      server.use(respondMe(MARIA.user).handler);
+
+      renderApp('/meus-anuncios/novo');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Anunciar' })).not.toBeNull(),
+      );
+      const link = screen.getByRole('link', { name: 'Anunciar' });
+      expect(link.getAttribute('aria-current')).toBeNull();
     });
   });
 });
