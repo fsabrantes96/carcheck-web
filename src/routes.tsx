@@ -8,12 +8,18 @@ import {
   LISTINGS_PATH,
   REQUEST_EVALUATION_SEGMENT,
 } from './features/listings/listingsParams';
+import {
+  MY_LISTINGS_PATH,
+  NEW_LISTING_PATH,
+} from './features/listings/myListingsPaths';
 import { AgendaPage } from './pages/AgendaPage';
 import { HomePage } from './pages/HomePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyAppointmentsPage } from './pages/MyAppointmentsPage';
+import { MyListingsPage } from './pages/MyListingsPage';
+import { NewListingPage } from './pages/NewListingPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RequestEvaluationPage } from './pages/RequestEvaluationPage';
@@ -30,6 +36,8 @@ export const routes: RouteObject[] = [
           { path: '/', element: <HomePage /> },
           { path: MY_APPOINTMENTS_PATH, element: <MyAppointmentsPage /> },
           { path: AGENDA_PATH, element: <AgendaPage /> },
+          { path: MY_LISTINGS_PATH, element: <MyListingsPage /> },
+          { path: NEW_LISTING_PATH, element: <NewListingPage /> },
           {
             path: `${LISTINGS_PATH}/:id/${REQUEST_EVALUATION_SEGMENT}`,
             element: <RequestEvaluationPage />,

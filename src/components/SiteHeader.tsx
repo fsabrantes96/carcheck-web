@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { tokenStore } from '../api/tokenStore';
 import { MY_APPOINTMENTS_PATH } from '../features/appointments/appointmentsPaths';
 import { loginPathFrom } from '../features/auth/safeRedirect';
+import { MY_LISTINGS_PATH } from '../features/listings/myListingsPaths';
 import { ButtonLink } from './ButtonLink';
 import { LogoIcon } from './icons/LogoIcon';
 
@@ -29,37 +30,46 @@ export function SiteHeader() {
           className={`flex items-center gap-2 text-title-2 text-primary ${FOCUS}`}
         >
           <LogoIcon className="size-6.5 text-verified" />
-          CarCheck
+          <span className="max-sm:sr-only">CarCheck</span>
         </Link>
-        {hasToken ? (
-          <div className="flex items-center gap-4">
-            {/* Abaixo de sm o "Meus" e o "Minha" somem da tela, para o
-                cabeçalho caber; o nome dos links continua inteiro para o
-                leitor de tela. */}
-            <NavLink
-              to={MY_APPOINTMENTS_PATH}
-              className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
-            >
-              <span className="max-sm:sr-only">Meus</span>{' '}
-              <span className="inline-block max-sm:first-letter:uppercase">
-                agendamentos
-              </span>
-            </NavLink>
-            <Link
-              to="/"
-              className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
-            >
-              <span className="max-sm:sr-only">Minha</span>{' '}
-              <span className="inline-block max-sm:first-letter:uppercase">
-                conta
-              </span>
-            </Link>
-          </div>
-        ) : (
-          <ButtonLink to={loginPathFrom(from)} size="sm">
-            Entrar
-          </ButtonLink>
-        )}
+        {/* Abaixo de sm o "CarCheck", o "Meus" e o "Minha" somem da tela, para
+            o cabeçalho caber; o nome dos links continua inteiro para o leitor
+            de tela. */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          {/* Sem token, o RequireAuth leva ao login e volta. */}
+          <NavLink
+            to={MY_LISTINGS_PATH}
+            className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
+          >
+            Anunciar
+          </NavLink>
+          {hasToken ? (
+            <>
+              <NavLink
+                to={MY_APPOINTMENTS_PATH}
+                className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
+              >
+                <span className="max-sm:sr-only">Meus</span>{' '}
+                <span className="inline-block max-sm:first-letter:uppercase">
+                  agendamentos
+                </span>
+              </NavLink>
+              <Link
+                to="/"
+                className={`text-body-strong whitespace-nowrap text-ink ${FOCUS}`}
+              >
+                <span className="max-sm:sr-only">Minha</span>{' '}
+                <span className="inline-block max-sm:first-letter:uppercase">
+                  conta
+                </span>
+              </Link>
+            </>
+          ) : (
+            <ButtonLink to={loginPathFrom(from)} size="sm">
+              Entrar
+            </ButtonLink>
+          )}
+        </div>
       </div>
     </header>
   );

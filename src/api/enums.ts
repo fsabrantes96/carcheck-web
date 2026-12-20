@@ -82,7 +82,12 @@ export const TRANSMISSIONS = allValues<Transmission>()([
   'AUTOMATED',
 ]);
 
-export const LISTING_STATUSES: readonly ListingStatus[] = [];
+export const LISTING_STATUSES = allValues<ListingStatus>()([
+  'ACTIVE',
+  'SOLD',
+  'PAUSED',
+  'ARCHIVED',
+]);
 
 /**
  * Ordenação aceita por `GET /inspectors` (parâmetro `sort`). É um enum de
