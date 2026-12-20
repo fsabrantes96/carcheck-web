@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/RootLayout';
+import { AGENDA_PATH } from './features/agenda/agendaPaths';
 import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths';
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
@@ -7,6 +8,7 @@ import {
   LISTINGS_PATH,
   REQUEST_EVALUATION_SEGMENT,
 } from './features/listings/listingsParams';
+import { AgendaPage } from './pages/AgendaPage';
 import { HomePage } from './pages/HomePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
@@ -27,6 +29,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <HomePage /> },
           { path: MY_APPOINTMENTS_PATH, element: <MyAppointmentsPage /> },
+          { path: AGENDA_PATH, element: <AgendaPage /> },
           {
             path: `${LISTINGS_PATH}/:id/${REQUEST_EVALUATION_SEGMENT}`,
             element: <RequestEvaluationPage />,

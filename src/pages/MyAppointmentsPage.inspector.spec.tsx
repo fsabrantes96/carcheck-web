@@ -292,6 +292,31 @@ describe('tela Meus agendamentos: avaliador', () => {
     });
   });
 
+  describe('agenda', () => {
+    it('a aba do avaliador tem o link "Ver minha agenda"', async () => {
+      open(INSPECTOR_PATH);
+      await card('Honda Civic');
+
+      const agenda = await present(() =>
+        screen.queryByRole('link', { name: 'Ver minha agenda' }),
+      );
+      expect(agenda).toHaveAttribute('href', '/agenda');
+    });
+
+    it.each([
+      ['do comprador', PATH],
+      ['do vendedor', '/agendamentos?visao=vendedor'],
+    ])('a aba %s não tem o link "Ver minha agenda"', async (_, path) => {
+      open(path, appointmentsPage([]));
+
+      await tab(INSPECTOR_TAB);
+
+      expect(
+        screen.queryByRole('link', { name: 'Ver minha agenda' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe('lista', () => {
     it('descarta o item de outro papel', async () => {
       open(

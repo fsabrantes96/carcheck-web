@@ -19,7 +19,7 @@ export interface DayGroup {
 
 // Nomes próprios, e não os do Intl: não dependem dos dados de ICU do
 // navegador. O índice é o dia da semana, com domingo em 0.
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Parts {
@@ -64,6 +64,20 @@ function partsOf(formatter: Intl.DateTimeFormat, iso: string): Parts {
     parts[part.type] = part.value;
   }
   return parts as unknown as Parts;
+}
+
+/**
+ * Partes da data no fuso dado, ou null se o fuso ou a data não forem
+ * válidos.
+ */
+export function zonedParts(iso: string, timeZone: string): Parts | null {
+  const formatter = formatterFor(timeZone);
+  if (!formatter) return null;
+  try {
+    return partsOf(formatter, iso);
+  } catch {
+    return null;
+  }
 }
 
 function weekdayName(parts: Parts): string {
