@@ -7,6 +7,7 @@ import { SiteHeader } from '../components/SiteHeader';
 import { appointmentsErrorMessage } from '../features/appointments/appointmentsErrorMessage';
 import { focusOnMount } from '../features/appointments/focusOnMount';
 import { MyListingCard } from '../features/listings/MyListingCard';
+import { useListingActions } from '../features/listings/useListingActions';
 import {
   isPublishedState,
   isUpdatedState,
@@ -30,12 +31,18 @@ function arrivalNotice(state: unknown): string | null {
   return null;
 }
 
+const NOTICE_CLASS =
+  'rounded-xl p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
 /** Os anúncios do usuário (exige login). */
 export function MyListingsPage() {
   const location = useLocation();
   const { data, error, isError, isPending, isFetching, refetch } =
     useQuery(myListingsQuery());
-  const notice = arrivalNotice(location.state);
+  const actions = useListingActions();
+  // O aviso de quem chegou do formulário some na primeira ação.
+  const notice = actions.touched ? null : arrivalNotice(location.state);
+  const { outcome } = actions;
 
   return (
     <>
@@ -51,9 +58,31 @@ export function MyListingsPage() {
             role="status"
             tabIndex={-1}
             ref={focusOnMount}
-            className="rounded-xl bg-verified-soft p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={`${NOTICE_CLASS} bg-verified-soft`}
           >
             {notice}
+          </p>
+        )}
+
+        {outcome?.type === 'success' && (
+          <p
+            role="status"
+            tabIndex={-1}
+            ref={focusOnMount}
+            className={`${NOTICE_CLASS} bg-verified-soft`}
+          >
+            {outcome.message}
+          </p>
+        )}
+
+        {outcome?.type === 'gone' && (
+          <p
+            role="alert"
+            tabIndex={-1}
+            ref={focusOnMount}
+            className="text-body text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {outcome.message}
           </p>
         )}
 
@@ -89,7 +118,29 @@ export function MyListingsPage() {
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {data.items.map((item) => (
               <li key={item.id} className="min-w-0">
-                <MyListingCard listing={item} />
+                <MyListingCard
+                  listing={item}
+                  actions={{
+                    confirming:
+                      actions.confirming?.id === item.id
+                        ? actions.confirming.action
+                        : null,
+                    sending:
+                      actions.sending?.id === item.id
+                        ? actions.sending.action
+                        : null,
+                    busy: actions.sending !== null,
+                    kept:
+                      actions.kept?.id === item.id ? actions.kept.action : null,
+                    errorMessage:
+                      outcome?.type === 'error' && outcome.id === item.id
+                        ? outcome.message
+                        : null,
+                    onAsk: (action) => actions.ask(item.id, action),
+                    onKeep: actions.keep,
+                    onRun: (action) => actions.run(item.id, action),
+                  }}
+                />
               </li>
             ))}
           </ul>
