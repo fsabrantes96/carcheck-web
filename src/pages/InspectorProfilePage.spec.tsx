@@ -1,9 +1,10 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
+  API_URL,
   errorBody,
   inspector,
   inspectorsPage,
@@ -37,7 +38,9 @@ const FULL_PRICE = 'Você recebe o valor inteiro, direto do comprador.';
 const LOAD_ERROR = 'Não foi possível carregar o perfil. Tente de novo.';
 const NOT_FOUND = 'Não encontramos seu perfil de avaliador.';
 const PREVIEW = 'Como você aparece';
-const MIN_PRICE = 'O preço base precisa ser de pelo menos 5000 centavos';
+const BACK_MIN_PRICE =
+  'O preço base precisa ser de pelo menos 5000 centavos (R$ 50,00)';
+const PRICE_TOO_LOW = 'O preço está abaixo do mínimo aceito aqui no site.';
 const BIO = 'Mecânico há 15 anos, especialista em câmbio.';
 const CITY_GROUP = 'Cidade que você atende';
 
@@ -123,6 +126,18 @@ function hold() {
     release = resolve;
   });
   return { held, release };
+}
+
+/** Segura as próximas respostas do /auth/me até o teste chamar `release`. */
+function holdMe(user: CurrentUser) {
+  const { held, release } = hold();
+  server.use(
+    http.get(`${API_URL}/auth/me`, async () => {
+      await held;
+      return HttpResponse.json(user);
+    }),
+  );
+  return release;
 }
 
 /** Dois envios no mesmo instante, sem render entre eles. */
@@ -410,6 +425,21 @@ describe('tela do perfil de avaliador', () => {
       await waitFor(() => expect(me.calls()).toBeGreaterThan(1));
       await title(EDIT_TITLE);
     });
+
+    it('depois de criar, dá para salvar sem esperar o /auth/me', async () => {
+      const { user, current, patch } = open({ role: false });
+      await fillAll(user);
+      const release = holdMe(current);
+      try {
+        await user.click(await button(CREATE));
+
+        await user.click(await button(SAVE));
+
+        await waitFor(() => expect(patch.requests).toHaveLength(1));
+      } finally {
+        release();
+      }
+    });
   });
 
   describe('edição', () => {
@@ -513,16 +543,67 @@ describe('tela do perfil de avaliador', () => {
   describe('erros', () => {
     it('mostra no campo do preço a mensagem do preço abaixo do mínimo', async () => {
       const { user } = open({
-        update: () => failure(400, 'PRICE_BELOW_MINIMUM', MIN_PRICE),
+        update: () => failure(400, 'PRICE_BELOW_MINIMUM', BACK_MIN_PRICE),
       });
 
       await user.click(await button(SAVE));
 
-      await byText(MIN_PRICE);
+      await byText(PRICE_TOO_LOW);
       expect(textbox('Preço da avaliação')).toHaveAccessibleDescription(
-        MIN_PRICE,
+        PRICE_TOO_LOW,
       );
       expect(textbox('Preço da avaliação')).toBeInvalid();
+      expect(screen.queryByText(BACK_MIN_PRICE)).not.toBeInTheDocument();
+    });
+
+    it('foca o campo do preço quando o servidor recusa o preço', async () => {
+      const { user } = open({
+        update: () => failure(400, 'PRICE_BELOW_MINIMUM', BACK_MIN_PRICE),
+      });
+
+      await user.click(await button(SAVE));
+
+      await waitFor(() => expect(textbox('Preço da avaliação')).toBeInvalid());
+      await waitFor(() => expect(textbox('Preço da avaliação')).toHaveFocus());
+    });
+
+    it('depois do 409 de perfil existente, dá para salvar sem esperar o /auth/me', async () => {
+      const { user, current, patch } = open({
+        role: false,
+        create: () => failure(409, 'INSPECTOR_PROFILE_EXISTS'),
+      });
+      await fillAll(user);
+      const release = holdMe(current);
+      try {
+        await user.click(await button(CREATE));
+
+        await user.click(await button(SAVE));
+
+        await waitFor(() => expect(patch.requests).toHaveLength(1));
+      } finally {
+        release();
+      }
+    });
+
+    it('depois de um 404 no PATCH, dá para salvar sem esperar o /auth/me', async () => {
+      let fail = true;
+      const { user, current, patch } = open({
+        update: () =>
+          fail ? failure(404, 'INSPECTOR_PROFILE_NOT_FOUND') : inspector(),
+      });
+      await button(SAVE);
+      const release = holdMe(current);
+      try {
+        await user.click(await button(SAVE));
+        await alertWith(NOT_FOUND);
+        fail = false;
+
+        await user.click(await button(SAVE));
+
+        await waitFor(() => expect(patch.requests).toHaveLength(2));
+      } finally {
+        release();
+      }
     });
 
     it('com perfil já existente, busca o /auth/me, passa à edição e avisa', async () => {
@@ -655,6 +736,16 @@ describe('tela do perfil de avaliador', () => {
       expect(preview).toHaveTextContent(MARIA.user.name);
       expect(preview).not.toHaveTextContent('Q');
       expect(preview).not.toHaveTextContent('R$');
+    });
+
+    it('com o nome só de espaços, mostra "Seu nome" e não o e-mail', async () => {
+      const { current } = open({ role: false });
+      current.name = '   ';
+      await button(CREATE);
+
+      const preview = await region(PREVIEW);
+      expect(preview).toHaveTextContent('Seu nome');
+      expect(preview).not.toHaveTextContent(MARIA.user.email);
     });
 
     it('o cartão da prévia não é um botão', async () => {

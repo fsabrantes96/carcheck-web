@@ -12,6 +12,7 @@ const VALIDATION = 'Confira os campos e tente de novo.';
 const NOT_FOUND = 'Não encontramos seu perfil de avaliador.';
 const EXISTS = 'Você já tem perfil de avaliador.';
 const GENERIC = 'Não foi possível salvar o perfil. Tente de novo.';
+const PRICE_TOO_LOW = 'O preço está abaixo do mínimo aceito aqui no site.';
 
 describe('inspectorProfileErrorMessage', () => {
   it.each([
@@ -22,7 +23,7 @@ describe('inspectorProfileErrorMessage', () => {
     [404, 'INSPECTOR_PROFILE_NOT_FOUND', NOT_FOUND],
     [403, 'FORBIDDEN', NOT_FOUND],
     [409, 'INSPECTOR_PROFILE_EXISTS', EXISTS],
-    [400, 'PRICE_BELOW_MINIMUM', 'texto do back'],
+    [400, 'PRICE_BELOW_MINIMUM', PRICE_TOO_LOW],
     [429, 'TOO_MANY_REQUESTS', TOO_MANY_ATTEMPTS_MESSAGE],
     [500, 'INTERNAL_ERROR', SERVER_MESSAGE],
     [409, 'CODE_NOVO', GENERIC],
