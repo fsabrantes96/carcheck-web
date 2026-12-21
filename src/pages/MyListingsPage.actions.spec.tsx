@@ -25,6 +25,7 @@ import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 
 const PATH = '/meus-anuncios';
+const LIMIT = 'Mostrando os 50 anúncios mais recentes.';
 const WARNING =
   'Os pedidos de avaliação em aberto deste anúncio, se houver, serão cancelados.';
 
@@ -470,6 +471,25 @@ describe('tela Meus anúncios: ações do anúncio', () => {
       expect(
         screen.getByRole('heading', { level: 2, name: SECOND.title }),
       ).toBeInTheDocument();
+    });
+
+    it('excluir também reduz o total, e o aviso do limite não aparece com a lista toda recebida', async () => {
+      const others = Array.from({ length: 49 }, (_, index) =>
+        myListing({
+          id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+          title: `Carro ${index}`,
+        }),
+      );
+      const { user } = open({
+        pages: [myListingsPage([FIRST, ...others], 50), HttpResponse.error()],
+      });
+      const civic = await cardOf(FIRST.title);
+      expect(screen.queryByText(LIMIT)).toBeNull();
+
+      await perform(user, civic, 'archive');
+
+      await noticeBox('Anúncio excluído.');
+      expect(screen.queryByText(LIMIT)).toBeNull();
     });
 
     it.each(ACTIONS)(
