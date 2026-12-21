@@ -1,6 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
+import { NETWORK_MESSAGE } from '../api/commonMessages';
 import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
@@ -138,6 +139,13 @@ function holdMe(user: CurrentUser) {
     }),
   );
   return release;
+}
+
+/** Cai e volta a rede, o que faz as queries ativas buscarem de novo. */
+function refetchByReconnect() {
+  onTestFinished(() => onlineManager.setOnline(true));
+  act(() => onlineManager.setOnline(false));
+  act(() => onlineManager.setOnline(true));
 }
 
 /** Dois envios no mesmo instante, sem render entre eles. */
@@ -310,31 +318,36 @@ describe('tela do perfil de avaliador', () => {
     });
 
     it('uma busca nova não sobrescreve o que foi digitado', async () => {
-      let bio = BIO;
-      const { user, read } = open({
-        load: () => myInspectorProfile({ bio }),
+      let changed = false;
+      const { user } = open({
+        load: () =>
+          changed
+            ? myInspectorProfile({
+                bio: 'Texto que veio do servidor depois.',
+                verified: true,
+              })
+            : myInspectorProfile(),
       });
       await button(SAVE);
       await fill(user, 'Sobre você', 'Texto que estou escrevendo agora.');
-      const before = read.calls();
-      bio = 'Texto que veio do servidor depois.';
+      changed = true;
 
-      onTestFinished(() => onlineManager.setOnline(true));
-      act(() => onlineManager.setOnline(false));
-      act(() => onlineManager.setOnline(true));
+      refetchByReconnect();
 
-      await waitFor(() => expect(read.calls()).toBeGreaterThan(before));
+      // O selo prova que a resposta nova já está na tela.
+      const card = within(await region('Verificação'));
       await waitFor(() =>
-        expect(textbox('Sobre você')).toHaveValue(
-          'Texto que estou escrevendo agora.',
-        ),
+        expect(card.queryByText(VERIFIED)).toBeInTheDocument(),
+      );
+      expect(textbox('Sobre você')).toHaveValue(
+        'Texto que estou escrevendo agora.',
       );
     });
   });
 
   describe('validação', () => {
-    it('envio vazio mostra as mensagens, não envia e foca o primeiro erro', async () => {
-      const { user, post } = open({ role: false });
+    it('envio vazio mostra as mensagens', async () => {
+      const { user } = open({ role: false });
 
       await user.click(await button(CREATE));
 
@@ -344,8 +357,24 @@ describe('tela do perfil de avaliador', () => {
       await byText('O texto sobre você precisa ter de 20 a 2000 caracteres.');
       await byText('A rua precisa ter de 3 a 120 caracteres.');
       await byText('Informe um CEP com 8 dígitos (ex.: 18550-000).');
-      expect(textbox('Preço da avaliação')).toHaveFocus();
+    });
+
+    it('envio vazio não envia', async () => {
+      const { user, post } = open({ role: false });
+
+      await user.click(await button(CREATE));
+
+      await byText('Escolha a cidade.');
       expect(post.requests).toHaveLength(0);
+    });
+
+    it('envio vazio foca o primeiro campo com erro', async () => {
+      const { user } = open({ role: false });
+
+      await user.click(await button(CREATE));
+
+      await byText('Escolha a cidade.');
+      expect(textbox('Preço da avaliação')).toHaveFocus();
     });
   });
 
@@ -426,6 +455,32 @@ describe('tela do perfil de avaliador', () => {
       await title(EDIT_TITLE);
     });
 
+    it('depois do 201, o formulário de criação não volta enquanto o perfil não chega', async () => {
+      // Com a role e um 404 em cache: é o caso em que há um "não existe"
+      // guardado para descartar.
+      let created = false;
+      const { user, queryClient } = open({
+        load: async () => {
+          if (!created) return failure(404, 'INSPECTOR_PROFILE_NOT_FOUND');
+          await delay('infinite');
+          return myInspectorProfile();
+        },
+        create: () => {
+          created = true;
+          return inspector();
+        },
+      });
+      await fillAll(user);
+
+      await user.click(await button(CREATE));
+
+      await byText('Carregando…');
+      expect(
+        screen.queryByRole('button', { name: CREATE }),
+      ).not.toBeInTheDocument();
+      await queryClient.cancelQueries();
+    });
+
     it('depois de criar, dá para salvar sem esperar o /auth/me', async () => {
       const { user, current, patch } = open({ role: false });
       await fillAll(user);
@@ -496,6 +551,35 @@ describe('tela do perfil de avaliador', () => {
       });
     });
 
+    it('envia a cidade e a UF de quando o formulário abriu', async () => {
+      let changed = false;
+      const { user, patch } = open({
+        load: () =>
+          changed
+            ? myInspectorProfile({
+                city: 'Uberaba',
+                state: 'GO',
+                verified: true,
+              })
+            : myInspectorProfile({ city: 'Uberaba', state: 'MG' }),
+      });
+      await button(SAVE);
+      changed = true;
+      refetchByReconnect();
+      const card = within(await region('Verificação'));
+      await waitFor(() =>
+        expect(card.queryByText(VERIFIED)).toBeInTheDocument(),
+      );
+
+      await user.click(await button(SAVE));
+
+      await waitFor(() => expect(patch.requests).toHaveLength(1));
+      expect(patch.requests[0]).toMatchObject({
+        city: 'Uberaba',
+        state: 'MG',
+      });
+    });
+
     it('mostra "Salvando…" desabilitado e envia um PATCH só', async () => {
       const { held, release } = hold();
       const { patch } = open({
@@ -525,18 +609,29 @@ describe('tela do perfil de avaliador', () => {
       await button(SAVE);
     });
 
-    it('depois de salvar, busca o perfil de novo e invalida as listas de avaliadores', async () => {
-      const { user, read, queryClient } = open();
+    it('depois de salvar, busca o perfil de novo', async () => {
+      const { user, read } = open();
       await button(SAVE);
-      const key = ['inspectors', 'SP', 'Boituva'];
-      queryClient.setQueryData(key, inspectorsPage([inspector()]));
       const before = read.calls();
 
       await user.click(await button(SAVE));
 
       await status(UPDATED);
       await waitFor(() => expect(read.calls()).toBeGreaterThan(before));
-      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    });
+
+    it('depois de salvar, invalida as listas de avaliadores', async () => {
+      const { user, queryClient } = open();
+      await button(SAVE);
+      const key = ['inspectors', 'SP', 'Boituva'];
+      queryClient.setQueryData(key, inspectorsPage([inspector()]));
+
+      await user.click(await button(SAVE));
+
+      await status(UPDATED);
+      await waitFor(() =>
+        expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true),
+      );
     });
   });
 
@@ -606,6 +701,78 @@ describe('tela do perfil de avaliador', () => {
       }
     });
 
+    it('mostra no campo do preço o preço abaixo do mínimo na criação', async () => {
+      const { user } = open({
+        role: false,
+        create: () => failure(400, 'PRICE_BELOW_MINIMUM', BACK_MIN_PRICE),
+      });
+      await fillAll(user);
+
+      await user.click(await button(CREATE));
+
+      await byText(PRICE_TOO_LOW);
+      expect(textbox('Preço da avaliação')).toHaveAccessibleDescription(
+        PRICE_TOO_LOW,
+      );
+    });
+
+    it('digitar o preço apaga a mensagem do servidor', async () => {
+      const { user } = open({
+        update: () => failure(400, 'PRICE_BELOW_MINIMUM', BACK_MIN_PRICE),
+      });
+      await user.click(await button(SAVE));
+      await byText(PRICE_TOO_LOW);
+
+      await fill(user, 'Preço da avaliação', '200');
+
+      expect(screen.queryByText(PRICE_TOO_LOW)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['POST', false, CREATE],
+      ['PATCH', true, SAVE],
+    ])(
+      'offline, o %s falha na hora e não sai de novo quando a rede volta',
+      async (_method, role, submit) => {
+        const { user, post, patch } = open({
+          role,
+          create: () => HttpResponse.error(),
+          update: () => HttpResponse.error(),
+        });
+        if (role) await button(submit);
+        else await fillAll(user);
+        onTestFinished(() => onlineManager.setOnline(true));
+        act(() => onlineManager.setOnline(false));
+
+        await user.click(await button(submit));
+
+        await alertWith(NETWORK_MESSAGE);
+        act(() => onlineManager.setOnline(true));
+        expect([...post.requests, ...patch.requests]).toHaveLength(1);
+      },
+    );
+
+    it('com a role e sem perfil, o 409 na criação leva à edição', async () => {
+      let exists = false;
+      const { user } = open({
+        load: () =>
+          exists
+            ? myInspectorProfile()
+            : failure(404, 'INSPECTOR_PROFILE_NOT_FOUND'),
+        create: () => {
+          exists = true;
+          return failure(409, 'INSPECTOR_PROFILE_EXISTS');
+        },
+      });
+      await fillAll(user);
+
+      await user.click(await button(CREATE));
+
+      await alertWith('Você já tem perfil de avaliador.');
+      await button(SAVE);
+      await title(EDIT_TITLE);
+    });
+
     it('com perfil já existente, busca o /auth/me, passa à edição e avisa', async () => {
       const { user, me } = open({
         role: false,
@@ -624,8 +791,10 @@ describe('tela do perfil de avaliador', () => {
     it.each([
       [404, 'INSPECTOR_PROFILE_NOT_FOUND'],
       [403, 'FORBIDDEN'],
-    ])('%i no PATCH avisa e busca de novo', async (code, name) => {
-      const { user, me, read } = open({ update: () => failure(code, name) });
+    ])('%i no PATCH avisa e busca de novo', async (httpStatus, code) => {
+      const { user, me, read } = open({
+        update: () => failure(httpStatus, code),
+      });
       await button(SAVE);
       const meBefore = me.calls();
       const readBefore = read.calls();
@@ -704,9 +873,16 @@ describe('tela do perfil de avaliador', () => {
     });
 
     it('não mostra comissão nem repasse', async () => {
-      open();
+      open({
+        profile: myInspectorProfile({
+          basePriceCents: 15000,
+          platformFeeBps: 1000,
+          estimatedPayoutCents: 13500,
+        }),
+      });
 
       await button(SAVE);
+      expect(document.body).not.toHaveTextContent('R$ 135');
       expect(document.body).not.toHaveTextContent(/comissão|repasse/i);
       expect(document.body).not.toHaveTextContent('135');
       expect(document.body).not.toHaveTextContent('10%');
