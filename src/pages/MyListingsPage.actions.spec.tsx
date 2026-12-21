@@ -265,7 +265,7 @@ describe('tela Meus anúncios: ações do anúncio', () => {
     );
 
     it.each(CONFIRMATIONS)(
-      'em "%s", o "Não" tem o foco e as duas respostas descrevem a pergunta',
+      'em "%s", o "Não" tem o foco e as duas respostas descrevem a pergunta e o aviso',
       async (name, question, no, yes) => {
         const { user } = open();
         const civic = await cardOf(FIRST.title);
@@ -274,10 +274,10 @@ describe('tela Meus anúncios: ações do anúncio', () => {
 
         const keep = await button(civic, no);
         expect(keep).toHaveFocus();
-        expect(keep).toHaveAccessibleDescription(question);
+        expect(keep).toHaveAccessibleDescription(`${question} ${WARNING}`);
         expect(
           within(civic).getByRole('button', { name: yes }),
-        ).toHaveAccessibleDescription(question);
+        ).toHaveAccessibleDescription(`${question} ${WARNING}`);
       },
     );
 
@@ -345,6 +345,62 @@ describe('tela Meus anúncios: ações do anúncio', () => {
         }
       },
     );
+
+    it.each([
+      ['PAUSED', 'markSold'],
+      ['PAUSED', 'archive'],
+      ['SOLD', 'archive'],
+    ] as const)(
+      'no status %s, "%s" envia só à rota dela, com o id e o Authorization',
+      async (status, action) => {
+        const { user, requests } = open({
+          pages: [myListingsPage([{ ...FIRST, status }, SECOND])],
+        });
+        const civic = await cardOf(FIRST.title);
+
+        await perform(user, civic, action);
+
+        await noticeBox(CASES[action].notice);
+        expect(requests[action]).toEqual([
+          { id: FIRST.id, authorization: `Bearer ${MARIA.token}` },
+        ]);
+        for (const other of ACTIONS.filter((name) => name !== action)) {
+          expect(requests[other]).toEqual([]);
+        }
+      },
+    );
+
+    it('durante o envio, "Ver anúncio" e "Editar" dos outros cartões continuam habilitados', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { user } = open({
+        respond: {
+          pause: async () => {
+            await gate;
+            return { ...FIRST, status: 'PAUSED' };
+          },
+        },
+      });
+      const first = await cardOf(FIRST.title);
+      const second = await cardOf(SECOND.title);
+
+      await perform(user, first, 'pause');
+
+      await button(first, 'Pausando…');
+      const view = within(second).getByRole('link', { name: 'Ver anúncio' });
+      const edit = within(second).getByRole('link', { name: 'Editar' });
+      expect(view).toBeEnabled();
+      expect(view).toHaveAttribute('href', `/anuncios/${SECOND.id}`);
+      expect(edit).toBeEnabled();
+      expect(edit).toHaveAttribute(
+        'href',
+        `/meus-anuncios/${SECOND.id}/editar`,
+      );
+      release();
+      await noticeBox('Anúncio pausado.');
+    });
 
     it('dois cliques seguidos em "Sim, pausar" enviam uma vez só', async () => {
       const { user, requests } = open();
@@ -568,6 +624,57 @@ describe('tela Meus anúncios: ações do anúncio', () => {
 
         expect(await alertIn(civic)).toHaveTextContent(
           'Este anúncio mudou e esta ação não está mais disponível.',
+        );
+      },
+    );
+
+    it.each(REFRESH)(
+      'num %i %s, com o anúncio num status desconhecido na lista nova, diz que não está mais disponível',
+      async (status, code) => {
+        const { user } = open({
+          pages: [
+            myListingsPage([FIRST, SECOND]),
+            myListingsPage([
+              { ...FIRST, status: 'SUSPENDED' as MyListing['status'] },
+              SECOND,
+            ]),
+          ],
+          respond: { pause: () => failure(status, code) },
+        });
+        const civic = await cardOf(FIRST.title);
+
+        await perform(user, civic, 'pause');
+
+        expect(await alertIn(civic)).toHaveTextContent(
+          'Este anúncio mudou e esta ação não está mais disponível.',
+        );
+      },
+    );
+
+    const REFETCH_FAILURES = [
+      ['a rede cai', () => HttpResponse.error()],
+      ['o back erra', () => failure(500, 'INTERNAL_ERROR')],
+    ] as const;
+
+    it.each(
+      REFRESH.flatMap(([status, code]) =>
+        REFETCH_FAILURES.map(
+          ([name, make]) => [status, code, name, make] as const,
+        ),
+      ),
+    )(
+      'num %i %s, com a busca da lista falhando (%s), avisa que não conseguiu atualizar',
+      async (status, code, _name, make) => {
+        const { user } = open({
+          pages: [myListingsPage([FIRST, SECOND]), make()],
+          respond: { pause: () => failure(status, code) },
+        });
+        const civic = await cardOf(FIRST.title);
+
+        await perform(user, civic, 'pause');
+
+        expect(await alertIn(civic)).toHaveTextContent(
+          'Não foi possível atualizar a lista. Tente de novo.',
         );
       },
     );
