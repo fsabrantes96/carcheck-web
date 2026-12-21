@@ -122,11 +122,11 @@ export function InspectorProfilePage() {
   /** O perfil já existe: busca o usuário (a role) e o perfil do zero. */
   function openProfile() {
     setHasProfile(true);
-    return Promise.all([
-      refreshUser(),
-      // reset, e não invalidate: um "não existe" guardado não vale mais.
-      queryClient.resetQueries({ queryKey: profileKey }),
-    ]);
+    // Sem esperar: a tela não depende da resposta, e a trava de envio ficaria
+    // presa até ela chegar.
+    void refreshUser();
+    // reset, e não invalidate: um "não existe" guardado não vale mais.
+    return queryClient.resetQueries({ queryKey: profileKey });
   }
 
   function handleError(error: Error) {
@@ -135,10 +135,8 @@ export function InspectorProfilePage() {
     setNotice({ type: 'error', message });
     if (hasCode(error, 'INSPECTOR_PROFILE_EXISTS')) return openProfile();
     setHasProfile(false);
-    return Promise.all([
-      refreshUser(),
-      queryClient.invalidateQueries({ queryKey: profileKey }),
-    ]);
+    void refreshUser();
+    return queryClient.invalidateQueries({ queryKey: profileKey });
   }
 
   const create = useMutation({
@@ -194,7 +192,8 @@ export function InspectorProfilePage() {
 
   const creating = !editing || profile.data === null;
   const title = creating ? 'Quero ser avaliador' : 'Meu perfil de avaliador';
-  const name = currentUser?.name.trim() || currentUser?.email || '';
+  // Nunca o e-mail: a prévia mostra o que os compradores veem.
+  const name = currentUser?.name.trim() || 'Seu nome';
 
   function content() {
     if (creating) {

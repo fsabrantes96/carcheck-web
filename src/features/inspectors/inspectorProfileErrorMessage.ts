@@ -13,17 +13,19 @@ const CONFLICT_MESSAGE =
   'Não foi possível salvar agora. Tente de novo em instantes.';
 const VALIDATION_MESSAGE = 'Confira os campos e tente de novo.';
 const GENERIC_MESSAGE = 'Não foi possível salvar o perfil. Tente de novo.';
+// O front não conhece o mínimo: é configuração do back, fora do contrato.
+const PRICE_TOO_LOW_MESSAGE =
+  'O preço está abaixo do mínimo aceito aqui no site.';
 
 /**
  * Mensagem do envio do perfil de avaliador, pelo code. O que não é ApiError é
- * falta de conexão. A do preço abaixo do mínimo é a única mensagem do back que
- * aparece: o mínimo é configuração dele e não está no contrato.
+ * falta de conexão.
  */
 export function inspectorProfileErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return NETWORK_MESSAGE;
-  // Lidos antes: o hasCode é type guard e estreita o error no ramo falso.
-  const { status, message } = error;
-  if (hasCode(error, 'PRICE_BELOW_MINIMUM')) return message;
+  // Lido antes: o hasCode é type guard e estreita o error no ramo falso.
+  const { status } = error;
+  if (hasCode(error, 'PRICE_BELOW_MINIMUM')) return PRICE_TOO_LOW_MESSAGE;
   if (hasCode(error, 'INSPECTOR_PROFILE_EXISTS')) return PROFILE_EXISTS_MESSAGE;
   if (
     hasCode(error, 'INSPECTOR_PROFILE_NOT_FOUND') ||

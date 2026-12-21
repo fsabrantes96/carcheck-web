@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SPECIALTIES, type Specialty } from '../../api/enums';
 import { Button } from '../../components/Button';
 import { ChipButton } from '../../components/ChipButton';
@@ -52,7 +52,7 @@ interface InspectorProfileLayoutProps {
   submittingLabel: string;
   /** Mensagem do último envio, ou null. */
   errorMessage: string | null;
-  /** Mensagem do servidor para o preço, ou null. */
+  /** Mensagem do preço recusado pelo servidor, ou null. */
   priceError: string | null;
   /** Só é chamada com valores que passaram pela validação. */
   onSubmit: (values: InspectorProfileFormValues) => void;
@@ -78,10 +78,19 @@ export function InspectorProfileLayout({
 }: InspectorProfileLayoutProps) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<InspectorProfileFormErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const cityRef = useRef<HTMLFieldSetElement>(null);
   const specialtiesRef = useRef<HTMLFieldSetElement>(null);
   const cityNames = CITIES.map((city) => city.name);
   if (extraCity !== undefined) cityNames.push(extraCity);
+
+  // O erro do servidor chega depois do envio: leva o foco ao campo, como a
+  // validação faz.
+  useEffect(() => {
+    if (priceError === null) return;
+    const field = formRef.current?.elements.namedItem('price');
+    if (field instanceof HTMLElement) field.focus();
+  }, [priceError]);
 
   function change<K extends keyof InspectorProfileFormValues>(
     field: K,
@@ -139,6 +148,7 @@ export function InspectorProfileLayout({
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <form
+        ref={formRef}
         noValidate
         aria-labelledby={labelledBy}
         onSubmit={handleSubmit}
