@@ -1,6 +1,7 @@
 import { FUEL_TYPES, knownOr, TRANSMISSIONS, UNKNOWN } from '../../api/enums';
 import type { components } from '../../api/schema';
 import { lengthInChars } from '../forms/lengthInChars';
+import { parseReaisToCents, priceInputText } from '../forms/money';
 import { LISTINGS_STATE } from './cities';
 
 type CreateListingDto = components['schemas']['CreateListingDto'];
@@ -55,40 +56,23 @@ const MESSAGES = {
 
 // Só dígitos, com ou sem o ponto de milhar no lugar certo.
 const MILEAGE_PATTERN = /^(\d{1,3}(?:\.\d{3})+|\d+)$/;
-const PRICE_PATTERN = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;
-
-function withoutThousands(text: string): number {
-  return Number(text.replaceAll('.', ''));
-}
 
 /** A quilometragem digitada, ou null se ela não vale. */
 export function parseMileageKm(text: string): number | null {
   const match = MILEAGE_PATTERN.exec(text.trim());
   if (!match) return null;
-  const mileage = withoutThousands(match[0]);
+  const mileage = Number(match[0].replaceAll('.', ''));
   return mileage <= MAX_MILEAGE_KM ? mileage : null;
 }
 
-/**
- * O preço digitado em reais, em centavos, ou null se ele não vale. Reais e
- * centavos são convertidos como inteiros, sem erro de arredondamento.
- */
+/** O preço do anúncio, em centavos, ou null se ele não vale. */
 export function parsePriceCents(text: string): number | null {
-  const match = PRICE_PATTERN.exec(text.trim());
-  if (!match) return null;
-  const [, reais = '', cents = ''] = match;
-  const total = withoutThousands(reais) * 100 + Number(cents.padEnd(2, '0'));
+  const total = parseReaisToCents(text);
+  if (total === null) return null;
   return total >= MIN_PRICE_CENTS && total <= MAX_PRICE_CENTS ? total : null;
 }
 
 const NUMBER = new Intl.NumberFormat('pt-BR');
-
-/** "98.900" ou "98.900,50", com reais e centavos separados como inteiros. */
-function priceText(priceCents: number): string {
-  const reais = NUMBER.format(Math.floor(priceCents / 100));
-  const cents = priceCents % 100;
-  return cents === 0 ? reais : `${reais},${String(cents).padStart(2, '0')}`;
-}
 
 /**
  * O anúncio salvo nos valores do formulário. Câmbio ou combustível que o front
@@ -106,7 +90,7 @@ export function listingToFormValues(listing: MyListing): ListingFormValues {
     mileage: vehicle ? NUMBER.format(vehicle.mileageKm) : '',
     transmission: transmission === UNKNOWN ? '' : transmission,
     fuel: fuel === UNKNOWN ? '' : fuel,
-    price: priceText(listing.priceCents),
+    price: priceInputText(listing.priceCents),
     // Uma cidade só com espaços vale como vazia: a pessoa tem que escolher.
     city: listing.city.trim() === '' ? '' : listing.city,
     description: listing.description,

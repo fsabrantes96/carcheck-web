@@ -9,6 +9,7 @@ import {
   knownOr,
   LISTING_STATUSES,
   ROLES,
+  SPECIALTIES,
   TRANSMISSIONS,
 } from './enums';
 
@@ -58,6 +59,7 @@ describe('listas de valores conhecidos', () => {
     ['InspectorSort', INSPECTOR_SORTS, schemas.InspectorSort.enum],
     ['AppointmentSort', APPOINTMENT_SORTS, schemas.AppointmentSort.enum],
     ['ListingStatus', LISTING_STATUSES, schemas.ListingStatus.enum],
+    ['Specialty', SPECIALTIES, schemas.Specialty.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {

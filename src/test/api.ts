@@ -753,6 +753,108 @@ export function respondInspectors(
   return { handler, requests };
 }
 
+export type MyInspectorProfile = Schemas['MyInspectorProfileResponseDto'];
+export type CreateInspectorProfileBody = Schemas['CreateInspectorProfileDto'];
+export type UpdateInspectorProfileBody = Schemas['UpdateInspectorProfileDto'];
+
+/** O próprio perfil de avaliador; o `overrides` troca só os campos do teste. */
+export function myInspectorProfile(
+  overrides: Partial<MyInspectorProfile> = {},
+): MyInspectorProfile {
+  return {
+    ...inspector({
+      name: 'João Lima',
+      bio: 'Mecânico há 15 anos, especialista em câmbio.',
+      specialties: ['ENGINE', 'BRAKES'],
+      city: 'Tatuí',
+      basePriceCents: 15000,
+      serviceRadiusKm: 30,
+      verified: false,
+    }),
+    address: {
+      street: 'Rua das Oficinas',
+      number: '123',
+      complement: 'Galpão 2',
+      neighborhood: 'Centro',
+      zipCode: '18270000',
+    },
+    platformFeeBps: 1000,
+    estimatedPayoutCents: 13500,
+    ...overrides,
+  };
+}
+
+/** A resposta fixa, ou uma função que decide por requisição. */
+type ProfileRespond<T> = T | (() => T | Response | Promise<T | Response>);
+
+/**
+ * GET /inspectors/me, com o Cache-Control no-store do contrato; conta as
+ * chamadas. `respond` é o perfil, ou uma função que decide por requisição e
+ * pode devolver uma Response pronta (erro) ou esperar (delay).
+ */
+export function respondMyInspectorProfile(
+  respond: ProfileRespond<MyInspectorProfile>,
+) {
+  let calls = 0;
+  const handler = http.get<never, never, MyInspectorProfile | ErrorResponse>(
+    `${API_URL}/inspectors/me`,
+    async () => {
+      calls += 1;
+      const result = typeof respond === 'function' ? await respond() : respond;
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+    },
+  );
+  return { handler, calls: () => calls };
+}
+
+/**
+ * POST /inspectors/me; guarda o corpo de cada requisição. `respond` é o perfil
+ * criado (201), ou uma função que pode devolver uma Response pronta (erro) ou
+ * esperar (delay).
+ */
+export function respondCreateInspectorProfile(
+  respond: ProfileRespond<Inspector> = inspector(),
+) {
+  const requests: CreateInspectorProfileBody[] = [];
+  const handler = http.post<
+    never,
+    CreateInspectorProfileBody,
+    Inspector | ErrorResponse
+  >(`${API_URL}/inspectors/me`, async ({ request }) => {
+    requests.push(await request.json());
+    const result = typeof respond === 'function' ? await respond() : respond;
+    return result instanceof Response
+      ? result
+      : HttpResponse.json(result, { status: 201 });
+  });
+  return { handler, requests };
+}
+
+/**
+ * PATCH /inspectors/me; guarda o corpo de cada requisição. `respond` é o
+ * perfil salvo (200), ou uma função que pode devolver uma Response pronta
+ * (erro) ou esperar (delay).
+ */
+export function respondUpdateInspectorProfile(
+  respond: ProfileRespond<Inspector> = inspector(),
+) {
+  const requests: UpdateInspectorProfileBody[] = [];
+  const handler = http.patch<
+    never,
+    UpdateInspectorProfileBody,
+    Inspector | ErrorResponse
+  >(`${API_URL}/inspectors/me`, async ({ request }) => {
+    requests.push(await request.json());
+    const result = typeof respond === 'function' ? await respond() : respond;
+    return result instanceof Response ? result : HttpResponse.json(result);
+  });
+  return { handler, requests };
+}
+
 /** Id, days e Authorization de uma requisição aos horários livres. */
 export interface SlotsRequest {
   id: string;

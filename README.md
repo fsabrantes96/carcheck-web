@@ -14,6 +14,7 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Anúncios: ver os meus e criar (`/meus-anuncios`)
 - [x] Anúncios: editar (`/meus-anuncios/:id/editar`)
 - [x] Anúncios: pausar, reativar, marcar como vendido e arquivar
+- [x] Perfil de avaliador: criar e editar (`/perfil-avaliador`)
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos

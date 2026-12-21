@@ -1,7 +1,9 @@
 import { Button } from '../components/Button';
 import { ButtonLink } from '../components/ButtonLink';
+import { TextLink } from '../components/TextLink';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { useLogout } from '../features/auth/useLogout';
+import { INSPECTOR_PROFILE_PATH } from '../features/inspectors/inspectorProfilePaths';
 
 export function HomePage() {
   // Rota protegida: o RequireAuth só renderiza esta página com o usuário
@@ -15,6 +17,15 @@ export function HomePage() {
       <h1 className="text-title-1 text-ink">CarCheck</h1>
       {displayName && (
         <p className="text-body text-ink-muted">Olá, {displayName}</p>
+      )}
+      {currentUser && (
+        <div>
+          <TextLink to={INSPECTOR_PROFILE_PATH}>
+            {currentUser.roles.includes('INSPECTOR')
+              ? 'Meu perfil de avaliador'
+              : 'Quero ser avaliador'}
+          </TextLink>
+        </div>
       )}
       <div className="flex gap-3">
         <ButtonLink to="/anuncios">Ver anúncios</ButtonLink>
