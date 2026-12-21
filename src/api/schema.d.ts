@@ -341,6 +341,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAppointmentReport"];
+        put?: never;
+        post: operations["submitAppointmentReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -349,7 +365,7 @@ export interface components {
          * @description Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING";
+        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND";
         ErrorResponseDto: {
             /**
              * @description Status HTTP
@@ -817,7 +833,7 @@ export interface components {
          * @description Ação sobre o agendamento. A lista pode crescer; trate valor desconhecido sem quebrar.
          * @enum {string}
          */
-        AppointmentAction: "ACCEPT" | "DECLINE" | "CONFIRM" | "CANCEL" | "SELLER_ACCEPT" | "SELLER_DECLINE";
+        AppointmentAction: "ACCEPT" | "DECLINE" | "CONFIRM" | "CANCEL" | "SELLER_ACCEPT" | "SELLER_DECLINE" | "COMPLETE_WITH_REPORT";
         BuyerAppointmentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -841,7 +857,7 @@ export interface components {
             meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
-            /** @description Ações que quem chama pode executar agora */
+            /** @description Ações que quem chama pode executar agora. COMPLETE_WITH_REPORT (enviar o laudo) aparece ao avaliador em todo ACCEPTED, mas o envio só é aceito a partir do startsAt */
             availableActions: components["schemas"]["AppointmentAction"][];
             /** Format: date-time */
             createdAt: string;
@@ -876,7 +892,7 @@ export interface components {
             meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
-            /** @description Ações que quem chama pode executar agora */
+            /** @description Ações que quem chama pode executar agora. COMPLETE_WITH_REPORT (enviar o laudo) aparece ao avaliador em todo ACCEPTED, mas o envio só é aceito a partir do startsAt */
             availableActions: components["schemas"]["AppointmentAction"][];
             /** Format: date-time */
             createdAt: string;
@@ -909,7 +925,7 @@ export interface components {
             meetingArea: components["schemas"]["AppointmentMeetingAreaDto"] | null;
             /** @description Quem encerrou (recusa, cancelamento ou expiração) */
             endedBy: components["schemas"]["AppointmentActor"] | null;
-            /** @description Ações que quem chama pode executar agora */
+            /** @description Ações que quem chama pode executar agora. COMPLETE_WITH_REPORT (enviar o laudo) aparece ao avaliador em todo ACCEPTED, mas o envio só é aceito a partir do startsAt */
             availableActions: components["schemas"]["AppointmentAction"][];
             /** Format: date-time */
             createdAt: string;
@@ -960,6 +976,42 @@ export interface components {
             total: number;
             page: number;
             limit: number;
+        };
+        /**
+         * @description Item avaliado no laudo. A lista pode crescer; trate valor desconhecido sem quebrar.
+         * @enum {string}
+         */
+        InspectionItem: "ENGINE" | "BODYWORK_PAINT" | "SUSPENSION_BRAKES" | "DOCUMENTS";
+        /**
+         * @description Resultado de um item do laudo. A lista pode crescer; trate valor desconhecido sem quebrar.
+         * @enum {string}
+         */
+        InspectionResult: "OK" | "ATTENTION" | "PROBLEM";
+        InspectionReportItemDto: {
+            item: components["schemas"]["InspectionItem"];
+            result: components["schemas"]["InspectionResult"];
+            /** @description Observação do item: obrigatória em ATTENTION e PROBLEM; em OK é opcional, e ausente, null ou vazia vira null */
+            note?: string | null;
+        };
+        SubmitInspectionReportDto: {
+            /** @description Um de cada item avaliado, em qualquer ordem, sem repetir */
+            items: components["schemas"]["InspectionReportItemDto"][];
+            /** @description Parecer final do avaliador */
+            conclusion: string;
+        };
+        InspectionReportItemResponseDto: {
+            item: components["schemas"]["InspectionItem"];
+            result: components["schemas"]["InspectionResult"];
+            note: string | null;
+        };
+        InspectionReportResponseDto: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** @description Os itens avaliados, sempre na ordem do enum InspectionItem */
+            items: components["schemas"]["InspectionReportItemResponseDto"][];
+            conclusion: string;
+            /** Format: date-time */
+            submittedAt: string;
         };
         AppointmentResponseDto: components["schemas"]["BuyerAppointmentResponseDto"] | components["schemas"]["SellerAppointmentResponseDto"] | components["schemas"]["InspectorAppointmentResponseDto"];
     };
@@ -3013,6 +3065,182 @@ export interface operations {
             };
             /** @description Estado não permite (ex.: já pago ou encerrado, ou o vendedor em AWAITING_SELLER, que recusa em vez de cancelar), prazo expirado ou estado mudou */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getAppointmentReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O laudo, igual para os três participantes */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionReportResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Agendamento não encontrado (ou você não participa dele), ou laudo ainda não enviado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    submitAppointmentReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitInspectionReportDto"];
+            };
+        };
+        responses: {
+            /** @description Laudo enviado (ACCEPTED → COMPLETED); não pode ser alterado depois */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectorAppointmentResponseDto"];
+                };
+            };
+            /** @description Dados inválidos (lista em errors), corpo malformado ou Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Você não pode enviar o laudo deste agendamento (só o avaliador) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Agendamento não encontrado (ou você não participa dele) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Estado não permite (só em ACCEPTED), envio antes do início da avaliação ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };
