@@ -317,6 +317,33 @@ describe('tela Meus agendamentos: avaliador', () => {
     });
   });
 
+  describe('perfil de avaliador', () => {
+    const PROFILE_LINK = 'Meu perfil de avaliador';
+
+    it('a aba do avaliador tem o link "Meu perfil de avaliador"', async () => {
+      open(INSPECTOR_PATH);
+      await card('Honda Civic');
+
+      const profile = await present(() =>
+        screen.queryByRole('link', { name: PROFILE_LINK }),
+      );
+      expect(profile).toHaveAttribute('href', '/perfil-avaliador');
+    });
+
+    it.each([
+      ['do comprador', PATH],
+      ['do vendedor', '/agendamentos?visao=vendedor'],
+    ])('a aba %s não tem o link do perfil', async (_, path) => {
+      open(path, appointmentsPage([]));
+
+      await tab(INSPECTOR_TAB);
+
+      expect(
+        screen.queryByRole('link', { name: PROFILE_LINK }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe('lista', () => {
     it('descarta o item de outro papel', async () => {
       open(

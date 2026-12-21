@@ -11,6 +11,10 @@ export type Transmission = Schemas['Transmission'];
 export type InspectorSort = Schemas['InspectorSort'];
 export type AppointmentSort = Schemas['AppointmentSort'];
 export type ListingStatus = Schemas['ListingStatus'];
+export type Specialty = Schemas['Specialty'];
+
+// Provisório.
+export const SPECIALTIES: readonly Specialty[] = [];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
