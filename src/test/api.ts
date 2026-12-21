@@ -391,6 +391,80 @@ export function respondUpdateListing(
   return { handler, requests };
 }
 
+type ListingActionRespond =
+  | MyListing
+  | ((
+      request: ListingRequest,
+    ) => MyListing | Response | Promise<MyListing | Response>);
+
+/**
+ * POST /listings/{id}/pause, /activate ou /mark-sold; guarda o id e o
+ * Authorization de cada requisição. `respond` é o anúncio devolvido (200), ou
+ * uma função que decide por requisição e pode devolver uma Response pronta
+ * (erro) ou esperar (delay).
+ */
+function respondListingAction(
+  route: 'pause' | 'activate' | 'mark-sold',
+  respond: ListingActionRespond,
+) {
+  const requests: ListingRequest[] = [];
+  const handler = http.post<{ id: string }, never, MyListing | ErrorResponse>(
+    `${API_URL}/listings/:id/${route}`,
+    async ({ params, request }) => {
+      const received: ListingRequest = {
+        id: params.id,
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
+/** POST /listings/{id}/pause (ACTIVE → PAUSED). */
+export function respondPauseListing(respond: ListingActionRespond) {
+  return respondListingAction('pause', respond);
+}
+
+/** POST /listings/{id}/activate (PAUSED → ACTIVE). */
+export function respondActivateListing(respond: ListingActionRespond) {
+  return respondListingAction('activate', respond);
+}
+
+/** POST /listings/{id}/mark-sold (ACTIVE ou PAUSED → SOLD). */
+export function respondMarkListingSold(respond: ListingActionRespond) {
+  return respondListingAction('mark-sold', respond);
+}
+
+/**
+ * DELETE /listings/{id} (arquivar); guarda o id e o Authorization de cada
+ * requisição. Sem `respond`, responde 204; `respond` pode devolver uma
+ * Response pronta (erro), `undefined` para o 204, ou esperar (delay).
+ */
+export function respondArchiveListing(
+  respond: (
+    request: ListingRequest,
+  ) => Response | undefined | Promise<Response | undefined> = () => undefined,
+) {
+  const requests: ListingRequest[] = [];
+  const handler = http.delete<{ id: string }, never, ErrorResponse | null>(
+    `${API_URL}/listings/:id`,
+    async ({ params, request }) => {
+      const received: ListingRequest = {
+        id: params.id,
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result = await respond(received);
+      return result ?? new HttpResponse(null, { status: 204 });
+    },
+  );
+  return { handler, requests };
+}
+
 /**
  * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
  * o corpo e o Authorization de cada requisição.
