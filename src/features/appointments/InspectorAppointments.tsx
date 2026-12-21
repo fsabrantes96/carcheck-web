@@ -3,6 +3,7 @@ import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { TextLink } from '../../components/TextLink';
 import { AGENDA_PATH } from '../agenda/agendaPaths';
+import { INSPECTOR_PROFILE_PATH } from '../inspectors/inspectorProfilePaths';
 import { appointmentsErrorMessage } from './appointmentsErrorMessage';
 import {
   APPOINTMENTS_LIMIT,
@@ -97,7 +98,12 @@ export function InspectorAppointments() {
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="flex flex-col gap-5">
-        <TextLink to={AGENDA_PATH}>Ver minha agenda</TextLink>
+        <div className="flex flex-wrap gap-4">
+          <TextLink to={AGENDA_PATH}>Ver minha agenda</TextLink>
+          <TextLink to={INSPECTOR_PROFILE_PATH}>
+            Meu perfil de avaliador
+          </TextLink>
+        </div>
 
         {outcome?.type === 'success' && (
           <p

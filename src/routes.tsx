@@ -4,6 +4,7 @@ import { AGENDA_PATH } from './features/agenda/agendaPaths';
 import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths';
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
+import { INSPECTOR_PROFILE_PATH } from './features/inspectors/inspectorProfilePaths';
 import {
   LISTINGS_PATH,
   REQUEST_EVALUATION_SEGMENT,
@@ -16,6 +17,7 @@ import {
 import { AgendaPage } from './pages/AgendaPage';
 import { EditListingPage } from './pages/EditListingPage';
 import { HomePage } from './pages/HomePage';
+import { InspectorProfilePage } from './pages/InspectorProfilePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -38,6 +40,7 @@ export const routes: RouteObject[] = [
           { path: '/', element: <HomePage /> },
           { path: MY_APPOINTMENTS_PATH, element: <MyAppointmentsPage /> },
           { path: AGENDA_PATH, element: <AgendaPage /> },
+          { path: INSPECTOR_PROFILE_PATH, element: <InspectorProfilePage /> },
           { path: MY_LISTINGS_PATH, element: <MyListingsPage /> },
           { path: NEW_LISTING_PATH, element: <NewListingPage /> },
           {

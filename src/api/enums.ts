@@ -13,9 +13,6 @@ export type AppointmentSort = Schemas['AppointmentSort'];
 export type ListingStatus = Schemas['ListingStatus'];
 export type Specialty = Schemas['Specialty'];
 
-// Provisório.
-export const SPECIALTIES: readonly Specialty[] = [];
-
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
  * Os enums de resposta e o ErrorCode são abertos no contrato ("a lista pode
@@ -91,6 +88,16 @@ export const LISTING_STATUSES = allValues<ListingStatus>()([
   'SOLD',
   'PAUSED',
   'ARCHIVED',
+]);
+
+export const SPECIALTIES = allValues<Specialty>()([
+  'ENGINE',
+  'TRANSMISSION',
+  'SUSPENSION',
+  'BRAKES',
+  'ELECTRICAL',
+  'BODYWORK',
+  'AIR_CONDITIONING',
 ]);
 
 /**
