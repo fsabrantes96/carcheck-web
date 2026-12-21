@@ -44,6 +44,12 @@ describe('knownOr', () => {
       expect(knownOr(action, APPOINTMENT_ACTIONS)).toBe(action);
     },
   );
+
+  it('reconhece a ação COMPLETE_WITH_REPORT de concluir com o laudo', () => {
+    expect(knownOr('COMPLETE_WITH_REPORT', APPOINTMENT_ACTIONS)).toBe(
+      'COMPLETE_WITH_REPORT',
+    );
+  });
 });
 
 describe('listas de valores conhecidos', () => {
