@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { api, unwrap } from '../../api/client';
 import {
+  LIST_REFRESH_FAILED_MESSAGE,
   LISTING_GONE_MESSAGE,
   listingActionFailure,
   listingSuccessMessage,
@@ -118,8 +119,13 @@ export function useListingActions() {
         finish({ type: 'error', id, message: failure.message });
         return;
       }
-      // Se a busca nova falhar, fica a lista anterior, e a mensagem é a dela.
       await refreshList();
+      // Se a busca nova falhou, a lista é a anterior: decidir por ela diria
+      // "a lista foi atualizada" sem ser verdade.
+      if (queryClient.getQueryState(queryKey)?.status === 'error') {
+        finish({ type: 'error', id, message: LIST_REFRESH_FAILED_MESSAGE });
+        return;
+      }
       const listed = queryClient
         .getQueryData(queryKey)
         ?.items.find((item) => item.id === id);

@@ -94,8 +94,11 @@ export function MyListingCard({
       ? actions.confirming
       : null;
   const confirmation = confirming === null ? null : CONFIRMATIONS[confirming];
-  // Descreve os botões: o foco vai direto para um deles.
+  // Descrevem os botões (a pergunta e o aviso, nessa ordem): o foco vai
+  // direto para um deles.
   const questionId = useId();
+  const warningId = useId();
+  const describedBy = `${questionId} ${warningId}`;
 
   return (
     <article className="flex h-full flex-col items-start gap-1.5 rounded-2xl border border-line bg-card p-4">
@@ -176,13 +179,15 @@ export function MyListingCard({
           <p id={questionId} className="text-body text-ink">
             {confirmation.question}
           </p>
-          <p className="text-caption text-ink-muted">{WARNING}</p>
+          <p id={warningId} className="text-caption text-ink-muted">
+            {WARNING}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
               autoFocus
-              aria-describedby={questionId}
+              aria-describedby={describedBy}
               disabled={actions.busy}
               onClick={actions.onKeep}
             >
@@ -190,7 +195,7 @@ export function MyListingCard({
             </Button>
             <Button
               size="sm"
-              aria-describedby={questionId}
+              aria-describedby={describedBy}
               disabled={actions.busy}
               onClick={() => actions.onRun(confirming)}
             >

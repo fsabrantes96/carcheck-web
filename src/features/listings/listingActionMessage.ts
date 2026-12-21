@@ -26,6 +26,10 @@ const PAID_MESSAGE =
 const CONFLICT_MESSAGE =
   'Não foi possível concluir agora. Tente de novo em instantes.';
 
+/** No cartão, quando a busca da lista, depois do erro, também falhou. */
+export const LIST_REFRESH_FAILED_MESSAGE =
+  'Não foi possível atualizar a lista. Tente de novo.';
+
 /** O aviso do topo, quando o anúncio saiu da lista depois do erro. */
 export const LISTING_GONE_MESSAGE = 'Não encontramos este anúncio.';
 
