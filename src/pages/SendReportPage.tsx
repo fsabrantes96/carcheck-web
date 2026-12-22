@@ -55,8 +55,9 @@ export function SendReportPage() {
     !notFound && data !== undefined ? reportAccess(data, dataUpdatedAt) : null;
 
   // O formulário estava na tela no commit anterior: se uma mensagem toma o
-  // lugar dele, foi um envio que falhou, e o foco que estava nele se perdeu.
-  // Abrir a tela direto numa mensagem não move o foco.
+  // lugar dele (um envio que falhou ou uma busca nova), o foco que estava
+  // nele se perdeu. O ref da mensagem roda antes deste efeito, então ainda
+  // lê o valor anterior. Abrir a tela direto numa mensagem não move o foco.
   const formShown = useRef(false);
   useEffect(() => {
     formShown.current = access?.kind === 'form';

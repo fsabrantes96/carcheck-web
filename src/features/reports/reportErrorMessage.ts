@@ -38,10 +38,13 @@ export function reportSendFailure(error: unknown): ReportFailure {
   }
   // Lido antes: o hasCode é type guard e estreita o error no ramo falso.
   const { status } = error;
+  // Um 404 de code desconhecido também busca de novo: o agendamento pode ter
+  // deixado de existir para quem envia, como na leitura da tela.
   if (
     hasCode(error, 'INVALID_STATE') ||
     hasCode(error, 'STATE_CHANGED') ||
-    hasCode(error, 'APPOINTMENT_NOT_FOUND')
+    hasCode(error, 'APPOINTMENT_NOT_FOUND') ||
+    status === 404
   ) {
     return { message: REPORT_CHANGED_MESSAGE, refresh: true };
   }
