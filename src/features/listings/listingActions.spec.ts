@@ -2,27 +2,29 @@
 import { listingButtons } from './listingActions';
 
 describe('listingButtons', () => {
-  it('no anúncio ativo, são ver, editar, pausar, vender e excluir, nessa ordem', () => {
+  it('no anúncio ativo, são ver, editar, fotos, pausar, vender e excluir, nessa ordem', () => {
     expect(listingButtons('ACTIVE')).toEqual([
       'view',
       'edit',
+      'photos',
       'pause',
       'markSold',
       'archive',
     ]);
   });
 
-  it('no anúncio pausado, são editar, reativar, vender e excluir, nessa ordem', () => {
+  it('no anúncio pausado, são editar, fotos, reativar, vender e excluir, nessa ordem', () => {
     expect(listingButtons('PAUSED')).toEqual([
       'edit',
+      'photos',
       'activate',
       'markSold',
       'archive',
     ]);
   });
 
-  it('no anúncio vendido, são editar e excluir', () => {
-    expect(listingButtons('SOLD')).toEqual(['edit', 'archive']);
+  it('no anúncio vendido, são editar, fotos e excluir', () => {
+    expect(listingButtons('SOLD')).toEqual(['edit', 'photos', 'archive']);
   });
 
   it('no anúncio arquivado, não há botão', () => {

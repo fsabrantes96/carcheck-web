@@ -9,6 +9,11 @@ export function editListingPath(id: string): string {
   return `${MY_LISTINGS_PATH}/${id}/editar`;
 }
 
+/** A tela de fotos de um anúncio próprio. */
+export function listingPhotosPath(id: string): string {
+  return id && '';
+}
+
 /** State da navegação do formulário para a lista, depois de salvar. */
 export const UPDATED_STATE = { updated: true } as const;
 

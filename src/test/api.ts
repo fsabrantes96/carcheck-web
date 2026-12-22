@@ -466,6 +466,106 @@ export function respondArchiveListing(
   return { handler, requests };
 }
 
+export type ListingPhoto = Schemas['ListingPhotoResponseDto'];
+
+/** A foto `n` de um anúncio, com URLs de outra origem, como as do back. */
+export function photo(n: number): ListingPhoto {
+  const id = `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  return {
+    id,
+    width: 1600,
+    height: 1200,
+    cardUrl: `http://localhost:3000/photos/${id}/card`,
+    fullUrl: `http://localhost:3000/photos/${id}/full`,
+  };
+}
+
+/**
+ * O que chegou num POST /listings/{id}/photos. O nome do arquivo chega "blob":
+ * os testes identificam cada um pelo tamanho ou pelo tipo.
+ */
+export interface UploadPhotoRequest {
+  id: string;
+  size: number;
+  type: string;
+  fields: string[];
+  contentType: string | null;
+  authorization: string | null;
+}
+
+/**
+ * POST /listings/{id}/photos; `respond` é o anúncio devolvido (201), ou uma
+ * Response pronta (erro).
+ */
+export function respondUploadPhoto(
+  respond: (
+    request: UploadPhotoRequest,
+  ) => MyListing | Response | Promise<MyListing | Response>,
+) {
+  const requests: UploadPhotoRequest[] = [];
+  const handler = http.post<{ id: string }>(
+    `${API_URL}/listings/:id/photos`,
+    async ({ params, request }) => {
+      const form = await request.formData();
+      const file = form.get('file') as File;
+      const received: UploadPhotoRequest = {
+        id: params.id,
+        size: file.size,
+        type: file.type,
+        fields: [...form.keys()],
+        contentType: request.headers.get('Content-Type'),
+        authorization: request.headers.get('Authorization'),
+      };
+      requests.push(received);
+      const result = await respond(received);
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, { status: 201 });
+    },
+  );
+  return { handler, requests };
+}
+
+/** PUT /listings/{id}/photos/order; guarda os ids de cada requisição. */
+export function respondReorderPhotos(
+  respond: (
+    photoIds: string[],
+  ) => Response | MyListing | Promise<Response | MyListing>,
+) {
+  const requests: string[][] = [];
+  const handler = http.put<{ id: string }, Schemas['ReorderListingPhotosDto']>(
+    `${API_URL}/listings/:id/photos/order`,
+    async ({ request }) => {
+      const { photoIds } = await request.json();
+      requests.push(photoIds);
+      const result = await respond(photoIds);
+      return result instanceof Response ? result : HttpResponse.json(result);
+    },
+  );
+  return { handler, requests };
+}
+
+/**
+ * DELETE /listings/{id}/photos/{photoId}; guarda o id da foto de cada
+ * requisição. `undefined` responde 204.
+ */
+export function respondDeletePhoto(
+  respond: (
+    photoId: string,
+  ) => Response | undefined | Promise<Response | undefined> = () => undefined,
+) {
+  const requests: string[] = [];
+  const handler = http.delete<{ id: string; photoId: string }>(
+    `${API_URL}/listings/:id/photos/:photoId`,
+    async ({ params }) => {
+      requests.push(params.photoId);
+      const result = await respond(params.photoId);
+      return result ?? new HttpResponse(null, { status: 204 });
+    },
+  );
+  return { handler, requests };
+}
+
 /**
  * POST /auth/register que cria sempre a mesma conta (201, sem token); guarda
  * o corpo e o Authorization de cada requisição.
