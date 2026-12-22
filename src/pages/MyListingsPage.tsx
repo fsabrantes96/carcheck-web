@@ -9,7 +9,6 @@ import { focusOnMount } from '../features/appointments/focusOnMount';
 import { MyListingCard } from '../features/listings/MyListingCard';
 import { useListingActions } from '../features/listings/useListingActions';
 import {
-  isPublishedState,
   isUpdatedState,
   NEW_LISTING_PATH,
 } from '../features/listings/myListingsPaths';
@@ -24,13 +23,6 @@ function NewListingButton() {
   return <ButtonLink to={NEW_LISTING_PATH}>Novo anúncio</ButtonLink>;
 }
 
-/** O aviso de quem chegou do formulário, ou null numa visita direta. */
-function arrivalNotice(state: unknown): string | null {
-  if (isPublishedState(state)) return 'Anúncio publicado.';
-  if (isUpdatedState(state)) return 'Anúncio atualizado.';
-  return null;
-}
-
 const NOTICE_CLASS =
   'rounded-xl p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -40,8 +32,8 @@ export function MyListingsPage() {
   const { data, error, isError, isPending, isFetching, refetch } =
     useQuery(myListingsQuery());
   const actions = useListingActions();
-  // O aviso de quem chegou do formulário some na primeira ação.
-  const notice = actions.touched ? null : arrivalNotice(location.state);
+  // O aviso de quem chegou da edição some na primeira ação.
+  const updated = !actions.touched && isUpdatedState(location.state);
   const { outcome } = actions;
 
   return (
@@ -53,14 +45,14 @@ export function MyListingsPage() {
           <NewListingButton />
         </div>
 
-        {notice !== null && (
+        {updated && (
           <p
             role="status"
             tabIndex={-1}
             ref={focusOnMount}
             className={`${NOTICE_CLASS} bg-verified-soft`}
           >
-            {notice}
+            Anúncio atualizado.
           </p>
         )}
 

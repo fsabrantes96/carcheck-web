@@ -1,3 +1,5 @@
+// Limites copiados do back, sem conferência automática: o contrato só os cita em
+// texto (risco 29 do audit).
 export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const PHOTO_TYPES: readonly string[] = [
@@ -19,11 +21,36 @@ export interface PhotoFailure {
   reason: string;
 }
 
+export const TOO_BIG_REASON = 'A foto passa de 10 MB.';
+
+/** Por que o arquivo não pode ser enviado, ou null se pode. */
+function refusal(file: File): string | null {
+  // Tipo vazio passa: o navegador não soube dizer, e o back decide pelo
+  // conteúdo.
+  if (file.type !== '' && !PHOTO_TYPES.includes(file.type)) {
+    return 'Use uma foto JPEG, PNG ou WebP.';
+  }
+  if (file.size === 0) return 'O arquivo está vazio.';
+  if (file.size > MAX_PHOTO_BYTES) return TOO_BIG_REASON;
+  return null;
+}
+
+/**
+ * Separa a escolha no que segue para o envio, até `slots` arquivos e na ordem
+ * dela, e no que fica de fora. O recusado não ocupa vaga.
+ */
 export function selectPhotos(
   files: readonly File[],
   slots: number,
 ): { send: PickedPhoto[]; failures: PhotoFailure[] } {
-  void files;
-  void slots;
-  return { send: [], failures: [] };
+  const send: PickedPhoto[] = [];
+  const failures: PhotoFailure[] = [];
+  files.forEach((file, index) => {
+    const reason =
+      refusal(file) ??
+      (send.length < slots ? null : 'Não coube: o máximo é de 10 fotos.');
+    if (reason === null) send.push({ index, file });
+    else failures.push({ index, name: file.name, reason });
+  });
+  return { send, failures };
 }

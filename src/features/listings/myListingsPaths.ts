@@ -11,7 +11,7 @@ export function editListingPath(id: string): string {
 
 /** A tela de fotos de um anúncio próprio. */
 export function listingPhotosPath(id: string): string {
-  return id && '';
+  return `${MY_LISTINGS_PATH}/${id}/fotos`;
 }
 
 /** State da navegação do formulário para a lista, depois de salvar. */
