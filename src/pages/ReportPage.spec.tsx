@@ -661,6 +661,35 @@ describe('tela Ver laudo', () => {
     );
 
     it.each(QUERIES)(
+      'com a consulta %s já carregada, uma busca nova dela que falha não vira erro enquanto a outra carrega',
+      async (loaded) => {
+        const other = loaded === 'detail' ? 'report' : 'detail';
+        const key = loaded === 'detail' ? DETAIL_KEY : REPORT_KEY;
+        const { user, queryClient, setDetail, setReport } = open(
+          only(other, () => failure(500, 'INTERNAL_ERROR')),
+        );
+        await alertBox();
+        const retry = screen.getByRole('button', { name: RETRY });
+        await waitFor(() => expect(retry).toBeEnabled());
+        const setLoaded = loaded === 'detail' ? setDetail : setReport;
+        const setOther = loaded === 'detail' ? setReport : setDetail;
+        setLoaded(() => failure(500, 'INTERNAL_ERROR'));
+        setOther(never);
+
+        await user.click(retry);
+        await waitFor(() => {
+          const state = queryClient.getQueryState(key);
+          expect(state?.status).toBe('error');
+          expect(state?.data).toBeDefined();
+        });
+
+        expect(screen.getByText('Carregando…')).toBeVisible();
+        expect(screen.queryByRole('alert')).toBeNull();
+        await queryClient.cancelQueries();
+      },
+    );
+
+    it.each(QUERIES)(
       'mostra "Carregando…" enquanto só a consulta %s não respondeu',
       async (query) => {
         const { queryClient, detailRequests, reportRequests } = open(
