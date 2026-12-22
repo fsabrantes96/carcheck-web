@@ -45,7 +45,7 @@ const PATH = `/meus-anuncios/${ID}/fotos`;
 const DETAIL_KEY = ['listings', 'mine', ID];
 const UNCONFIRMED =
   'Não deu para confirmar. Confira as fotos antes de enviar de novo.';
-const NO_ROOM = 'Não coube: o máximo é de 10 fotos.';
+const NO_ROOM = 'Não enviada: só cabiam mais 2 fotos.';
 const NOT_SENT = 'Não enviada.';
 
 /** `count` fotos já gravadas: photo(1) até photo(count). */
@@ -360,7 +360,7 @@ describe('tela Fotos do anúncio: envio', () => {
       [400, 'INVALID_PHOTO', 'O servidor não aceitou esta imagem.'],
       [400, 'VALIDATION_FAILED', 'O servidor não aceitou esta imagem.'],
       [400, 'INVALID_BODY', 'O servidor não aceitou esta imagem.'],
-      [413, 'PAYLOAD_TOO_LARGE', 'A foto passa de 10 MB.'],
+      [413, 'PAYLOAD_TOO_LARGE', 'O servidor recusou a foto pelo tamanho.'],
     ])(
       'num %i %s, registra e segue para a próxima',
       async (status, code, reason) => {
@@ -603,6 +603,9 @@ describe('tela Fotos do anúncio: envio', () => {
           size === 12 ? failure(401, 'UNAUTHENTICATED') : state.save(),
       });
 
+      await picker();
+      queryClient.setQueryData(['listings', 'mine'], myListingsPage([]));
+
       await choose(user, file(11), file(12), file(13));
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
@@ -610,6 +613,82 @@ describe('tela Fotos do anúncio: envio', () => {
       expect(sizes()).toEqual([11, 12]);
       expect(queryClient.getQueryData(DETAIL_KEY)).toBeUndefined();
       expect(queryClient.getQueryData(['listings', 'mine'])).toBeUndefined();
+    });
+
+    it('dois envios no mesmo instante fazem uma fila só', async () => {
+      const { sizes } = open();
+      const input = await picker();
+      const pick = (chosen: File) =>
+        fireEvent.change(input, { target: { files: [chosen] } });
+
+      act(() => {
+        pick(file(11));
+        pick(file(12));
+      });
+
+      await byText('1 foto adicionada.');
+      expect(sizes()).toEqual([11]);
+    });
+
+    it.each([
+      ['rede', () => HttpResponse.error()],
+      ['5xx', () => failure(500, 'INTERNAL_ERROR')],
+    ])(
+      'envio com erro de %s e a busca do fim falhando pede para recarregar',
+      async (_, respond) => {
+        let broken = false;
+        const { user } = open({
+          read: () => (broken ? HttpResponse.error() : null),
+          upload: () => {
+            broken = true;
+            return respond();
+          },
+        });
+
+        await choose(user, file(11));
+
+        expect(await failures()).toEqual([
+          '11.jpg: Não deu para confirmar. Recarregue a página e confira as fotos antes de enviar de novo.',
+        ]);
+      },
+    );
+  });
+
+  describe('o que o leitor de tela ouve', () => {
+    const live = () => present(() => screen.queryByRole('status'));
+
+    it('o andamento aparece na mesma região, montada antes do envio', async () => {
+      const gate = deferred();
+      const { user } = open({
+        upload: async (current) => {
+          await gate.promise;
+          return current.save();
+        },
+      });
+      await picker();
+      const region = await live();
+      expect(region).toBeEmptyDOMElement();
+
+      await choose(user, file(11));
+
+      await waitFor(() => expect(region).toHaveTextContent('Enviando 1 de 1…'));
+      expect(region).not.toHaveClass('sr-only');
+      gate.release();
+      await byText('1 foto adicionada.');
+    });
+
+    it('no sucesso parcial, a contagem aparece na região, sem o foco', async () => {
+      open();
+      const user = userEvent.setup({ applyAccept: false });
+      await picker();
+      const region = await live();
+
+      await choose(user, file(11), file(12, 'x.gif', 'image/gif'));
+
+      await waitFor(() =>
+        expect(region).toHaveTextContent('1 foto adicionada.'),
+      );
+      expect(document.activeElement).toBe(await alertBox());
     });
   });
 });

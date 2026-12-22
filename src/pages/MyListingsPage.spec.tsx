@@ -323,14 +323,6 @@ describe('tela Meus anúncios', () => {
       },
     );
 
-    it('numa visita direta, não mostra "Anúncio publicado."', async () => {
-      open();
-
-      await card();
-
-      expect(screen.queryByText('Anúncio publicado.')).toBeNull();
-    });
-
     it('numa visita direta, não mostra "Anúncio atualizado."', async () => {
       open();
 

@@ -13,11 +13,13 @@ import { loginPathFrom } from '../features/auth/safeRedirect';
 import { PUBLISHED_STATE } from '../features/listings/myListingsPaths';
 import {
   errorBody,
+  listingsPage,
   MARIA,
   myListing,
   myListingsPage,
   photo,
   respondDeletePhoto,
+  respondListings,
   respondMe,
   respondMyListing,
   respondMyListings,
@@ -336,6 +338,141 @@ describe('tela Fotos do anúncio', () => {
       await alertBox();
 
       expect(screen.queryByText(PUBLISHED)).not.toBeNull();
+    });
+
+    it('numa visita direta, não mostra o aviso de publicação', async () => {
+      open();
+
+      await shows(1, 2, 3);
+
+      expect(screen.queryByText(PUBLISHED)).toBeNull();
+    });
+  });
+
+  describe('o que o leitor de tela ouve na capa e no apagar', () => {
+    const live = () => present(() => screen.queryByRole('status'));
+
+    it('diz "Trocando a capa…" na região já montada, só para o leitor', async () => {
+      const gate = deferred();
+      const { user } = open({
+        reorder: async (state, ids) => {
+          await gate.promise;
+          state.listing = applyOrder(state.listing, ids);
+          return state.listing;
+        },
+      });
+      await shows(1, 2, 3);
+      const region = await live();
+      expect(region).toBeEmptyDOMElement();
+
+      await user.click(await cover(2));
+
+      await waitFor(() => expect(region).toHaveTextContent('Trocando a capa…'));
+      expect(region).toHaveClass('sr-only');
+      gate.release();
+      await byText('Capa trocada.');
+      // O aviso com foco fica fora da região, para não ser lido duas vezes.
+      expect(region).toBeEmptyDOMElement();
+    });
+
+    it('diz "Apagando a foto…" na região já montada, só para o leitor', async () => {
+      const gate = deferred();
+      const { user } = open({
+        remove: async (state, id) => {
+          await gate.promise;
+          state.listing = without(state.listing, id);
+          return undefined;
+        },
+      });
+      await shows(1, 2, 3);
+      const region = await live();
+
+      await confirmDelete(user, 2);
+
+      await waitFor(() => expect(region).toHaveTextContent('Apagando a foto…'));
+      expect(region).toHaveClass('sr-only');
+      gate.release();
+      await byText('Foto apagada.');
+    });
+  });
+
+  describe('sessão durante a capa e o apagar', () => {
+    const ACTIONS = [
+      ['a capa', async (user: User) => user.click(await cover(2))],
+      ['o apagar', (user: User) => confirmDelete(user, 2)],
+    ] as const;
+
+    it.each(ACTIONS)(
+      'num 401 n%s, vai para o login e não sobra dado privado',
+      async (_, start) => {
+        const unauthorized = () =>
+          Promise.resolve(failure(401, 'UNAUTHENTICATED'));
+        const { user, queryClient, currentPath } = open({
+          reorder: unauthorized,
+          remove: unauthorized,
+        });
+        await shows(1, 2, 3);
+        queryClient.setQueryData(
+          ['listings', 'mine'],
+          myListingsPage([LISTING]),
+        );
+        queryClient.setQueryData(DETAIL_KEY, LISTING);
+
+        await start(user);
+
+        await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
+        expect(queryClient.getQueryData(DETAIL_KEY)).toBeUndefined();
+        expect(queryClient.getQueryData(['listings', 'mine'])).toBeUndefined();
+      },
+    );
+
+    it.each(ACTIONS)(
+      'quem sai da conta durante %s não dispara busca nova no sucesso',
+      async (_, start) => {
+        const gate = deferred();
+        let done = false;
+        const { user, router } = open({
+          reorder: async (state, ids) => {
+            await gate.promise;
+            done = true;
+            return applyOrder(state.listing, ids);
+          },
+          remove: async () => {
+            await gate.promise;
+            done = true;
+            return undefined;
+          },
+        });
+        const list = respondListings(listingsPage([], 0));
+        server.use(list.handler);
+        await start(user);
+        await user.click(screen.getByRole('link', { name: 'Minha conta' }));
+        await user.click(await button('Sair'));
+        await act(() => router.navigate('/anuncios?cidade=tatui'));
+        await waitFor(() => expect(list.requests).toHaveLength(1));
+
+        gate.release();
+        await waitFor(() => expect(done).toBe(true));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(list.requests).toHaveLength(1);
+      },
+    );
+  });
+
+  describe('um DELETE por vez', () => {
+    it('dois cliques em "Sim, apagar" mandam um DELETE só', async () => {
+      const { user, deletions } = open();
+      await user.click(await remove(2));
+      const yes = await button('Sim, apagar');
+
+      act(() => {
+        fireEvent.click(yes);
+        fireEvent.click(yes);
+      });
+
+      await byText('Foto apagada.');
+      expect(deletions).toHaveLength(1);
     });
   });
 

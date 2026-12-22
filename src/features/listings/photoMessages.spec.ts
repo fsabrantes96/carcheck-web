@@ -23,8 +23,8 @@ describe('uploadFailure', () => {
     [400, 'INVALID_PHOTO', REFUSED],
     [400, 'VALIDATION_FAILED', REFUSED],
     [400, 'INVALID_BODY', REFUSED],
-    [413, 'PAYLOAD_TOO_LARGE', 'A foto passa de 10 MB.'],
-    [413, 'UNKNOWN', 'A foto passa de 10 MB.'],
+    [413, 'PAYLOAD_TOO_LARGE', 'O servidor recusou a foto pelo tamanho.'],
+    [413, 'UNKNOWN', 'O servidor recusou a foto pelo tamanho.'],
   ])('num %i %s, segue para a próxima', (status, code, reason) => {
     expect(uploadFailure(apiError(status, code))).toEqual({
       next: true,

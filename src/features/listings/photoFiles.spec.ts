@@ -3,7 +3,7 @@ import { MAX_PHOTO_BYTES, selectPhotos } from './photoFiles';
 const WRONG_TYPE = 'Use uma foto JPEG, PNG ou WebP.';
 const TOO_BIG = 'A foto passa de 10 MB.';
 const EMPTY = 'O arquivo está vazio.';
-const NO_ROOM = 'Não coube: o máximo é de 10 fotos.';
+const NO_ROOM = 'Não enviada: só cabiam mais 2 fotos.';
 
 function file(name: string, size = 100, type = 'image/jpeg'): File {
   return new File([new Uint8Array(size)], name, { type });
@@ -57,5 +57,14 @@ describe('selectPhotos', () => {
       send: ['1', '2'],
       failures: [['3', NO_ROOM]],
     });
+  });
+
+  it.each([
+    [1, ['1'], '2', 'Não enviada: só cabia mais 1 foto.'],
+    [0, [], '1', 'O anúncio já tem 10 fotos.'],
+  ])('com %i vaga(s), diz quantas cabiam', (slots, send, left, reason) => {
+    const files = [file('1'), file('2')].slice(0, slots + 1);
+
+    expect(select(files, slots)).toEqual({ send, failures: [[left, reason]] });
   });
 });
