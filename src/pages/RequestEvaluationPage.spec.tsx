@@ -142,8 +142,10 @@ describe('tela Pedir avaliação', () => {
       server.use(loginByEmail(MARIA), meByToken(MARIA));
 
       const { user, currentPath } = renderApp(PATH);
-      await user.type(await screen.findByLabelText('E-mail'), MARIA.user.email);
-      await user.type(screen.getByLabelText('Senha'), PASSWORD);
+      await user.click(await screen.findByLabelText('E-mail'));
+      await user.paste(MARIA.user.email);
+      await user.click(screen.getByLabelText('Senha'));
+      await user.paste(PASSWORD);
       await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
       expect(
