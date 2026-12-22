@@ -8,6 +8,12 @@ export function sendReportPath(id: string): string {
   return `${MY_APPOINTMENTS_PATH}/${id}/enviar-laudo`;
 }
 
+/** A tela de leitura do laudo, para os três participantes. */
+export function reportPath(id: string): string {
+  void id;
+  return MY_APPOINTMENTS_PATH;
+}
+
 /** State da navegação da tela do laudo para a aba, depois de enviar. */
 export const REPORT_SENT_STATE = { reportSent: true } as const;
 

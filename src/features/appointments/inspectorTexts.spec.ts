@@ -86,7 +86,11 @@ describe('inspectorStatusLine', () => {
     ['PAID', { status: 'PAID' }, null],
     ['REPORT_SUBMITTED', { status: 'REPORT_SUBMITTED' }, null],
     ['DISPUTED', { status: 'DISPUTED' }, null],
-    ['COMPLETED', { status: 'COMPLETED' }, null],
+    [
+      'COMPLETED',
+      { status: 'COMPLETED' },
+      'Avaliação concluída. O laudo já está disponível.',
+    ],
     [
       'DECLINED pelo avaliador',
       { status: 'DECLINED', endedBy: 'INSPECTOR' },

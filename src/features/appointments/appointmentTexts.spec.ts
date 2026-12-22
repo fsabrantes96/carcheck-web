@@ -120,10 +120,15 @@ describe('statusLine', () => {
     'PAID',
     'REPORT_SUBMITTED',
     'DISPUTED',
-    'COMPLETED',
     'ON_HOLD' as never,
   ] as const)('%s não tem linha', (status) => {
     expect(line({ status })).toBeNull();
+  });
+
+  it('COMPLETED: avaliação concluída, com o laudo disponível', () => {
+    expect(line({ status: 'COMPLETED' })).toBe(
+      'Avaliação concluída. O laudo já está disponível.',
+    );
   });
 });
 

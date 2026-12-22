@@ -63,6 +63,12 @@ export function reportSendFailure(error: unknown): ReportFailure {
   return { message: REPORT_GENERIC_MESSAGE, refresh: false };
 }
 
+/** A pessoa participa da avaliação, mas ela não tem laudo. Decide pelo code. */
+export function isReportNotFound(error: unknown): boolean {
+  void error;
+  return false;
+}
+
 /**
  * O agendamento não existe ou não é de quem pergunta (o back responde 404 nos
  * dois casos), ou o id não é uuid. Decide pelo code; um code desconhecido com

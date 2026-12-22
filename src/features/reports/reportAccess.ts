@@ -35,6 +35,14 @@ export function reportAccess(
   return { kind: 'form', appointment };
 }
 
+/** O cartão mostra a entrada "Ver laudo"? */
+export function canViewReport(
+  appointment: Pick<AnyAppointment, 'status'>,
+): boolean {
+  void appointment;
+  return false;
+}
+
 /** O cartão mostra a entrada "Enviar laudo" (link ou botão desabilitado)? */
 export function hasReportEntry(access: ReportAccess): boolean {
   return access.kind === 'form' || access.kind === 'too-early';

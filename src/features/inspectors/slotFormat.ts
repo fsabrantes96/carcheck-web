@@ -150,6 +150,15 @@ export function formatSlotWhenWithMonth(
   }
 }
 
+/**
+ * "dd/mm/aaaa às hh:mm", no fuso dado; texto vazio se não der para formatar.
+ */
+export function formatDateTimeWithYear(iso: string, timeZone: string): string {
+  void iso;
+  void timeZone;
+  return '?';
+}
+
 /** "dd/mm às hh:mm", no fuso da grade; texto vazio se não der para formatar. */
 export function formatDeadline(iso: string, timeZone: string): string {
   const formatter = formatterFor(timeZone);
