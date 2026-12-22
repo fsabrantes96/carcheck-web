@@ -710,6 +710,20 @@ describe('tela Ver laudo', () => {
     );
   });
 
+  it('ao sair da tela, o agendamento e o laudo não ficam em memória', async () => {
+    const { router, queryClient } = open();
+    await ready();
+    expect(queryClient.getQueryData(DETAIL_KEY)).toBeDefined();
+    expect(queryClient.getQueryData(REPORT_KEY)).toBeDefined();
+
+    await act(() => router.navigate('/'));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(DETAIL_KEY)).toBeUndefined();
+      expect(queryClient.getQueryState(REPORT_KEY)).toBeUndefined();
+    });
+  });
+
   describe('busca nova com o laudo na tela', () => {
     it('uma que dá certo mostra o dado novo', async () => {
       const { setReport } = open();
