@@ -5,9 +5,14 @@ import {
   type InspectorAppointment,
 } from '../appointments/inspectorTexts';
 import { SCHEDULE_TIME_ZONE } from '../appointments/scheduleTimeZone';
+import { hasReportEntry, reportAccess } from '../reports/reportAccess';
+import { ReportEntry } from '../reports/ReportEntry';
 import { formatTimeRange } from './week';
 
-/** Uma avaliação da agenda, sem ações. `now` é quando os dados chegaram. */
+/**
+ * Uma avaliação da agenda. A única ação é a entrada "Enviar laudo", que vem de
+ * `availableActions`. `now` é quando os dados chegaram.
+ */
 export function AgendaItem({
   appointment,
   now,
@@ -16,9 +21,11 @@ export function AgendaItem({
   now: number;
 }) {
   const price = inspectorPriceLine(appointment);
-  // ACCEPTED nunca sai do estado (risco 91 do carcheck-api): quem diz que já
-  // passou é o relógio.
+  // O fim do horário não muda o status: a avaliação segue em ACCEPTED até o
+  // laudo ser enviado, ou até o cancelamento (risco 91 do carcheck-api). Quem
+  // diz que o horário já passou é o relógio.
   const ended = Date.parse(appointment.endsAt) <= now;
+  const showReport = hasReportEntry(reportAccess(appointment, now));
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
@@ -50,6 +57,11 @@ export function AgendaItem({
         <p className="border-t border-line pt-3 text-body-strong text-ink">
           {price}
         </p>
+      )}
+      {showReport && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+          <ReportEntry appointment={appointment} now={now} />
+        </div>
       )}
     </article>
   );

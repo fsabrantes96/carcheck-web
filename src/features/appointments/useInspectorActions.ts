@@ -56,6 +56,9 @@ export function useInspectorActions() {
   // O estado só muda no próximo render: sem esta trava, dois cliques seguidos
   // fariam dois POST.
   const sending = useRef(false);
+  // Alguma ação já foi tentada nesta tela: o aviso de quem chegou do envio do
+  // laudo some.
+  const [touched, setTouched] = useState(false);
 
   const { queryKey } = inspectorAppointmentsQuery();
   const refreshList = () => queryClient.invalidateQueries({ queryKey });
@@ -113,6 +116,7 @@ export function useInspectorActions() {
   function run(id: string, action: InspectorAction) {
     if (sending.current) return;
     sending.current = true;
+    setTouched(true);
     setState({
       ...IDLE,
       confirming: action === 'accept' ? null : { id, action },
@@ -123,16 +127,19 @@ export function useInspectorActions() {
 
   return {
     ...state,
+    touched,
     /** "Aceitar" envia direto; "Sim, …" envia o que estava confirmando. */
     run,
     /** "Recusar" ou "Cancelar avaliação": abre a confirmação. */
     ask: (id: string, action: InspectorConfirmation) => {
       if (sending.current) return;
+      setTouched(true);
       setState({ ...IDLE, confirming: { id, action } });
     },
     /** "Não, voltar" ou "Não, manter". */
     keep: () => {
       if (sending.current) return;
+      setTouched(true);
       setState((current) => ({ ...IDLE, kept: current.confirming }));
     },
   };

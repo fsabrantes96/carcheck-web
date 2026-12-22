@@ -12,6 +12,8 @@ export type InspectorSort = Schemas['InspectorSort'];
 export type AppointmentSort = Schemas['AppointmentSort'];
 export type ListingStatus = Schemas['ListingStatus'];
 export type Specialty = Schemas['Specialty'];
+export type InspectionItem = Schemas['InspectionItem'];
+export type InspectionResult = Schemas['InspectionResult'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -99,6 +101,24 @@ export const SPECIALTIES = allValues<Specialty>()([
   'ELECTRICAL',
   'BODYWORK',
   'AIR_CONDITIONING',
+]);
+
+/**
+ * Itens do laudo, na ordem do contrato. O formulário do laudo só os envia;
+ * uma tela que os leia passa por `knownOr`.
+ */
+export const INSPECTION_ITEMS = allValues<InspectionItem>()([
+  'ENGINE',
+  'BODYWORK_PAINT',
+  'SUSPENSION_BRAKES',
+  'DOCUMENTS',
+]);
+
+/** Resultados de um item do laudo, na ordem do contrato. */
+export const INSPECTION_RESULTS = allValues<InspectionResult>()([
+  'OK',
+  'ATTENTION',
+  'PROBLEM',
 ]);
 
 /**

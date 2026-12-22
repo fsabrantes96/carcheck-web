@@ -519,7 +519,7 @@ describe('tela Meus agendamentos: avaliador', () => {
   });
 
   describe('como funciona', () => {
-    it('lista os quatro passos do avaliador em ordem', async () => {
+    it('lista os cinco passos do avaliador em ordem', async () => {
       open(INSPECTOR_PATH);
       await card('Honda Civic');
 
@@ -535,6 +535,7 @@ describe('tela Meus agendamentos: avaliador', () => {
         'Depois, você tem até 24 h para aceitar ou recusar.',
         'Com a avaliação confirmada, o comprador e o vendedor levam o carro ao seu endereço.',
         'O comprador paga direto a você no dia.',
+        'Depois da avaliação, você envia o laudo por aqui.',
       ]);
     });
   });
