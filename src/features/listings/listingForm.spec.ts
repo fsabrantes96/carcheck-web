@@ -222,6 +222,7 @@ function saved(overrides: Partial<MyListing> = {}): MyListing {
     state: 'SP',
     vehicle: VEHICLE,
     createdAt: '2026-12-01T12:00:00.000Z',
+    photos: [],
     status: 'ACTIVE',
     ...overrides,
   };

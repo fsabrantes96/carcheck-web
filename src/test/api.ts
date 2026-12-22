@@ -134,6 +134,7 @@ export function listing(overrides: Partial<Listing> = {}): Listing {
       transmission: 'AUTOMATIC',
     },
     createdAt: '2026-12-01T12:00:00.000Z',
+    photos: [],
     ...overrides,
   };
 }
