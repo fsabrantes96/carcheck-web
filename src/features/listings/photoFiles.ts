@@ -21,7 +21,15 @@ export interface PhotoFailure {
   reason: string;
 }
 
-export const TOO_BIG_REASON = 'A foto passa de 10 MB.';
+const TOO_BIG_REASON = 'A foto passa de 10 MB.';
+
+/** Por que um arquivo aceito ficou de fora: diz quantos cabiam. */
+function noRoom(slots: number): string {
+  if (slots <= 0) return 'O anúncio já tem 10 fotos.';
+  return slots === 1
+    ? 'Não enviada: só cabia mais 1 foto.'
+    : `Não enviada: só cabiam mais ${slots} fotos.`;
+}
 
 /** Por que o arquivo não pode ser enviado, ou null se pode. */
 function refusal(file: File): string | null {
@@ -47,8 +55,7 @@ export function selectPhotos(
   const failures: PhotoFailure[] = [];
   files.forEach((file, index) => {
     const reason =
-      refusal(file) ??
-      (send.length < slots ? null : 'Não coube: o máximo é de 10 fotos.');
+      refusal(file) ?? (send.length < slots ? null : noRoom(slots));
     if (reason === null) send.push({ index, file });
     else failures.push({ index, name: file.name, reason });
   });

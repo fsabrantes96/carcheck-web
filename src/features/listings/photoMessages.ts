@@ -1,6 +1,5 @@
 import { ApiError, hasCode } from '../../api/errors';
 import { appointmentsErrorMessage } from '../appointments/appointmentsErrorMessage';
-import { TOO_BIG_REASON } from './photoFiles';
 import { LISTING_NOT_FOUND_MESSAGE } from './updateListingErrorMessage';
 
 /** O que fazer depois de uma foto que falhou na fila de envio. */
@@ -24,8 +23,14 @@ export type PhotoActionFailure =
   | { type: 'message'; message: string };
 
 const REFUSED = 'O servidor não aceitou esta imagem.';
-const UNCONFIRMED =
+export const UNCONFIRMED =
   'Não deu para confirmar. Confira as fotos antes de enviar de novo.';
+/** O mesmo, quando a busca nova falhou e a grade na tela é a de antes. */
+export const UNCONFIRMED_STALE =
+  'Não deu para confirmar. Recarregue a página e confira as fotos antes de enviar de novo.';
+// Sem o limite em MB: o front já barra acima dele, então um 413 vem de um
+// limite menor no caminho.
+const TOO_BIG_FOR_SERVER = 'O servidor recusou a foto pelo tamanho.';
 const INVALID_STATE = 'Este anúncio não pode mais ser alterado.';
 const CONFLICT = 'Não foi possível concluir agora. Tente de novo em instantes.';
 
@@ -68,12 +73,11 @@ export function uploadFailure(error: unknown): UploadFailure {
   ) {
     return skip(REFUSED);
   }
-  // Um proxy pode responder 413 sem o corpo do back, daí o status.
-  if (
-    error instanceof ApiError &&
-    (error.status === 413 || error.code === 'PAYLOAD_TOO_LARGE')
-  ) {
-    return skip(TOO_BIG_REASON);
+  // Um proxy pode responder 413 sem o corpo do back, daí o status. Lido antes:
+  // o hasCode é type guard e estreita o error no ramo falso.
+  const status413 = error instanceof ApiError && error.status === 413;
+  if (status413 || hasCode(error, 'PAYLOAD_TOO_LARGE')) {
+    return skip(TOO_BIG_FOR_SERVER);
   }
   if (isGone(error)) {
     return { next: false, notFound: true, reason: LISTING_NOT_FOUND_MESSAGE };

@@ -30,6 +30,9 @@ const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const SUCCESS_CLASS = `rounded-xl bg-verified-soft p-4 text-body text-ink ${FOCUS}`;
 
+const addedMessage = (added: number) =>
+  added === 1 ? '1 foto adicionada.' : `${added} fotos adicionadas.`;
+
 /** `fromAction`: a tela estava aberta, então o aviso leva o foco. */
 function ListingNotFound({ fromAction = false }: { fromAction?: boolean }) {
   return (
@@ -61,6 +64,31 @@ function ListingPhotos({
 
   if (photos.gone) return <ListingNotFound fromAction />;
 
+  // O que a região de status diz. Os avisos que recebem foco ficam fora dela,
+  // para não serem lidos duas vezes.
+  let live = { text: '', className: '' };
+  if (sending?.type === 'upload') {
+    live = {
+      text: `Enviando ${sending.current} de ${sending.total}…`,
+      className: 'mt-4 text-body-strong text-ink',
+    };
+  } else if (sending) {
+    // Só para o leitor de tela: o botão já mostra.
+    live = {
+      text: sending.type === 'cover' ? 'Trocando a capa…' : 'Apagando a foto…',
+      className: 'sr-only',
+    };
+  } else if (
+    notice?.type === 'upload' &&
+    notice.added > 0 &&
+    notice.failures.length > 0
+  ) {
+    live = {
+      text: addedMessage(notice.added),
+      className: `mt-4 ${SUCCESS_CLASS}`,
+    };
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -80,26 +108,28 @@ function ListingPhotos({
         </p>
       </div>
 
-      <ListingPhotoPicker
-        disabled={photos.busy || full}
-        onPick={(files) => void photos.upload(files)}
-      />
-      {full && (
-        <p className="text-caption text-ink-muted">
-          Você já tem o máximo de 10 fotos.
-        </p>
-      )}
-
-      {sending?.type === 'upload' && (
-        <div className="flex flex-col gap-1">
-          <p role="status" className="text-body-strong text-ink">
-            {`Enviando ${sending.current} de ${sending.total}…`}
+      {/* Sem gap aqui: a região fica sempre montada, e vazia não pode ocupar
+          espaço. */}
+      <div className="flex flex-col">
+        <ListingPhotoPicker
+          disabled={photos.busy || full}
+          onPick={(files) => void photos.upload(files)}
+        />
+        {full && (
+          <p className="mt-4 text-caption text-ink-muted">
+            Você já tem o máximo de 10 fotos.
           </p>
-          <p className="text-caption text-ink-muted">
+        )}
+        {/* Já montada antes da operação, para o leitor anunciar o que entra. */}
+        <p role="status" className={live.className}>
+          {live.text}
+        </p>
+        {sending?.type === 'upload' && (
+          <p className="mt-1 text-caption text-ink-muted">
             Fique nesta tela até terminar.
           </p>
-        </div>
-      )}
+        )}
+      </div>
 
       {notice?.type === 'success' && (
         <p
@@ -121,19 +151,19 @@ function ListingPhotos({
           {notice.message}
         </p>
       )}
-      {notice?.type === 'upload' && notice.added > 0 && (
-        <p
-          role="status"
-          tabIndex={-1}
-          // Com falhas, o foco é do alerta.
-          ref={notice.failures.length === 0 ? focusOnMount : undefined}
-          className={SUCCESS_CLASS}
-        >
-          {notice.added === 1
-            ? '1 foto adicionada.'
-            : `${notice.added} fotos adicionadas.`}
-        </p>
-      )}
+      {/* Com falhas, o foco é do alerta, e a contagem vai na região. */}
+      {notice?.type === 'upload' &&
+        notice.added > 0 &&
+        notice.failures.length === 0 && (
+          <p
+            role="status"
+            tabIndex={-1}
+            ref={focusOnMount}
+            className={SUCCESS_CLASS}
+          >
+            {addedMessage(notice.added)}
+          </p>
+        )}
       {notice?.type === 'upload' && notice.failures.length > 0 && (
         <div
           key={notice.round}

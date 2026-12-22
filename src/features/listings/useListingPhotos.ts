@@ -7,6 +7,8 @@ import { myListingQuery } from './myListingsQuery';
 import { MAX_PHOTOS, selectPhotos, type PhotoFailure } from './photoFiles';
 import {
   photoActionFailure,
+  UNCONFIRMED,
+  UNCONFIRMED_STALE,
   uploadFailure,
   type PhotoAction,
 } from './photoMessages';
@@ -198,6 +200,12 @@ export function useListingPhotos(listing: MyListing, onAction: () => void) {
     if (signedOut()) return;
     // Uma foto gravada cuja resposta se perdeu aparece aqui.
     await refresh();
+    // Sem a busca nova, a grade é a de antes: conferir nela enganaria.
+    if (queryClient.getQueryState(queryKey)?.status === 'error') {
+      for (const failure of failures) {
+        if (failure.reason === UNCONFIRMED) failure.reason = UNCONFIRMED_STALE;
+      }
+    }
     failures.sort((a, b) => a.index - b.index);
     finish({ gone, notice: { type: 'upload', round, added, failures } });
   }
@@ -247,6 +255,7 @@ export function useListingPhotos(listing: MyListing, onAction: () => void) {
       });
       return;
     }
+    if (signedOut()) return;
     await refresh();
     succeed();
   }

@@ -23,10 +23,10 @@ export function isUpdatedState(state: unknown): boolean {
   return (state as { updated?: unknown }).updated === true;
 }
 
-/** State da navegação do formulário para a lista, depois de publicar. */
+/** State da navegação do formulário para a tela de fotos, depois de publicar. */
 export const PUBLISHED_STATE = { published: true } as const;
 
-/** A lista foi aberta por uma publicação? */
+/** A tela de fotos foi aberta por uma publicação? */
 export function isPublishedState(state: unknown): boolean {
   if (typeof state !== 'object' || state === null) return false;
   return (state as { published?: unknown }).published === true;
