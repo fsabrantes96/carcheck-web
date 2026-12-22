@@ -27,7 +27,10 @@ export function ListingGallery({
 
   return (
     <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
+      {/* A key: cada foto é uma imagem nova, sem a anterior na tela, e a que
+          falhou é tentada de novo. */}
       <PhotoImage
+        key={chosen?.id}
         src={chosen?.fullUrl}
         alt={alt}
         fit="contain"
@@ -48,8 +51,12 @@ export function ListingGallery({
               aria-pressed={photo === chosen}
               onClick={() => setChosenId(photo.id)}
               // Sem overflow-hidden aqui: o contorno de foco fica por fora.
-              className={`min-h-11 w-full rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                photo === chosen ? 'border-primary' : 'border-transparent'
+              // flex: a imagem estica até os 44 px quando a 4/3 fica menor. No
+              // alto contraste, a borda transparente apareceria em todas.
+              className={`flex min-h-11 w-full rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                photo === chosen
+                  ? 'border-primary forced-colors:border-[Highlight]'
+                  : 'border-transparent forced-colors:border-[Canvas]'
               }`}
             >
               <PhotoImage
