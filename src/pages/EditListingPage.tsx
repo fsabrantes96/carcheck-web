@@ -8,6 +8,7 @@ import { LoadingState } from '../components/LoadingState';
 import { SiteHeader } from '../components/SiteHeader';
 import { TextLink } from '../components/TextLink';
 import { appointmentsErrorMessage } from '../features/appointments/appointmentsErrorMessage';
+import { isUuid } from '../features/forms/uuid';
 import { CITIES } from '../features/listings/cities';
 import { isListingNotFound } from '../features/listings/listingDetailError';
 import {
@@ -35,10 +36,6 @@ type UpdateListingDto = components['schemas']['UpdateListingDto'];
 
 const TITLE_ID = 'edit-listing-title';
 const LOAD_ERROR = 'Não foi possível carregar o anúncio. Tente de novo.';
-
-// O id da URL só vira requisição se tiver o formato de uuid (o back o devolve
-// em minúsculas, mas a rota aceita as duas caixas).
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function ListingNotFound() {
   return (
@@ -125,7 +122,7 @@ function EditListingForm({ listing }: { listing: MyListing }) {
 /** Edição de um anúncio do próprio usuário (exige login). */
 export function EditListingPage() {
   const { id = '' } = useParams();
-  const validId = UUID.test(id);
+  const validId = isUuid(id);
   const { data, error, isPending, isFetching, refetch } = useQuery({
     ...myListingQuery(id),
     enabled: validId,
