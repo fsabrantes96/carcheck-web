@@ -405,11 +405,9 @@ describe('tela Fotos do anúncio', () => {
       await user.click(await cover(2));
 
       await button('Trocando… (foto 2)');
-      for (const item of screen.getAllByRole('listitem')) {
-        for (const el of within(item).getAllByRole('button')) {
-          expect(el).toBeDisabled();
-        }
-      }
+      const buttons = screen.getAllByRole('button', { name: /foto \d/ });
+      expect(buttons).toHaveLength(5);
+      for (const el of buttons) expect(el).toBeDisabled();
       expect(await picker()).toBeDisabled();
       gate.release();
       await byText('Capa trocada.');

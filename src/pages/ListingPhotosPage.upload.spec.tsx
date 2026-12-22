@@ -1,5 +1,11 @@
 import { onlineManager } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
@@ -21,6 +27,19 @@ import {
 import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 
+// Só do ambiente de teste. Para montar o multipart, o Node 24.20 embrulha a
+// Blob com o File global, que aqui é o do jsdom, e o conteúdo se perde: a
+// requisição falha antes de chegar ao handler. Durante cada teste o global é o
+// File do Node; os arquivos escolhidos continuam sendo do jsdom (DomFile).
+const DomFile = File;
+const NodeFile = (
+  globalThis as unknown as {
+    process: {
+      getBuiltinModule(id: 'node:buffer'): { File: typeof File };
+    };
+  }
+).process.getBuiltinModule('node:buffer').File;
+
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const PATH = `/meus-anuncios/${ID}/fotos`;
 const DETAIL_KEY = ['listings', 'mine', ID];
@@ -38,7 +57,7 @@ function withPhotos(count: number): MyListing {
 
 /** Um arquivo identificado pelo tamanho, que é o que chega no servidor. */
 function file(size: number, name = `${size}.jpg`, type = 'image/jpeg'): File {
-  return new File([new Uint8Array(size)], name, { type });
+  return new DomFile([new Uint8Array(size)], name, { type });
 }
 
 function failure(status: number, code: string): Response {
@@ -141,10 +160,12 @@ async function choose(user: User, ...files: File[]) {
 describe('tela Fotos do anúncio: envio', () => {
   beforeEach(() => {
     tokenStore.clear();
+    vi.stubGlobal('File', NodeFile);
   });
 
   afterEach(() => {
     tokenStore.clear();
+    vi.unstubAllGlobals();
   });
 
   describe('seleção', () => {
@@ -196,6 +217,24 @@ describe('tela Fotos do anúncio: envio', () => {
         'x.gif: Use uma foto JPEG, PNG ou WebP.',
       ]);
       expect(requests).toEqual([]);
+    });
+
+    it('uma segunda escolha só com recusados leva o foco de volta ao alerta', async () => {
+      open();
+      const input = await picker();
+      // Só o change, sem o user.upload: ele devolve o foco ao input depois do
+      // change, ao contrário do navegador, que fecha o diálogo antes.
+      const pick = (chosen: File) =>
+        fireEvent.change(input, { target: { files: [chosen] } });
+      pick(file(11, 'x.gif', 'image/gif'));
+      await alertBox();
+      input.focus();
+
+      pick(file(12, 'y.gif', 'image/gif'));
+
+      await byText('y.gif: Use uma foto JPEG, PNG ou WebP.');
+      const alert = await alertBox();
+      expect(document.activeElement).toBe(alert);
     });
 
     it('com 8 fotos e 4 escolhidas, envia 2 e lista 2 que não couberam', async () => {
