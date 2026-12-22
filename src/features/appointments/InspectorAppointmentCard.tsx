@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { Button } from '../../components/Button';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { formatSlotWhenWithMonth } from '../inspectors/slotFormat';
+import { ReportEntry } from '../reports/ReportEntry';
+import { hasReportEntry, reportAccess } from '../reports/reportAccess';
 import { placeLine } from './appointmentTexts';
 import { focusOnMount } from './focusOnMount';
 import type { InspectorAction } from './inspectorActionMessage';
@@ -81,6 +83,8 @@ export function InspectorAppointmentCard({
   const showDecline = idle && canDecline;
   const showAccept = idle && (accepting || availableActions.includes('ACCEPT'));
   const showCancel = idle && !accepting && canCancel;
+  // Some enquanto uma confirmação está aberta; a decisão é do reportAccess.
+  const showReport = idle && hasReportEntry(reportAccess(appointment, now));
   // Descreve os botões: o foco vai direto para um deles.
   const questionId = useId();
 
@@ -119,8 +123,8 @@ export function InspectorAppointmentCard({
           {price}
         </p>
       )}
-      {(showDecline || showAccept || showCancel) && (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+      {(showDecline || showAccept || showCancel || showReport) && (
+        <div className="flex flex-wrap items-start justify-end gap-2 border-t border-line pt-3">
           {showDecline && (
             <Button
               variant="secondary"
@@ -152,6 +156,7 @@ export function InspectorAppointmentCard({
               Cancelar avaliação
             </Button>
           )}
+          {showReport && <ReportEntry appointment={appointment} now={now} />}
         </div>
       )}
       {confirming !== null && confirmation !== null && (

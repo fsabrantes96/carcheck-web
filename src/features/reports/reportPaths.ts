@@ -11,8 +11,8 @@ export function sendReportPath(id: string): string {
 /** State da navegação da tela do laudo para a aba, depois de enviar. */
 export const REPORT_SENT_STATE = { reportSent: true } as const;
 
-/** A aba foi aberta por um laudo enviado? (provisório) */
+/** A aba foi aberta por um laudo enviado? */
 export function isReportSentState(state: unknown): boolean {
-  void state;
-  return false;
+  if (typeof state !== 'object' || state === null) return false;
+  return (state as { reportSent?: unknown }).reportSent === true;
 }

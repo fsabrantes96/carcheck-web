@@ -1,5 +1,10 @@
-import type { InspectionItem, InspectionResult } from '../../api/enums';
+import {
+  INSPECTION_ITEMS,
+  type InspectionItem,
+  type InspectionResult,
+} from '../../api/enums';
 import type { components } from '../../api/schema';
+import { lengthInCodePoints } from '../forms/codePoints';
 
 export type SubmitReportBody =
   components['schemas']['SubmitInspectionReportDto'];
@@ -47,22 +52,70 @@ export const EMPTY_REPORT_VALUES: ReportFormValues = {
   conclusion: '',
 };
 
-/** Os erros do formulário (provisório). */
-export function validateReport(values: ReportFormValues): ReportFormErrors {
-  void values;
-  return { items: {} };
+const NOTE_MAX = 500;
+const CONCLUSION_MIN = 20;
+const CONCLUSION_MAX = 2000;
+
+/** Os limites do back: texto sem as pontas, contado em code points. */
+function sizeOf(text: string): number {
+  return lengthInCodePoints(text.trim());
 }
 
-/** O primeiro erro na ordem da tela (provisório). */
+/** Atenção e Problema pedem a observação. */
+function needsNote(result: InspectionResult | null): boolean {
+  return result === 'ATTENTION' || result === 'PROBLEM';
+}
+
+function validateItem({ result, note }: ReportItemValues): ReportItemErrors {
+  const errors: ReportItemErrors = {};
+  if (result === null) errors.result = RESULT_REQUIRED;
+  const size = sizeOf(note);
+  if (needsNote(result) && size === 0) errors.note = NOTE_REQUIRED;
+  else if (size > NOTE_MAX) errors.note = NOTE_TOO_LONG;
+  return errors;
+}
+
+/** Os erros do formulário; um formulário válido volta com `items` vazio. */
+export function validateReport(values: ReportFormValues): ReportFormErrors {
+  const errors: ReportFormErrors = { items: {} };
+  for (const item of INSPECTION_ITEMS) {
+    const found = validateItem(values.items[item]);
+    if (found.result !== undefined || found.note !== undefined) {
+      errors.items[item] = found;
+    }
+  }
+  const size = sizeOf(values.conclusion);
+  if (size < CONCLUSION_MIN || size > CONCLUSION_MAX) {
+    errors.conclusion = CONCLUSION_SIZE;
+  }
+  return errors;
+}
+
+/** O primeiro erro na ordem da tela, ou null sem erro. */
 export function firstReportError(
   errors: ReportFormErrors,
 ): ReportFocusTarget | null {
-  void errors;
-  return null;
+  for (const item of INSPECTION_ITEMS) {
+    const found = errors.items[item];
+    if (found?.result !== undefined) return { field: 'result', item };
+    if (found?.note !== undefined) return { field: 'note', item };
+  }
+  return errors.conclusion === undefined ? null : { field: 'conclusion' };
 }
 
-/** O corpo do POST (provisório). */
+/**
+ * O corpo do POST, com os textos sem as pontas e na ordem do contrato. A
+ * observação vazia é omitida (nunca vai null). Só vale para um formulário
+ * que passou pela validação.
+ */
 export function toReportBody(values: ReportFormValues): SubmitReportBody {
-  void values;
-  return { items: [], conclusion: '' };
+  return {
+    items: INSPECTION_ITEMS.map((item) => {
+      const { result, note } = values.items[item];
+      if (result === null) throw new Error(`Item ${item} sem resultado`);
+      const text = note.trim();
+      return text === '' ? { item, result } : { item, result, note: text };
+    }),
+    conclusion: values.conclusion.trim(),
+  };
 }

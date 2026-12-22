@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router';
 import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { TextLink } from '../../components/TextLink';
 import { AGENDA_PATH } from '../agenda/agendaPaths';
 import { INSPECTOR_PROFILE_PATH } from '../inspectors/inspectorProfilePaths';
+import { isReportSentState } from '../reports/reportPaths';
 import { appointmentsErrorMessage } from './appointmentsErrorMessage';
 import {
   APPOINTMENTS_LIMIT,
@@ -21,6 +23,7 @@ const STEPS = [
   'Depois, você tem até 24 h para aceitar ou recusar.',
   'Com a avaliação confirmada, o comprador e o vendedor levam o carro ao seu endereço.',
   'O comprador paga direto a você no dia.',
+  'Depois da avaliação, você envia o laudo por aqui.',
 ];
 
 function Section({
@@ -89,6 +92,9 @@ export function InspectorAppointments() {
   const { upcoming, past } = splitAppointments(mine, dataUpdatedAt);
   const actions = useInspectorActions();
   const { outcome } = actions;
+  // O aviso de quem chegou do envio do laudo some na primeira ação num cartão.
+  const location = useLocation();
+  const sentNotice = !actions.touched && isReportSentState(location.state);
   // O erro de um pedido que saiu da lista não tem cartão: aparece no topo.
   const orphanError =
     outcome?.type === 'error' && !mine.some((item) => item.id === outcome.id)
@@ -105,6 +111,16 @@ export function InspectorAppointments() {
           </TextLink>
         </div>
 
+        {sentNotice && (
+          <p
+            role="status"
+            tabIndex={-1}
+            ref={focusOnMount}
+            className="rounded-xl bg-verified-soft p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Laudo enviado. A avaliação foi concluída.
+          </p>
+        )}
         {outcome?.type === 'success' && (
           <p
             role="status"
