@@ -435,6 +435,46 @@ describe('ListingDetailPage', () => {
       expect(named(photoAlt(2, 3))).toHaveAttribute('src', photo(2).fullUrl);
     });
 
+    it('volta a tentar a foto que falhou quando a pessoa a escolhe de novo', async () => {
+      const { user } = await openWith();
+      fireEvent.error(named(photoAlt(1, 3)));
+
+      await user.click(thumb(2, 3));
+      await user.click(thumb(1, 3));
+
+      expect(named(photoAlt(1, 3)).tagName).toBe('IMG');
+      expect(named(photoAlt(1, 3))).toHaveAttribute('src', photo(1).fullUrl);
+    });
+
+    it('ao trocar de foto, a imagem grande é um elemento novo', async () => {
+      const { user } = await openWith();
+      const first = named(photoAlt(1, 3));
+
+      await user.click(thumb(2, 3));
+
+      expect(named(photoAlt(2, 3))).not.toBe(first);
+    });
+
+    it('o botão da miniatura é flex, para a imagem preencher a altura dele', async () => {
+      await openWith();
+
+      for (const button of thumbs()) {
+        expect(button).toHaveClass('flex');
+      }
+    });
+
+    it('no alto contraste, pinta a borda da escolhida de um jeito e a das outras de outro', async () => {
+      await openWith();
+
+      const [chosen, ...others] = thumbs();
+
+      expect(chosen).toHaveClass('forced-colors:border-[Highlight]');
+      expect(others).toHaveLength(2);
+      for (const other of others) {
+        expect(other).toHaveClass('forced-colors:border-[Canvas]');
+      }
+    });
+
     it('uma busca nova que muda a ordem mantém a foto escolhida', async () => {
       const { user } = await openWith();
       await user.click(thumb(2, 3));
