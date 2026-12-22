@@ -261,6 +261,22 @@ describe('tela Fotos do anúncio: envio', () => {
   });
 
   describe('fila', () => {
+    it('lista as falhas na ordem da escolha, não na ordem em que aconteceram', async () => {
+      open({
+        upload: (state, request) =>
+          request.size === 11 ? failure(400, 'INVALID_PHOTO') : state.save(),
+      });
+      const user = userEvent.setup({ applyAccept: false });
+
+      await choose(user, file(11), file(12), file(13, 'x.gif', 'image/gif'));
+
+      await byText('1 foto adicionada.');
+      expect(await failures()).toEqual([
+        '11.jpg: O servidor não aceitou esta imagem.',
+        'x.gif: Use uma foto JPEG, PNG ou WebP.',
+      ]);
+    });
+
     it('envia cada arquivo num multipart, com o campo file e o Authorization', async () => {
       const { user, requests } = open();
 

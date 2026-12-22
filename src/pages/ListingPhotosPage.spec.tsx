@@ -502,6 +502,55 @@ describe('tela Fotos do anúncio', () => {
       expect(deletions).toEqual([]);
     });
 
+    // fireEvent.click não dá foco ao botão clicado, como o Safari.
+    it('sem o clique dar foco, "Apagar" leva o foco a "Não, manter"', async () => {
+      open();
+
+      fireEvent.click(await remove(2));
+
+      const no = await button('Não, manter');
+      expect(document.activeElement).toBe(no);
+    });
+
+    it('sem o clique dar foco, "Não, manter" devolve o foco ao "Apagar"', async () => {
+      open();
+      fireEvent.click(await remove(2));
+
+      fireEvent.click(await button('Não, manter'));
+
+      const again = await remove(2);
+      expect(document.activeElement).toBe(again);
+    });
+
+    it('com o 204 e a busca nova falhando, tira a foto e diz "Foto apagada."', async () => {
+      let broken = false;
+      const { user } = open({
+        read: () => (broken ? HttpResponse.error() : null),
+        remove: (state, id) => {
+          broken = true;
+          state.listing = without(state.listing, id);
+          return Promise.resolve(undefined);
+        },
+      });
+
+      await confirmDelete(user, 2);
+
+      await byText('Foto apagada.');
+      expect(sources()).toEqual(urls(1, 3));
+    });
+
+    it('depois de apagar, a lista pública em cache fica invalidada', async () => {
+      const { user, queryClient } = open();
+      await shows(1, 2, 3);
+      const publicKey = ['listings', { city: 'Tatuí', page: 1 }];
+      queryClient.setQueryData(publicKey, myListingsPage([LISTING]));
+
+      await confirmDelete(user, 2);
+
+      await byText('Foto apagada.');
+      expect(queryClient.getQueryState(publicKey)?.isInvalidated).toBe(true);
+    });
+
     it('só tem uma confirmação aberta por vez', async () => {
       const { user } = open();
       await user.click(await remove(2));
