@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
@@ -10,6 +10,7 @@ import {
   listing,
   listingsPage,
   MARIA,
+  photo,
   respondInspectors,
   respondListing,
   respondListings,
@@ -241,6 +242,241 @@ describe('ListingDetailPage', () => {
       // A resposta nunca chega: cancela a busca para o fim do teste não
       // esperar por ela (src/test/pendingQueries.ts).
       await queryClient.cancelQueries();
+    });
+  });
+
+  describe('fotos', () => {
+    const PHOTOS = [photo(1), photo(2), photo(3)];
+    const WITH_PHOTOS = listing({ photos: PHOTOS });
+
+    const photoAlt = (n: number, total: number) =>
+      `Foto ${n} de ${total} de ${CIVIC.title}`;
+
+    const thumbsGroup = () =>
+      screen.queryByRole('group', { name: 'Fotos do anúncio' });
+
+    /** A foto com este nome, falhando por asserção quando não há. */
+    function named(name: string): HTMLElement {
+      const element = screen.queryByRole('img', { name });
+      expect(element).not.toBeNull();
+      return element!;
+    }
+
+    function thumbs(): HTMLElement[] {
+      const group = thumbsGroup();
+      expect(group).not.toBeNull();
+      return within(group!).getAllByRole('button');
+    }
+
+    function thumb(n: number, total: number): HTMLElement {
+      const name = `Ver foto ${n} de ${total}`;
+      const button = screen.queryByRole('button', { name });
+      expect(button).not.toBeNull();
+      return button!;
+    }
+
+    const pressed = () =>
+      thumbs().map((button) => button.getAttribute('aria-pressed'));
+
+    async function openWith(current = WITH_PHOTOS) {
+      serve(current);
+      const app = renderApp(PATH);
+      await findTitle();
+      return app;
+    }
+
+    /** Serve o anúncio novo e devolve a rede: a tela busca de novo. */
+    async function refetchWith(photos: typeof PHOTOS) {
+      serve(listing({ photos, priceCents: 1000000 }));
+      onTestFinished(() => onlineManager.setOnline(true));
+      act(() => onlineManager.setOnline(false));
+      act(() => onlineManager.setOnline(true));
+      await screen.findByText('R$ 10.000');
+    }
+
+    it('começa na capa, grande, com o fullUrl, inteira e sem esperar a rolagem', async () => {
+      await openWith();
+
+      const img = named(photoAlt(1, 3));
+
+      expect(img).toHaveAttribute('src', photo(1).fullUrl);
+      expect(img).toHaveClass('object-contain');
+      expect(img).toHaveAttribute('loading', 'eager');
+      expect(img.parentElement).toHaveClass('h-70', 'lg:h-115', 'rounded-2xl');
+    });
+
+    it('mostra as miniaturas na ordem da resposta, com o cardUrl e sem texto alternativo', async () => {
+      await openWith();
+
+      const buttons = thumbs();
+
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Ver foto 1 de 3',
+        'Ver foto 2 de 3',
+        'Ver foto 3 de 3',
+      ]);
+      expect(
+        buttons.map((b) => b.querySelector('img')?.getAttribute('src')),
+      ).toEqual(PHOTOS.map((p) => p.cardUrl));
+      for (const button of buttons) {
+        expect(button).toHaveAttribute('type', 'button');
+        expect(button.querySelector('img')).toHaveAttribute('alt', '');
+      }
+    });
+
+    it('clicar numa miniatura troca a foto grande e marca só ela', async () => {
+      const { user } = await openWith();
+      expect(pressed()).toEqual(['true', 'false', 'false']);
+
+      await user.click(thumb(2, 3));
+
+      expect(named(photoAlt(2, 3))).toHaveAttribute('src', photo(2).fullUrl);
+      expect(screen.queryByRole('img', { name: photoAlt(1, 3) })).toBeNull();
+      expect(pressed()).toEqual(['false', 'true', 'false']);
+    });
+
+    it('deixa o foco na miniatura clicada', async () => {
+      const { user } = await openWith();
+
+      await user.click(thumb(3, 3));
+
+      expect(thumb(3, 3)).toHaveFocus();
+    });
+
+    it('marca a escolhida com borda na cor principal, sem cortar o contorno de foco', async () => {
+      await openWith();
+
+      const [chosen, other] = thumbs();
+
+      expect(chosen).toHaveClass('border-2', 'border-primary');
+      expect(other).toHaveClass('border-2', 'border-transparent');
+      expect(chosen).toHaveClass(
+        'focus-visible:outline-2',
+        'focus-visible:outline-offset-2',
+        'focus-visible:outline-primary',
+      );
+      expect(chosen).not.toHaveClass('overflow-hidden');
+      expect(thumbsGroup()).not.toHaveClass('overflow-hidden');
+    });
+
+    it('põe as miniaturas numa grade de 5 colunas, 10 a partir de sm, com pelo menos 44 px de altura', async () => {
+      await openWith();
+
+      const buttons = thumbs();
+
+      expect(thumbsGroup()).toHaveClass(
+        'grid',
+        'grid-cols-5',
+        'sm:grid-cols-10',
+        'gap-2',
+      );
+      for (const button of buttons) {
+        expect(button).toHaveClass('min-h-11');
+        expect(button.querySelector('img')?.parentElement).toHaveClass(
+          'aspect-[4/3]',
+        );
+      }
+    });
+
+    it('põe a foto e as miniaturas no mesmo bloco, na coluna 1 e linha 1 do computador', async () => {
+      await openWith();
+
+      const block = named(photoAlt(1, 3)).closest('.lg\\:col-start-1');
+
+      expect(block).not.toBeNull();
+      expect(block).toHaveClass('lg:row-start-1');
+      expect(block).toContainElement(thumbsGroup());
+    });
+
+    it('põe a foto antes do resumo no HTML', async () => {
+      await openWith();
+
+      const img = named(photoAlt(1, 3));
+      const summary = screen.getByRole('region', {
+        name: 'Resumo do anúncio',
+      });
+
+      expect(
+        img.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('com uma foto só, não mostra miniaturas', async () => {
+      await openWith(listing({ photos: [photo(1)] }));
+
+      expect(named(photoAlt(1, 1))).toHaveAttribute('src', photo(1).fullUrl);
+      expect(thumbsGroup()).toBeNull();
+      expect(screen.queryByRole('button', { name: /Ver foto/ })).toBeNull();
+    });
+
+    it('sem foto, mostra o ícone de carro no mesmo espaço, escondido do leitor de tela', async () => {
+      await openWith(CIVIC);
+
+      const space = screen.getByRole('region', {
+        name: 'Resumo do anúncio',
+      }).previousElementSibling!;
+      const icon = space.querySelector('svg');
+
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(icon).toHaveClass('size-12');
+      expect(icon?.parentElement).toHaveClass('h-70', 'lg:h-115');
+      expect(space.querySelector('img')).toBeNull();
+      expect(thumbsGroup()).toBeNull();
+    });
+
+    it('quando a foto grande falha, mostra a reserva, e outra miniatura carrega a dela', async () => {
+      const { user } = await openWith();
+
+      fireEvent.error(named(photoAlt(1, 3)));
+
+      expect(named(photoAlt(1, 3)).tagName).toBe('SPAN');
+      await user.click(thumb(2, 3));
+      expect(named(photoAlt(2, 3)).tagName).toBe('IMG');
+      expect(named(photoAlt(2, 3))).toHaveAttribute('src', photo(2).fullUrl);
+    });
+
+    it('uma busca nova que muda a ordem mantém a foto escolhida', async () => {
+      const { user } = await openWith();
+      await user.click(thumb(2, 3));
+
+      await refetchWith([photo(3), photo(1), photo(2)]);
+
+      expect(named(photoAlt(3, 3))).toHaveAttribute('src', photo(2).fullUrl);
+      expect(pressed()).toEqual(['false', 'false', 'true']);
+    });
+
+    it('uma busca nova sem a foto escolhida volta para a capa', async () => {
+      const { user } = await openWith();
+      await user.click(thumb(2, 3));
+
+      await refetchWith([photo(3), photo(1)]);
+
+      expect(named(photoAlt(1, 2))).toHaveAttribute('src', photo(3).fullUrl);
+      expect(pressed()).toEqual(['true', 'false']);
+    });
+
+    it('ao mudar de anúncio, volta para a capa', async () => {
+      const other = listing({
+        id: '0b8f2d4a-1c3e-4f5a-9b6c-7d8e9f0a1b2c',
+        title: 'Fiat Argo Drive 1.0',
+        photos: [photo(7), photo(8)],
+      });
+      serve(({ id }) => (id === other.id ? other : WITH_PHOTOS));
+      const { user, router } = renderApp(PATH);
+      const goTo = async (path: string, title: string) => {
+        await act(() => router.navigate(path));
+        await screen.findByRole('heading', { level: 1, name: title });
+      };
+      await findTitle();
+      // Os dois ficam em cache: a volta não passa por "Carregando…".
+      await goTo(`/anuncios/${other.id}`, other.title);
+      await goTo(PATH, CIVIC.title);
+      await user.click(thumb(2, 3));
+
+      await goTo(`/anuncios/${other.id}`, other.title);
+      await goTo(PATH, CIVIC.title);
+
+      expect(named(photoAlt(1, 3))).toHaveAttribute('src', photo(1).fullUrl);
     });
   });
 
