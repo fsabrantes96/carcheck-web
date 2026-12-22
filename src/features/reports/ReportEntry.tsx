@@ -33,8 +33,10 @@ export function ReportEntry({
   }
   if (access.kind === 'too-early') {
     const when = formatDeadline(access.startsAt, SCHEDULE_TIME_ZONE);
+    // Sem contêiner: o botão fica na linha dos outros botões do cartão, e o
+    // texto ocupa uma linha só dele (basis-full, num pai que quebra linha).
     return (
-      <div className="flex flex-col items-end gap-1">
+      <>
         <Button
           size="sm"
           disabled
@@ -43,11 +45,14 @@ export function ReportEntry({
           Enviar laudo
         </Button>
         {when !== '' && (
-          <p id={hintId} className="text-caption text-ink-muted">
+          <p
+            id={hintId}
+            className="basis-full text-right text-caption text-ink-muted"
+          >
             {`O laudo pode ser enviado a partir de ${when}.`}
           </p>
         )}
-      </div>
+      </>
     );
   }
   return null;

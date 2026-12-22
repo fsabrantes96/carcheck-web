@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { LoadingState } from '../components/LoadingState';
@@ -18,8 +19,22 @@ import { REPORT_SENT_STATE } from '../features/reports/reportPaths';
 const TITLE_ID = 'send-report-title';
 const LOAD_ERROR = 'Não foi possível carregar a avaliação. Tente de novo.';
 
-function Message({ children }: { children: string }) {
-  return <p className="text-body text-ink-muted">{children}</p>;
+function Message({
+  children,
+  focusRef,
+}: {
+  children: string;
+  focusRef: (element: HTMLElement | null) => void;
+}) {
+  return (
+    <p
+      tabIndex={-1}
+      ref={focusRef}
+      className="text-body text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      {children}
+    </p>
+  );
 }
 
 /**
@@ -34,12 +49,32 @@ export function SendReportPage() {
   const { data, dataUpdatedAt, error, isPending, isFetching, refetch } =
     useQuery({ ...appointmentDetailQuery(id), enabled: validId });
 
+  const notFound = !validId || isAppointmentNotFound(error);
+  // O "agora" é quando os dados chegaram, não o relógio lido no render.
+  const access =
+    !notFound && data !== undefined ? reportAccess(data, dataUpdatedAt) : null;
+
+  // O formulário estava na tela no commit anterior: se uma mensagem toma o
+  // lugar dele, foi um envio que falhou, e o foco que estava nele se perdeu.
+  // Abrir a tela direto numa mensagem não move o foco.
+  const formShown = useRef(false);
+  useEffect(() => {
+    formShown.current = access?.kind === 'form';
+  });
+  const focusIfReplacedForm = useCallback((element: HTMLElement | null) => {
+    if (formShown.current) element?.focus();
+  }, []);
+
   function content() {
     // Antes do dado: o erro vale mesmo com um agendamento antigo em cache, que
     // pode ter deixado de existir para quem pergunta. Qualquer outro erro com o
     // dado em mãos deixa o formulário como está.
-    if (!validId || isAppointmentNotFound(error)) {
-      return <Message>Não encontramos esta avaliação.</Message>;
+    if (notFound) {
+      return (
+        <Message focusRef={focusIfReplacedForm}>
+          Não encontramos esta avaliação.
+        </Message>
+      );
     }
     if (data === undefined) {
       if (isPending) return <LoadingState />;
@@ -54,18 +89,30 @@ export function SendReportPage() {
         </div>
       );
     }
-    // O "agora" é quando os dados chegaram, não o relógio lido no render.
-    const access = reportAccess(data, dataUpdatedAt);
+    if (access === null) return null;
+    const focusRef = focusIfReplacedForm;
     switch (access.kind) {
       case 'not-inspector':
-        return <Message>Só o avaliador pode enviar o laudo.</Message>;
+        return (
+          <Message focusRef={focusRef}>
+            Só o avaliador pode enviar o laudo.
+          </Message>
+        );
       case 'sent':
-        return <Message>O laudo desta avaliação já foi enviado.</Message>;
+        return (
+          <Message focusRef={focusRef}>
+            O laudo desta avaliação já foi enviado.
+          </Message>
+        );
       case 'unavailable':
-        return <Message>Esta avaliação não pode receber laudo.</Message>;
+        return (
+          <Message focusRef={focusRef}>
+            Esta avaliação não pode receber laudo.
+          </Message>
+        );
       case 'too-early':
         return (
-          <Message>
+          <Message focusRef={focusRef}>
             {`O laudo pode ser enviado a partir de ${formatDeadline(access.startsAt, SCHEDULE_TIME_ZONE)}.`}
           </Message>
         );

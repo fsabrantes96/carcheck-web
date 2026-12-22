@@ -59,7 +59,7 @@ export function AgendaItem({
         </p>
       )}
       {showReport && (
-        <div className="flex justify-end border-t border-line pt-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
           <ReportEntry appointment={appointment} now={now} />
         </div>
       )}

@@ -220,7 +220,7 @@ export function ReportFormLayout({
         />
       </fieldset>
 
-      <aside className="flex min-w-0 flex-col gap-5">
+      <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
         <section
           aria-labelledby="report-summary-title"
           className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-6"
