@@ -55,7 +55,11 @@ export function ListingPhotoCard({
             <p id={questionId} className="text-body text-ink">
               Quer mesmo apagar esta foto?
             </p>
+            {/* A key própria, aqui e no "Apagar", cria um elemento novo a cada
+                troca. Sem ela o React reaproveita o botão, e o autoFocus, que só
+                vale na montagem, não move o foco quando o clique não o deu. */}
             <Button
+              key="keep"
               variant="secondary"
               size="compact"
               autoFocus
@@ -90,6 +94,7 @@ export function ListingPhotoCard({
               </Button>
             )}
             <Button
+              key="ask"
               variant="secondary"
               size="compact"
               autoFocus={kept}
