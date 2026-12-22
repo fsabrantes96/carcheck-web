@@ -18,6 +18,7 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Laudo: enviar, pelo avaliador (`/agendamentos/:id/enviar-laudo`)
 - [x] Laudo: ver, pelos três participantes (`/agendamentos/:id/laudo`)
 - [x] Anúncios: fotos, pelo vendedor (`/meus-anuncios/:id/fotos`)
+- [x] Anúncios: fotos na busca e na página do anúncio
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos
