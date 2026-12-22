@@ -12,6 +12,7 @@ import {
 import { ListingFormLayout } from '../features/listings/ListingFormLayout';
 import { ListingTrail } from '../features/listings/ListingTrail';
 import {
+  listingPhotosPath,
   MY_LISTINGS_PATH,
   PUBLISHED_STATE,
 } from '../features/listings/myListingsPaths';
@@ -62,9 +63,9 @@ export function NewListingPage() {
     sending.current = true;
     create.mutate(toCreateListingBody(values), {
       // Aqui, e não no useMutation: este só roda com a tela montada, então
-      // quem saiu dela durante o envio não é levado para a lista.
-      onSuccess: () => {
-        void navigate(MY_LISTINGS_PATH, {
+      // quem saiu dela durante o envio não é levado para as fotos.
+      onSuccess: (listing) => {
+        void navigate(listingPhotosPath(listing.id), {
           replace: true,
           state: PUBLISHED_STATE,
         });

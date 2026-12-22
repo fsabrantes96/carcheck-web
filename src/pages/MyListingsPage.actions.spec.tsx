@@ -7,7 +7,7 @@ import {
 } from '../api/commonMessages';
 import { tokenStore } from '../api/tokenStore';
 import type { ListingAction } from '../features/listings/listingActions';
-import { PUBLISHED_STATE } from '../features/listings/myListingsPaths';
+import { UPDATED_STATE } from '../features/listings/myListingsPaths';
 import {
   errorBody,
   MARIA,
@@ -204,10 +204,20 @@ describe('tela Meus anúncios: ações do anúncio', () => {
     it.each([
       [
         'ACTIVE',
-        ['Ver anúncio', 'Editar', 'Pausar', 'Marcar como vendido', 'Excluir'],
+        [
+          'Ver anúncio',
+          'Editar',
+          'Fotos',
+          'Pausar',
+          'Marcar como vendido',
+          'Excluir',
+        ],
       ],
-      ['PAUSED', ['Editar', 'Reativar', 'Marcar como vendido', 'Excluir']],
-      ['SOLD', ['Editar', 'Excluir']],
+      [
+        'PAUSED',
+        ['Editar', 'Fotos', 'Reativar', 'Marcar como vendido', 'Excluir'],
+      ],
+      ['SOLD', ['Editar', 'Fotos', 'Excluir']],
       ['ARCHIVED', []],
       ['SUSPENDED', []],
     ])('no status %s, o cartão tem %j', async (status, names) => {
@@ -479,18 +489,18 @@ describe('tela Meus anúncios: ações do anúncio', () => {
       expect(screen.queryByText('Anúncio pausado.')).toBeNull();
     });
 
-    it('o aviso de chegada ("Anúncio publicado.") some na primeira ação', async () => {
+    it('o aviso de chegada ("Anúncio atualizado.") some na primeira ação', async () => {
       const { user, router } = open();
       const civic = await cardOf(FIRST.title);
       await act(() =>
-        router.navigate(PATH, { state: PUBLISHED_STATE, replace: true }),
+        router.navigate(PATH, { state: UPDATED_STATE, replace: true }),
       );
-      await noticeBox('Anúncio publicado.');
+      await noticeBox('Anúncio atualizado.');
 
       await user.click(await button(civic, 'Excluir'));
 
       await button(civic, 'Sim, excluir');
-      expect(screen.queryByText('Anúncio publicado.')).toBeNull();
+      expect(screen.queryByText('Anúncio atualizado.')).toBeNull();
     });
 
     it('pausar grava o anúncio devolvido, mesmo se a lista nova falhar, e mantém os outros', async () => {

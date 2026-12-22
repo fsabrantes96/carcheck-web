@@ -9,6 +9,7 @@ import {
   MARIA,
   myListing,
   myListingsPage,
+  photo,
   respondMe,
   respondMyListings,
   type MyListing,
@@ -286,13 +287,41 @@ describe('tela Meus anúncios', () => {
       },
     );
 
-    it('numa visita direta, não mostra "Anúncio publicado."', async () => {
+    it('com fotos, mostra a primeira como capa, com alt vazio', async () => {
+      open(myListingsPage([myListing({ photos: [photo(1), photo(2)] })]));
+
+      await card();
+
+      const images = document.querySelectorAll('article img');
+      expect(images).toHaveLength(1);
+      expect(images[0]).toHaveAttribute('src', photo(1).cardUrl);
+      expect(images[0]).toHaveAttribute('alt', '');
+    });
+
+    it('sem foto, mostra o ícone de carro no lugar da capa', async () => {
       open();
 
       await card();
 
-      expect(screen.queryByText('Anúncio publicado.')).toBeNull();
+      expect(document.querySelector('article img')).toBeNull();
+      expect(document.querySelector('article svg')).not.toBeNull();
     });
+
+    it.each(['ACTIVE', 'PAUSED', 'SOLD'] as const)(
+      'no status %s, "Fotos" leva às fotos do anúncio',
+      async (status) => {
+        open(myListingsPage([myListing({ status })]));
+
+        const civic = await card();
+
+        const link = civic.queryByRole('link', { name: 'Fotos' });
+        expect(link).not.toBeNull();
+        expect(link).toHaveAttribute(
+          'href',
+          `/meus-anuncios/${CIVIC.id}/fotos`,
+        );
+      },
+    );
 
     it('numa visita direta, não mostra "Anúncio atualizado."', async () => {
       open();

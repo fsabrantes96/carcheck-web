@@ -21,6 +21,7 @@ import {
   myListingsPage,
   respondCreateListing,
   respondMe,
+  respondMyListing,
   respondMyListings,
   type MyListing,
 } from '../test/api';
@@ -30,7 +31,7 @@ import { server } from '../test/server';
 const PATH = '/meus-anuncios/novo';
 const LIST_PATH = '/meus-anuncios';
 const PUBLISH = 'Publicar anúncio';
-const PUBLISHED = 'Anúncio publicado.';
+const PUBLISHED = 'Anúncio publicado. Agora adicione as fotos.';
 const VALIDATION = 'Confira os dados do anúncio e tente de novo.';
 const DESCRIPTION = 'Único dono, revisões em dia e pneus novos.';
 const CITY_HELP = 'Por enquanto, Boituva e cidades vizinhas.';
@@ -55,7 +56,14 @@ function open(
     return result;
   });
   const mine = respondMyListings(() => myListingsPage(items));
-  server.use(respondMe(MARIA.user).handler, create.handler, mine.handler);
+  // A tela de fotos, para onde a publicação leva.
+  const detail = respondMyListing(CREATED);
+  server.use(
+    respondMe(MARIA.user).handler,
+    create.handler,
+    mine.handler,
+    detail.handler,
+  );
   return { ...renderApp(path), create };
 }
 
@@ -332,7 +340,7 @@ describe('tela Novo anúncio', () => {
       );
     });
 
-    it('depois de publicar, vai para Meus anúncios com o aviso e o foco nele', async () => {
+    it('depois de publicar, vai para as fotos do anúncio com o aviso e o foco nele', async () => {
       const { user, currentPath } = open();
       await fill(user);
 
@@ -341,7 +349,7 @@ describe('tela Novo anúncio', () => {
       const notice = await present(() => screen.queryByText(PUBLISHED));
       expect(notice).toHaveAttribute('role', 'status');
       expect(notice).toHaveFocus();
-      expect(currentPath()).toBe(LIST_PATH);
+      expect(currentPath()).toBe(`${LIST_PATH}/${CREATED.id}/fotos`);
     });
 
     it('depois de publicar, o anúncio novo aparece na lista', async () => {
@@ -349,6 +357,11 @@ describe('tela Novo anúncio', () => {
       await fill(user);
 
       await publish(user);
+      await user.click(
+        await present(() =>
+          screen.queryByRole('link', { name: 'Ir para Meus anúncios' }),
+        ),
+      );
 
       await present(() =>
         screen.queryByRole('heading', { level: 2, name: 'Honda Civic' }),
@@ -427,6 +440,27 @@ describe('tela Novo anúncio', () => {
       await present(() =>
         screen.queryByRole('heading', { level: 2, name: 'Honda Civic' }),
       );
+    });
+
+    it('quem saiu da tela durante o envio não é levado para as fotos', async () => {
+      let release: (listing: MyListing) => void = () => {};
+      const pending = new Promise<MyListing>((resolve) => {
+        release = resolve;
+      });
+      const { user, currentPath } = open(() => pending);
+      await fill(user);
+      await publish(user);
+      await present(() =>
+        screen.queryByRole('button', { name: 'Publicando…' }),
+      );
+      await user.click(screen.getByRole('link', { name: 'Anunciar' }));
+
+      release(CREATED);
+      await present(() =>
+        screen.queryByRole('heading', { level: 2, name: 'Honda Civic' }),
+      );
+
+      expect(currentPath()).toBe(LIST_PATH);
     });
 
     it('dois envios seguidos fazem um POST só', async () => {

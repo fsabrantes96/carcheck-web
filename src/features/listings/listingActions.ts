@@ -8,15 +8,15 @@ import {
 /** As ações de status de um anúncio próprio. */
 export type ListingAction = 'pause' | 'activate' | 'markSold' | 'archive';
 
-/** Um botão do cartão de Meus anúncios: os dois links e as ações. */
-export type ListingButton = 'view' | 'edit' | ListingAction;
+/** Um botão do cartão de Meus anúncios: os três links e as ações. */
+export type ListingButton = 'view' | 'edit' | 'photos' | ListingAction;
 
 // Record sobre o tipo do contrato: um status novo sem decisão falha o
 // typecheck. O arquivado e um status desconhecido não têm botão.
 const BUTTONS: Record<ListingStatus | Unknown, readonly ListingButton[]> = {
-  ACTIVE: ['view', 'edit', 'pause', 'markSold', 'archive'],
-  PAUSED: ['edit', 'activate', 'markSold', 'archive'],
-  SOLD: ['edit', 'archive'],
+  ACTIVE: ['view', 'edit', 'photos', 'pause', 'markSold', 'archive'],
+  PAUSED: ['edit', 'photos', 'activate', 'markSold', 'archive'],
+  SOLD: ['edit', 'photos', 'archive'],
   ARCHIVED: [],
   UNKNOWN: [],
 };

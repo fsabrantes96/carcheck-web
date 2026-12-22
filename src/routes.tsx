@@ -12,6 +12,7 @@ import {
 } from './features/listings/listingsParams';
 import {
   editListingPath,
+  listingPhotosPath,
   MY_LISTINGS_PATH,
   NEW_LISTING_PATH,
 } from './features/listings/myListingsPaths';
@@ -20,6 +21,7 @@ import { EditListingPage } from './pages/EditListingPage';
 import { HomePage } from './pages/HomePage';
 import { InspectorProfilePage } from './pages/InspectorProfilePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
+import { ListingPhotosPage } from './pages/ListingPhotosPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyAppointmentsPage } from './pages/MyAppointmentsPage';
@@ -50,6 +52,7 @@ export const routes: RouteObject[] = [
             path: editListingPath(':id'),
             element: <EditListingPage />,
           },
+          { path: listingPhotosPath(':id'), element: <ListingPhotosPage /> },
           { path: sendReportPath(':id'), element: <SendReportPage /> },
           { path: reportPath(':id'), element: <ReportPage /> },
           {
