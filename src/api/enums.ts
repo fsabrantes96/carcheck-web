@@ -56,6 +56,7 @@ export const APPOINTMENT_ACTIONS = allValues<AppointmentAction>()([
   'CANCEL',
   'SELLER_ACCEPT',
   'SELLER_DECLINE',
+  'COMPLETE_WITH_REPORT',
 ]);
 
 export const APPOINTMENT_ACTORS = allValues<AppointmentActor>()([
