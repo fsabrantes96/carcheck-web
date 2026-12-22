@@ -106,6 +106,9 @@ describe('entrada "Enviar laudo" na aba Pedidos para avaliar', () => {
   });
 
   it('é um botão desabilitado, com o horário na descrição, antes do início', async () => {
+    // O relógio é fixo: com o real, este teste falharia a partir de 2030.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(PAST));
     open(accepted(FUTURE));
 
     const button = (await card()).getByRole('button', { name: SEND });

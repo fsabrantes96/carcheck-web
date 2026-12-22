@@ -168,7 +168,7 @@ describe('firstReportError', () => {
 });
 
 describe('toReportBody', () => {
-  it('manda os itens na ordem do contrato, com os textos sem as pontas', () => {
+  it('manda os itens na ordem do contrato', () => {
     const values = valid((v) => {
       v.items.DOCUMENTS = { result: 'PROBLEM', note: '  CRLV vencido  ' };
       v.items.ENGINE = { result: 'ATTENTION', note: ' Ruído ' };

@@ -24,6 +24,7 @@ describe('reportSendFailure', () => {
     [409, 'INVALID_STATE'],
     [409, 'STATE_CHANGED'],
     [404, 'APPOINTMENT_NOT_FOUND'],
+    [404, 'CODE_NOVO'],
   ])('busca de novo antes da mensagem no %i %s', (status, code) => {
     expect(reportSendFailure(apiError(status, code))).toEqual({
       message: CHANGED,
