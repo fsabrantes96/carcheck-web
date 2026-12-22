@@ -5,6 +5,8 @@ import {
   APPOINTMENT_SORTS,
   APPOINTMENT_STATUSES,
   FUEL_TYPES,
+  INSPECTION_ITEMS,
+  INSPECTION_RESULTS,
   INSPECTOR_SORTS,
   knownOr,
   LISTING_STATUSES,
@@ -66,6 +68,8 @@ describe('listas de valores conhecidos', () => {
     ['AppointmentSort', APPOINTMENT_SORTS, schemas.AppointmentSort.enum],
     ['ListingStatus', LISTING_STATUSES, schemas.ListingStatus.enum],
     ['Specialty', SPECIALTIES, schemas.Specialty.enum],
+    ['InspectionItem', INSPECTION_ITEMS, schemas.InspectionItem.enum],
+    ['InspectionResult', INSPECTION_RESULTS, schemas.InspectionResult.enum],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {

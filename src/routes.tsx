@@ -5,6 +5,7 @@ import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths'
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { INSPECTOR_PROFILE_PATH } from './features/inspectors/inspectorProfilePaths';
+import { sendReportPath } from './features/reports/reportPaths';
 import {
   LISTINGS_PATH,
   REQUEST_EVALUATION_SEGMENT,
@@ -27,6 +28,7 @@ import { NewListingPage } from './pages/NewListingPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RequestEvaluationPage } from './pages/RequestEvaluationPage';
+import { SendReportPage } from './pages/SendReportPage';
 
 export const routes: RouteObject[] = [
   {
@@ -47,6 +49,7 @@ export const routes: RouteObject[] = [
             path: editListingPath(':id'),
             element: <EditListingPage />,
           },
+          { path: sendReportPath(':id'), element: <SendReportPage /> },
           {
             path: `${LISTINGS_PATH}/:id/${REQUEST_EVALUATION_SEGMENT}`,
             element: <RequestEvaluationPage />,

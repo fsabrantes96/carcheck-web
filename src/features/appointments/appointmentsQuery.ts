@@ -63,6 +63,20 @@ export function inspectorAgendaQuery(startsFrom: string, startsBefore: string) {
   });
 }
 
+/**
+ * Um agendamento pelo id (GET /appointments/{id}), no formato do papel de quem
+ * chama. A chave fica fora de ['appointments', 'INSPECTOR'], para o envio do
+ * laudo invalidar as listas sem buscar este de novo.
+ */
+export function appointmentDetailQuery(id: string) {
+  return queryOptions({
+    queryKey: ['appointments', 'detail', id] as const,
+    queryFn: () =>
+      unwrap(api.GET('/appointments/{id}', { params: { path: { id } } })),
+    ...APPOINTMENTS_OPTIONS,
+  });
+}
+
 /** Os pedidos do comprador (GET /appointments?as=BUYER). */
 export function appointmentsQuery() {
   return participantQuery('BUYER');
