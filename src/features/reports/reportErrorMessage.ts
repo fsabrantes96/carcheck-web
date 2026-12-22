@@ -65,8 +65,7 @@ export function reportSendFailure(error: unknown): ReportFailure {
 
 /** A pessoa participa da avaliação, mas ela não tem laudo. Decide pelo code. */
 export function isReportNotFound(error: unknown): boolean {
-  void error;
-  return false;
+  return error instanceof ApiError && hasCode(error, 'REPORT_NOT_FOUND');
 }
 
 /**

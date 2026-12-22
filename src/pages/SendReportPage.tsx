@@ -15,6 +15,7 @@ import { reportAccess } from '../features/reports/reportAccess';
 import { isAppointmentNotFound } from '../features/reports/reportErrorMessage';
 import { ReportFormLayout } from '../features/reports/ReportFormLayout';
 import { REPORT_SENT_STATE } from '../features/reports/reportPaths';
+import { ViewReportLink } from '../features/reports/ViewReportLink';
 
 const TITLE_ID = 'send-report-title';
 const LOAD_ERROR = 'Não foi possível carregar a avaliação. Tente de novo.';
@@ -101,9 +102,12 @@ export function SendReportPage() {
         );
       case 'sent':
         return (
-          <Message focusRef={focusRef}>
-            O laudo desta avaliação já foi enviado.
-          </Message>
+          <div className="flex flex-col items-start gap-3">
+            <Message focusRef={focusRef}>
+              O laudo desta avaliação já foi enviado.
+            </Message>
+            <ViewReportLink id={data.id} />
+          </div>
         );
       case 'unavailable':
         return (

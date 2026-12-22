@@ -8,6 +8,7 @@ import {
 import type { components } from '../../api/schema';
 import {
   answerLine,
+  COMPLETED_LINE,
   deadlineLine,
   STATUS_BADGES,
   type BadgeTone,
@@ -66,7 +67,7 @@ const SELLER_LINES: Record<AppointmentStatus | Unknown, SellerLine> = {
   PAID: NO_LINE,
   REPORT_SUBMITTED: NO_LINE,
   DISPUTED: NO_LINE,
-  COMPLETED: NO_LINE,
+  COMPLETED: () => COMPLETED_LINE,
   DECLINED: ({ endedBy }) => {
     const actor = knownOr(endedBy, APPOINTMENT_ACTORS);
     if (actor === 'SELLER') return 'Você recusou o pedido.';

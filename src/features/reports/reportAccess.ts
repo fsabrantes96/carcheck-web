@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUSES, knownOr } from '../../api/enums';
 import type { components } from '../../api/schema';
 
 type Schemas = components['schemas'];
@@ -35,12 +36,15 @@ export function reportAccess(
   return { kind: 'form', appointment };
 }
 
-/** O cartão mostra a entrada "Ver laudo"? */
+/**
+ * O cartão mostra a entrada "Ver laudo"? É a única entrada que sai do status, e
+ * não do availableActions: o contrato não tem uma ação de "ler laudo", e
+ * COMPLETED só é alcançado pelo envio do laudo.
+ */
 export function canViewReport(
   appointment: Pick<AnyAppointment, 'status'>,
 ): boolean {
-  void appointment;
-  return false;
+  return knownOr(appointment.status, APPOINTMENT_STATUSES) === 'COMPLETED';
 }
 
 /** O cartão mostra a entrada "Enviar laudo" (link ou botão desabilitado)? */

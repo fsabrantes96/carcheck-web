@@ -67,6 +67,10 @@ export function answerLine(
   );
 }
 
+/** A situação de COMPLETED, igual nas três abas. */
+export const COMPLETED_LINE =
+  'Avaliação concluída. O laudo já está disponível.';
+
 /** A situação do pedido em uma frase, ou null quando o estado não tem uma. */
 export function statusLine(
   appointment: BuyerAppointment,
@@ -93,6 +97,8 @@ export function statusLine(
       return 'O pedido foi cancelado.';
     case 'EXPIRED':
       return 'O prazo para resposta acabou.';
+    case 'COMPLETED':
+      return COMPLETED_LINE;
     default:
       return null;
   }

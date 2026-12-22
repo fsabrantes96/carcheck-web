@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { Button } from '../../components/Button';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { formatSlotWhenWithMonth } from '../inspectors/slotFormat';
+import { canViewReport } from '../reports/reportAccess';
+import { ViewReportLink } from '../reports/ViewReportLink';
 import { placeLine } from './appointmentTexts';
 import { focusOnMount } from './focusOnMount';
 import { SCHEDULE_TIME_ZONE } from './scheduleTimeZone';
@@ -79,6 +81,7 @@ export function SellerAppointmentCard({
   const showApprove =
     idle && (approving || availableActions.includes('SELLER_ACCEPT'));
   const showCancel = idle && !approving && canCancel;
+  const showViewReport = canViewReport(appointment);
   // Descreve os botões: o foco vai direto para um deles.
   const questionId = useId();
 
@@ -112,7 +115,7 @@ export function SellerAppointmentCard({
           {place}
         </p>
       )}
-      {(showDecline || showApprove || showCancel) && (
+      {(showDecline || showApprove || showCancel || showViewReport) && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
           {showDecline && (
             <Button
@@ -145,6 +148,7 @@ export function SellerAppointmentCard({
               Cancelar avaliação
             </Button>
           )}
+          {showViewReport && <ViewReportLink id={appointment.id} />}
         </div>
       )}
       {confirming !== null && confirmation !== null && (
