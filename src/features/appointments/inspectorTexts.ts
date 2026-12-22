@@ -8,6 +8,7 @@ import {
 import type { components } from '../../api/schema';
 import { formatPrice } from '../listings/format';
 import {
+  COMPLETED_LINE,
   deadlineLine,
   PRICE_KINDS,
   STATUS_BADGES,
@@ -87,7 +88,7 @@ const INSPECTOR_LINES: Record<AppointmentStatus | Unknown, InspectorLine> = {
   PAID: NO_LINE,
   REPORT_SUBMITTED: NO_LINE,
   DISPUTED: NO_LINE,
-  COMPLETED: NO_LINE,
+  COMPLETED: () => COMPLETED_LINE,
   DECLINED: ({ endedBy }) => {
     const actor = knownOr(endedBy, APPOINTMENT_ACTORS);
     if (actor === 'INSPECTOR') return 'Você recusou o pedido.';

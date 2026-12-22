@@ -77,6 +77,18 @@ export function appointmentDetailQuery(id: string) {
   });
 }
 
+/** O laudo de um agendamento (GET /appointments/{id}/report), para os três. */
+export function appointmentReportQuery(id: string) {
+  return queryOptions({
+    queryKey: ['appointments', 'report', id] as const,
+    queryFn: () =>
+      unwrap(
+        api.GET('/appointments/{id}/report', { params: { path: { id } } }),
+      ),
+    ...APPOINTMENTS_OPTIONS,
+  });
+}
+
 /** Os pedidos do comprador (GET /appointments?as=BUYER). */
 export function appointmentsQuery() {
   return participantQuery('BUYER');

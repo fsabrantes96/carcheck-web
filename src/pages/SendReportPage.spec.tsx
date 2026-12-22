@@ -316,6 +316,45 @@ describe('tela Enviar laudo', () => {
       expect(screen.queryByRole('textbox')).toBeNull();
     });
 
+    it('com o laudo já enviado, tem o link "Ver laudo" abaixo da frase, fora do parágrafo', async () => {
+      open({ detail: () => completed() });
+      const sentence = await byText(ALREADY_SENT);
+
+      const link = await present(() =>
+        screen.queryByRole('link', { name: 'Ver laudo' }),
+      );
+
+      expect(link).toHaveAttribute('href', `/agendamentos/${ID}/laudo`);
+      expect(link).toHaveClass('border-line', 'h-11');
+      expect(link.closest('p')).toBeNull();
+      expect(
+        sentence.compareDocumentPosition(link) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('quando o aviso de já enviado toma o lugar do formulário, o foco vai para a frase, com o link abaixo', async () => {
+      const { setDetail } = open();
+      await ready();
+      setDetail(() => completed());
+
+      reconnect();
+
+      const sentence = await byText(ALREADY_SENT);
+      await waitFor(() => expect(sentence).toHaveFocus());
+      expect(screen.queryByRole('link', { name: 'Ver laudo' })).not.toBeNull();
+    });
+
+    it('a avaliação que não pode receber laudo não tem o link "Ver laudo"', async () => {
+      open({
+        detail: () => accepted({ status: 'CANCELLED', availableActions: [] }),
+      });
+
+      await byText(CANNOT);
+
+      expect(screen.queryByRole('link', { name: 'Ver laudo' })).toBeNull();
+    });
+
     it('sem a ação em outro status, diz que a avaliação não pode receber laudo', async () => {
       open({
         detail: () => accepted({ status: 'CANCELLED', availableActions: [] }),

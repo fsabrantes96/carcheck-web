@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  formatDateTimeWithYear,
   formatDeadline,
   formatSlotWhen,
   formatSlotWhenWithMonth,
@@ -157,6 +158,38 @@ describe('formatDeadline', () => {
     expect(formatDeadline('2030-01-17T12:00:00.000Z', TOKYO)).toBe(
       '17/01 às 21:00',
     );
+  });
+});
+
+describe('formatDateTimeWithYear', () => {
+  it('dá dia/mês/ano e hora no fuso dado', () => {
+    expect(formatDateTimeWithYear('2030-01-15T17:00:00.000Z', SAO_PAULO)).toBe(
+      '15/01/2030 às 14:00',
+    );
+  });
+
+  it('completa com zero o dia, o mês e a hora', () => {
+    expect(formatDateTimeWithYear('2030-02-03T11:05:00.000Z', SAO_PAULO)).toBe(
+      '03/02/2030 às 08:05',
+    );
+  });
+
+  it('conta o ano no fuso dado, e não no da máquina', () => {
+    setMachineTimeZone(TOKYO);
+
+    expect(formatDateTimeWithYear('2031-01-01T02:00:00.000Z', SAO_PAULO)).toBe(
+      '31/12/2030 às 23:00',
+    );
+  });
+
+  it('devolve texto vazio com fuso inválido', () => {
+    expect(
+      formatDateTimeWithYear('2030-01-05T12:00:00.000Z', 'Marte/Base'),
+    ).toBe('');
+  });
+
+  it('devolve texto vazio com data inválida', () => {
+    expect(formatDateTimeWithYear('ontem', SAO_PAULO)).toBe('');
   });
 });
 

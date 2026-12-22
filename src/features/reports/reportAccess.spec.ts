@@ -5,6 +5,7 @@ import {
   type InspectorAppointment,
 } from '../../test/api';
 import { reportAccess } from './reportAccess';
+import { canViewReport } from './reportAccess';
 
 const STARTS_AT = '2030-01-15T17:00:00.000Z';
 const START = Date.parse(STARTS_AT);
@@ -95,5 +96,32 @@ describe('reportAccess', () => {
     const broken = accepted({ startsAt: 'não é data' });
 
     expect(reportAccess(broken, START).kind).toBe('form');
+  });
+});
+
+describe('canViewReport', () => {
+  it.each([
+    ['comprador', buyerAppointment({ status: 'COMPLETED' })],
+    ['vendedor', sellerAppointment({ status: 'COMPLETED' })],
+    ['avaliador', inspectorAppointment({ status: 'COMPLETED' })],
+  ])('deixa o %s ver o laudo em COMPLETED', (_, appointment) => {
+    expect(canViewReport(appointment)).toBe(true);
+  });
+
+  it.each([
+    'AWAITING_SELLER',
+    'REQUESTED',
+    'ACCEPTED',
+    'AWAITING_PAYMENT',
+    'PAID',
+    'REPORT_SUBMITTED',
+    'DISPUTED',
+    'DECLINED',
+    'CANCELLED',
+    'EXPIRED',
+    // Status que o front não conhece; o cast é só no teste.
+    'ON_HOLD' as never,
+  ] as const)('não deixa ver o laudo em %s', (status) => {
+    expect(canViewReport(inspectorAppointment({ status }))).toBe(false);
   });
 });

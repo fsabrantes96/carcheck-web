@@ -711,6 +711,34 @@ export function respondInspectorAction(
   return { handler, requests };
 }
 
+export type InspectionReport = Schemas['InspectionReportResponseDto'];
+
+/** Laudo do contrato; o `overrides` troca só os campos do teste. */
+export function inspectionReport(
+  overrides: Partial<InspectionReport> = {},
+): InspectionReport {
+  return {
+    appointmentId: '2c9b7d31-4a5e-4c8f-8b12-9e0a6d5f3c74',
+    items: [
+      { item: 'ENGINE', result: 'OK', note: null },
+      {
+        item: 'BODYWORK_PAINT',
+        result: 'ATTENTION',
+        note: 'Risco na porta direita.',
+      },
+      {
+        item: 'SUSPENSION_BRAKES',
+        result: 'PROBLEM',
+        note: 'Pastilhas gastas.',
+      },
+      { item: 'DOCUMENTS', result: 'OK', note: '' },
+    ],
+    conclusion: 'Carro em bom estado geral, com ressalvas nos freios.',
+    submittedAt: '2030-01-15T19:30:00.000Z',
+    ...overrides,
+  };
+}
+
 /** Parâmetros e Authorization de uma requisição ao GET /inspectors. */
 export interface InspectorsRequest {
   city: string | null;

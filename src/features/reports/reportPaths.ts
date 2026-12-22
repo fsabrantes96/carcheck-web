@@ -1,11 +1,13 @@
 import { MY_APPOINTMENTS_PATH } from '../appointments/appointmentsPaths';
 
-/**
- * A tela em que o avaliador envia o laudo de uma avaliação. O caminho
- * `/agendamentos/:id/laudo` fica reservado para a tela Ver laudo.
- */
+/** A tela em que o avaliador envia o laudo de uma avaliação. */
 export function sendReportPath(id: string): string {
   return `${MY_APPOINTMENTS_PATH}/${id}/enviar-laudo`;
+}
+
+/** A tela de leitura do laudo, para os três participantes. */
+export function reportPath(id: string): string {
+  return `${MY_APPOINTMENTS_PATH}/${id}/laudo`;
 }
 
 /** State da navegação da tela do laudo para a aba, depois de enviar. */

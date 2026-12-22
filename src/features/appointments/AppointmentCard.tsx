@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { Button } from '../../components/Button';
 import { CarIcon } from '../../components/icons/CarIcon';
 import { formatSlotWhenWithMonth } from '../inspectors/slotFormat';
+import { canViewReport } from '../reports/reportAccess';
+import { ViewReportLink } from '../reports/ViewReportLink';
 import { placeLine, priceLine, statusLine } from './appointmentTexts';
 import { focusOnMount } from './focusOnMount';
 import { SCHEDULE_TIME_ZONE } from './scheduleTimeZone';
@@ -40,6 +42,7 @@ export function AppointmentCard({
   // Durante o envio a confirmação fica, mesmo que a lista nova já tenha vindo.
   const confirming = cancel.sending || (cancel.confirming && canCancel);
   const showCancel = canCancel && !confirming;
+  const showViewReport = canViewReport(appointment);
   // Descreve os botões: o foco vai direto para um deles.
   const questionId = useId();
 
@@ -70,7 +73,7 @@ export function AppointmentCard({
           {place}
         </p>
       )}
-      {(price !== null || showCancel) && (
+      {(price !== null || showCancel || showViewReport) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <p className="text-body-strong text-ink">{price}</p>
           {showCancel && (
@@ -84,6 +87,11 @@ export function AppointmentCard({
               >
                 Cancelar pedido
               </Button>
+            </div>
+          )}
+          {showViewReport && (
+            <div className="ml-auto">
+              <ViewReportLink id={appointment.id} />
             </div>
           )}
         </div>

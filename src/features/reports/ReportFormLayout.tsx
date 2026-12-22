@@ -23,6 +23,7 @@ import {
   type ReportFormValues,
   type ReportItemErrors,
 } from './reportForm';
+import { SummaryLine } from './SummaryLine';
 import { useSendReport } from './useSendReport';
 
 const QUESTION =
@@ -30,16 +31,6 @@ const QUESTION =
 const WARNING = 'Depois de enviado, o laudo não pode ser alterado.';
 const CONCLUSION_HELP =
   'Resumo da avaliação, de 20 a 2000 caracteres. O comprador e o vendedor também leem.';
-
-/** Uma linha do cartão "Avaliação". */
-function SummaryLine({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-caption text-ink-muted">{label}</dt>
-      <dd className="text-body text-ink [overflow-wrap:anywhere]">{value}</dd>
-    </div>
-  );
-}
 
 /** Tira do item os erros dos campos dados. */
 function withoutErrors(

@@ -6,6 +6,7 @@ import {
 } from '../../api/commonMessages';
 import { ApiError } from '../../api/errors';
 import { reportSendFailure } from './reportErrorMessage';
+import { isReportNotFound } from './reportErrorMessage';
 
 const BACK_MESSAGE = 'Texto do back que a tela não deve mostrar';
 const CHANGED = 'Esta avaliação mudou. Confira e tente de novo.';
@@ -93,5 +94,20 @@ describe('reportSendFailure', () => {
       message: GENERIC,
       refresh: false,
     });
+  });
+});
+
+describe('isReportNotFound', () => {
+  it('reconhece o REPORT_NOT_FOUND', () => {
+    expect(isReportNotFound(apiError(404, 'REPORT_NOT_FOUND'))).toBe(true);
+  });
+
+  it.each([
+    ['APPOINTMENT_NOT_FOUND', apiError(404, 'APPOINTMENT_NOT_FOUND')],
+    ['404 de code desconhecido', apiError(404, 'CODE_NOVO')],
+    ['falha de rede', new TypeError('Failed to fetch')],
+    ['sem erro', null],
+  ])('não reconhece: %s', (_, error) => {
+    expect(isReportNotFound(error)).toBe(false);
   });
 });
