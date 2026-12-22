@@ -2,10 +2,10 @@ import type { Ref } from 'react';
 import { Link } from 'react-router';
 import type { components } from '../../api/schema';
 import { ButtonLink } from '../../components/ButtonLink';
-import { CarIcon } from '../../components/icons/CarIcon';
 import { ShieldIcon } from '../../components/icons/ShieldIcon';
 import { cityByName } from './cities';
 import { formatMileage, formatPrice, listingDetails } from './format';
+import { ListingGallery } from './ListingGallery';
 import {
   LISTINGS_PATH,
   listingsPath,
@@ -41,15 +41,6 @@ function Breadcrumb({ listing }: { listing: Listing }) {
         </li>
       </ol>
     </nav>
-  );
-}
-
-/** Foto: ainda não há fotos no back, então o ícone de carro no lugar. */
-function Photo() {
-  return (
-    <div className="flex h-70 items-center justify-center rounded-2xl bg-subtle lg:col-start-1 lg:row-start-1 lg:h-115">
-      <CarIcon className="size-16 text-ink-subtle lg:size-18" />
-    </div>
   );
 }
 
@@ -148,7 +139,7 @@ function Description({ text }: { text: string }) {
 
 /**
  * Detalhe de um anúncio. No celular, uma coluna na ordem do HTML. No
- * computador (lg), a coluna principal (foto, ficha, descrição) e a lateral de
+ * computador (lg), a coluna principal (fotos, ficha, descrição) e a lateral de
  * 400 px (a seção do resumo, com resumo, caixa e vendedor, nas três linhas).
  * A ficha e a
  * descrição vão para a coluna 1 pela ordem do HTML, então sem veículo a
@@ -165,7 +156,13 @@ export function ListingDetail({
     <div className="flex flex-col gap-5">
       <Breadcrumb listing={listing} />
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
-        <Photo />
+        {/* A key: com o outro anúncio já em cache, o React reaproveitaria a
+            galeria, com a foto escolhida no anterior. */}
+        <ListingGallery
+          key={listing.id}
+          photos={listing.photos}
+          title={listing.title}
+        />
         <section
           aria-label="Resumo do anúncio"
           className="flex flex-col gap-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start"

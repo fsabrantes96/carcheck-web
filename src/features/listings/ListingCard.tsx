@@ -14,6 +14,7 @@ type Listing = components['schemas']['ListingResponseDto'];
 export function ListingCard({ listing }: { listing: Listing }) {
   return (
     <ListingCardFrame
+      coverUrl={listing.photos[0]?.cardUrl}
       heading={
         <h2 className="text-title-3 text-ink [overflow-wrap:anywhere]">
           <Link

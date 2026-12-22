@@ -25,8 +25,14 @@ function previewDetails(values: ListingFormValues): string | null {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-/** O cartão da busca, sem link, com o que já foi digitado. */
-export function ListingPreview({ values }: { values: ListingFormValues }) {
+/** O cartão da busca, sem link, com a capa atual e o que já foi digitado. */
+export function ListingPreview({
+  values,
+  coverUrl,
+}: {
+  values: ListingFormValues;
+  coverUrl: string | undefined;
+}) {
   const price = parsePriceCents(values.price);
   return (
     <section aria-labelledby={TITLE_ID} className="flex flex-col gap-3">
@@ -34,6 +40,7 @@ export function ListingPreview({ values }: { values: ListingFormValues }) {
         Como vai aparecer na busca
       </h2>
       <ListingCardFrame
+        coverUrl={coverUrl}
         heading={
           <h3 className="text-title-3 text-ink [overflow-wrap:anywhere]">
             {values.title.trim() || 'Título do anúncio'}
