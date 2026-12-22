@@ -430,14 +430,29 @@ describe('tela Enviar laudo', () => {
     });
 
     it('uma busca que dá certo não apaga o que foi digitado', async () => {
-      const { user, detailRequests } = open();
+      const { user, detailRequests, setDetail } = open();
       await ready();
       await write(user, conclusion(), CONCLUSION);
       await write(user, note('Motor'), 'Ruído na partida');
+      // Com o relógio parado o dataUpdatedAt não mudaria, e uma remontagem do
+      // formulário passaria despercebida: a busca nova chega um minuto depois,
+      // com outro comprador.
+      vi.setSystemTime(new Date('2030-01-15T20:01:00.000Z'));
+      setDetail(() =>
+        accepted({ buyer: { ...accepted().buyer, name: 'Outro Comprador' } }),
+      );
 
       reconnect();
       await waitFor(() => expect(detailRequests).toHaveLength(2));
 
+      const card = within(
+        await present(() =>
+          screen.queryByRole('region', { name: 'Avaliação' }),
+        ),
+      );
+      await waitFor(() =>
+        expect(card.getByText('Outro Comprador')).toBeInTheDocument(),
+      );
       expect(conclusion()).toHaveValue(CONCLUSION);
       expect(note('Motor')).toHaveValue('Ruído na partida');
     });
@@ -896,6 +911,20 @@ describe('tela Enviar laudo', () => {
 
       await byText(ALREADY_SENT);
       expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('com INVALID_STATE e a busca trazendo o laudo já gravado, leva o foco ao aviso', async () => {
+      let calls = 0;
+      await sendWith({
+        detail: () => {
+          calls += 1;
+          return calls === 1 ? accepted() : completed();
+        },
+        report: () => failure(409, 'INVALID_STATE'),
+      });
+
+      const notice = await byText(ALREADY_SENT);
+      await waitFor(() => expect(notice).toHaveFocus());
     });
 
     it('se a busca depois do erro falha no servidor, diz que não conseguiu conferir', async () => {
