@@ -84,6 +84,28 @@ describe('cliente da API', () => {
     setOnUnauthorized(null);
   });
 
+  describe('cookie de sessão', () => {
+    it.each([
+      ['GET', () => api.GET('/auth/me')],
+      ['POST', () => api.POST('/auth/logout')],
+    ])(
+      'o %s chega ao servidor com credentials same-origin',
+      async (_method, send) => {
+        const received: string[] = [];
+        server.use(
+          http.all(`${BASE_URL}/*`, ({ request }) => {
+            received.push(request.credentials);
+            return new HttpResponse(null, { status: 204 });
+          }),
+        );
+
+        await send();
+
+        expect(received).toEqual(['same-origin']);
+      },
+    );
+  });
+
   describe('header Authorization', () => {
     it('não envia Authorization quando não há sessão', async () => {
       const captured = captureAuthorization();

@@ -142,7 +142,7 @@ describe('tela Editar anúncio', () => {
   });
 
   describe('carregamento', () => {
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));

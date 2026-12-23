@@ -733,7 +733,7 @@ describe('ListingDetailPage', () => {
   });
 
   describe('cabeçalho', () => {
-    it('sem token, "Entrar" leva ao login com o from do detalhe', async () => {
+    it('sem sessão, "Entrar" leva ao login com o from do detalhe', async () => {
       serve(CIVIC);
       const { user, currentPath } = renderApp(PATH);
       expect(await findTitle()).toBeInTheDocument();
@@ -743,7 +743,7 @@ describe('ListingDetailPage', () => {
       expect(currentPath()).toBe(loginPathFrom(PATH));
     });
 
-    it('com token, mostra "Minha conta" e não chama o /auth/me', async () => {
+    it('com sessão, mostra "Minha conta" e não chama o /auth/me', async () => {
       openSession(MARIA);
       const me = respondMe(MARIA.user);
       server.use(me.handler);

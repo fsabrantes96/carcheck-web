@@ -445,7 +445,7 @@ describe('tela Minha agenda', () => {
     },
   );
 
-  it('sem token, vai para o login com o caminho no from', async () => {
+  it('sem sessão, vai para o login com o caminho no from', async () => {
     const path = '/agenda?inicio=2026-12-28';
 
     const { currentPath } = renderApp(path);

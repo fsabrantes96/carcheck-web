@@ -75,7 +75,7 @@ describe('tela Meus anúncios', () => {
   });
 
   describe('consulta', () => {
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));

@@ -13,6 +13,7 @@ import {
 import { renderApp } from '../../test/renderApp';
 import { server } from '../../test/server';
 import { clearSession, openSession } from '../../test/session';
+import { CURRENT_USER_KEY } from './currentUser';
 import { registerSessionHandlers } from './session';
 
 const KEY = 'carcheck.session';
@@ -131,6 +132,27 @@ describe('sessão mudada em outra aba', () => {
       expect(screen.queryByText(/Maria Souza/)).toBeNull();
       expect(queryClient.getQueryData(['dado-do-usuario'])).toBeUndefined();
       expect(currentPath()).toBe('/');
+    });
+
+    it('com outro usuário, o que estava digitado num formulário não continua na tela', async () => {
+      const typed = 'Civic da Maria';
+      const title = () =>
+        screen.findByRole('textbox', { name: 'Título do anúncio' });
+      openSession(MARIA);
+      server.use(meBySession());
+      const { user, queryClient } = renderApp('/meus-anuncios/novo');
+      await user.type(await title(), typed);
+      expect(screen.getByDisplayValue(typed)).toBeInTheDocument();
+
+      openSession(JOAO);
+      otherTabChanged();
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(CURRENT_USER_KEY)).toEqual(JOAO.user),
+      );
+      expect(await title()).toHaveValue('');
+      expect(screen.queryByDisplayValue(typed)).toBeNull();
+      expect(screen.queryByText(typed)).toBeNull();
     });
   });
 

@@ -617,7 +617,7 @@ describe('ListingsPage', () => {
       );
     });
 
-    it('sem token, "Entrar" leva ao login com o from da URL atual', async () => {
+    it('sem sessão, "Entrar" leva ao login com o from da URL atual', async () => {
       serve(listingsPage([CIVIC], 24));
       const { user, currentPath } = renderApp(
         '/anuncios?cidade=tatui&pagina=2',
@@ -632,7 +632,7 @@ describe('ListingsPage', () => {
       );
     });
 
-    it('com token, mostra "Minha conta" e não chama o /auth/me', async () => {
+    it('com sessão, mostra "Minha conta" e não chama o /auth/me', async () => {
       openSession(MARIA);
       const me = respondMe(MARIA.user);
       server.use(me.handler);
@@ -649,7 +649,7 @@ describe('ListingsPage', () => {
       expect(me.calls()).toBe(0);
     });
 
-    it('com token, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
+    it('com sessão, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
       openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
@@ -677,7 +677,7 @@ describe('ListingsPage', () => {
       ).not.toHaveAttribute('aria-current');
     });
 
-    it('sem token, não tem o link "Meus agendamentos"', async () => {
+    it('sem sessão, não tem o link "Meus agendamentos"', async () => {
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -688,7 +688,7 @@ describe('ListingsPage', () => {
       ).toBeNull();
     });
 
-    it('com token, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
+    it('com sessão, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
       openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
@@ -705,7 +705,7 @@ describe('ListingsPage', () => {
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('sem token, também tem o link "Anunciar"', async () => {
+    it('sem sessão, também tem o link "Anunciar"', async () => {
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -716,7 +716,7 @@ describe('ListingsPage', () => {
       expect(link).toHaveAttribute('href', '/meus-anuncios');
     });
 
-    it('sem token, "Anunciar" leva ao login com o from de Meus anúncios', async () => {
+    it('sem sessão, "Anunciar" leva ao login com o from de Meus anúncios', async () => {
       serve(listingsPage([CIVIC], 24));
       const { user, currentPath } = renderApp('/anuncios');
       expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();

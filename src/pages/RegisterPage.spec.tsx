@@ -130,7 +130,7 @@ describe('tela de cadastro', () => {
       ).toHaveAttribute('href', '/login');
     });
 
-    it('com token, vai para a página inicial', async () => {
+    it('com sessão, vai para a página inicial', async () => {
       openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       const { currentPath } = renderApp('/cadastro');
