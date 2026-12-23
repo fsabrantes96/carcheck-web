@@ -37,6 +37,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -1210,6 +1226,10 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description Cookie de sessão com o mesmo JWT do accessToken: HttpOnly, SameSite=Strict, Path=/, sem Domain e com Max-Age igual à duração do token. Nome __Host-carcheck_session, com Secure; em desenvolvimento em http (COOKIE_SECURE=false), carcheck_session, sem Secure */
+                    "Set-Cookie"?: string;
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -1253,6 +1273,46 @@ export interface operations {
                 };
             };
             /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cookie de sessão apagado (responde igual sem cookie ou com cookie inválido). Não revoga o token */
+            204: {
+                headers: {
+                    /** @description O cookie de sessão vazio e vencido, com o mesmo nome e os mesmos atributos do login */
+                    "Set-Cookie"?: string;
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1917,6 +1977,8 @@ export interface operations {
             /** @description Anúncios do usuário, sem os arquivados, paginados */
             200: {
                 headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -1974,6 +2036,8 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
