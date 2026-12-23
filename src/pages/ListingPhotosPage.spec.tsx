@@ -20,6 +20,7 @@ import {
   photo,
   respondDeletePhoto,
   respondListings,
+  respondLogout,
   respondMe,
   respondMyListing,
   respondMyListings,
@@ -431,7 +432,7 @@ describe('tela Fotos do anúncio', () => {
       async (_, start) => {
         const gate = deferred();
         let done = false;
-        const { user, router } = open({
+        const { user, router, currentPath } = open({
           reorder: async (state, ids) => {
             await gate.promise;
             done = true;
@@ -444,10 +445,11 @@ describe('tela Fotos do anúncio', () => {
           },
         });
         const list = respondListings(listingsPage([], 0));
-        server.use(list.handler);
+        server.use(list.handler, respondLogout().handler);
         await start(user);
         await user.click(screen.getByRole('link', { name: 'Minha conta' }));
         await user.click(await button('Sair'));
+        await waitFor(() => expect(currentPath()).toBe('/login'));
         await act(() => router.navigate('/anuncios?cidade=tatui'));
         await waitFor(() => expect(list.requests).toHaveLength(1));
 

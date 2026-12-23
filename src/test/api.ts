@@ -67,7 +67,7 @@ export function loginResponse(account: {
 
 /** O 401 de uma rota autenticada chamada sem sessão. */
 function unauthenticated() {
-  return HttpResponse.json(
+  return HttpResponse.json<ErrorResponse>(
     errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
     { status: 401 },
   );
