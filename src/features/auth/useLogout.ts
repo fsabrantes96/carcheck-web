@@ -1,28 +1,64 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { tokenStore } from '../../api/tokenStore';
+import { api, unwrap } from '../../api/client';
+import { sessionMarker } from '../../api/sessionMarker';
 import { LOGIN_PATH } from './safeRedirect';
 
+const TIMEOUT_MS = 10_000;
+
+export const LOGOUT_FAILED_MESSAGE =
+  'Não foi possível sair. Verifique sua conexão e tente de novo.';
+
 /**
- * Sair. Só no front: o back não tem logout nem revogação de token (risco
- * 10 do back), então o token apagado aqui continua válido até expirar.
+ * Sair: o back apaga o cookie de sessão (sem revogar o JWT). Só com o 204 o
+ * front se desfaz da sessão: numa falha o cookie pode continuar valendo, e a
+ * pessoa continua logada.
  */
-export function useLogout(): () => Promise<void> {
+export function useLogout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // O isPending só muda no próximo render: sem esta trava, dois cliques
+  // seguidos fariam dois POST.
+  const sending = useRef(false);
 
-  return useCallback(async () => {
-    tokenStore.clear();
-    // Navega antes de limpar o cache: a página protegida desmonta primeiro
-    // e nenhum observer recria a busca do usuário que acabou de sair.
-    try {
-      await navigate(LOGIN_PATH, { replace: true });
-    } catch {
-      // A navegação falhou: o token já foi apagado, e a rota protegida
-      // manda para o login no próximo render. O cache é limpo mesmo assim.
-    } finally {
-      queryClient.clear();
-    }
-  }, [navigate, queryClient]);
+  const logout = useMutation({
+    retry: false,
+    gcTime: 0,
+    // No modo padrão, offline a mutation ficaria pausada e sairia sozinha
+    // quando a rede voltasse.
+    networkMode: 'always',
+    mutationFn: () =>
+      unwrap(
+        api.POST('/auth/logout', { signal: AbortSignal.timeout(TIMEOUT_MS) }),
+      ),
+    // Aqui, e não no mutate: roda mesmo que a pessoa tenha mudado de tela
+    // durante o envio, porque o cookie já foi apagado.
+    onSuccess: async () => {
+      sessionMarker.clear();
+      // Navega antes de limpar o cache: a página protegida desmonta primeiro
+      // e nenhum observer recria a busca do usuário que acabou de sair.
+      try {
+        await navigate(LOGIN_PATH, { replace: true });
+      } catch {
+        // A navegação falhou: a marca já foi apagada, e a rota protegida
+        // manda para o login no próximo render. O cache é limpo mesmo assim.
+      } finally {
+        queryClient.clear();
+      }
+    },
+    onError: () => {
+      sending.current = false;
+    },
+  });
+
+  return {
+    logout: () => {
+      if (sending.current) return;
+      sending.current = true;
+      logout.mutate();
+    },
+    pending: logout.isPending || logout.isSuccess,
+    failed: logout.isError,
+  };
 }

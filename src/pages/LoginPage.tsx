@@ -8,7 +8,7 @@ import {
 } from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
-import { tokenStore } from '../api/tokenStore';
+import { sessionMarker } from '../api/sessionMarker';
 import { Button } from '../components/Button';
 import { LoadingState } from '../components/LoadingState';
 import { TextField } from '../components/TextField';
@@ -52,26 +52,24 @@ export function LoginPage() {
     networkMode: 'always',
     /** Devolve se a sessão nova se manteve depois do /auth/me. */
     mutationFn: async (credentials: LoginDto): Promise<boolean> => {
-      // O POST /auth/login sai sem Authorization (client.ts): um 401 aqui é
-      // senha errada, não sessão caindo.
-      const { accessToken } = await unwrap(
-        api.POST('/auth/login', { body: credentials }),
-      );
+      // O 200 grava o cookie de sessão; o corpo não é usado. Um 401 aqui é
+      // senha errada, não sessão caindo (NO_AUTH_PATHS, client.ts).
+      await unwrap(api.POST('/auth/login', { body: credentials }));
       // Nada de uma sessão anterior pode sobrar no cache.
       queryClient.removeQueries();
-      tokenStore.set(accessToken);
+      sessionMarker.start();
       try {
         await queryClient.fetchQuery(currentUserQuery);
       } catch {
-        // Rede ou 5xx: segue com o token, e a rota protegida mostra o erro
-        // com "Tentar de novo". 401: o middleware do cliente apaga o token e
-        // chama o onUnauthorized ainda dentro da busca; o queryClient.clear()
-        // dele cancela esta query, e o erro que chega aqui é um
-        // CancelledError do TanStack, não o ApiError 401. Por isso a decisão
-        // é pelo token (apagado ou não), não pelo status nem pelo code do
-        // erro. O login não vale e o usuário fica nesta tela.
+        // Rede ou 5xx: segue com a sessão, e a rota protegida mostra o erro
+        // com "Tentar de novo". 401 (ex.: cookies bloqueados): o middleware
+        // do cliente apaga a marca e chama o onUnauthorized ainda dentro da
+        // busca; o queryClient.clear() dele cancela esta query, e o erro que
+        // chega aqui é um CancelledError do TanStack, não o ApiError 401. Por
+        // isso a decisão é pela marca (apagada ou não), não pelo status nem
+        // pelo code do erro. O login não vale e o usuário fica nesta tela.
       }
-      return tokenStore.get() !== null;
+      return sessionMarker.get() !== null;
     },
     onSuccess: (sessionKept) => {
       if (sessionKept) void navigate(destination, { replace: true });
@@ -88,7 +86,7 @@ export function LoginPage() {
 
   // Já logado: vai direto para o destino. Durante o envio, quem navega é
   // o onSuccess.
-  if (!submitting && currentUser.hasToken) {
+  if (!submitting && currentUser.hasSession) {
     if (currentUser.isSuccess) return <Navigate to={destination} replace />;
     if (currentUser.isPending) return <LoadingState />;
   }

@@ -1,4 +1,4 @@
-import { tokenStore } from '../api/tokenStore';
+import { sessionMarker } from '../api/sessionMarker';
 import type { CurrentUser } from './api';
 import { serverSession } from './serverSession';
 
@@ -8,22 +8,22 @@ interface Account {
   user: CurrentUser;
 }
 
-/** Abre uma sessão, no navegador e no servidor simulado. */
+/** Abre uma sessão: a marca no navegador e o usuário no servidor simulado. */
 export function openSession(account: Account): void {
-  tokenStore.set(account.token);
+  sessionMarker.start();
   serverSession.start(account.user);
 }
 
 export function clearSession(): void {
-  tokenStore.clear();
+  sessionMarker.clear();
   serverSession.end();
 }
 
 export function hasSession(): boolean {
-  return tokenStore.get() !== null;
+  return sessionMarker.get() !== null;
 }
 
-/** O que o navegador guarda da sessão; null sem sessão. */
+/** O que o navegador guarda da sessão (a marca); null sem sessão. */
 export function sessionValue(): string | null {
-  return tokenStore.get();
+  return sessionMarker.get();
 }

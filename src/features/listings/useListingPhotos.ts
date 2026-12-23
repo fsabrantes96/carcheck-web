@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, unwrap } from '../../api/client';
 import type { components } from '../../api/schema';
-import { tokenStore } from '../../api/tokenStore';
+import { sessionMarker } from '../../api/sessionMarker';
 import { myListingQuery } from './myListingsQuery';
 import { MAX_PHOTOS, selectPhotos, type PhotoFailure } from './photoFiles';
 import {
@@ -68,7 +68,7 @@ const OPTIONS = {
 } as const;
 
 /** A sessão caiu ou a pessoa saiu da conta: nada mais dela é buscado. */
-const signedOut = () => tokenStore.get() === null;
+const signedOut = () => sessionMarker.get() === null;
 
 /**
  * Enviar, trocar a capa e apagar as fotos de um anúncio. A fila continua na

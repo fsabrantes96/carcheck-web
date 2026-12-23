@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { api, unwrap } from '../api/client';
 import type { components } from '../api/schema';
-import { tokenStore } from '../api/tokenStore';
+import { sessionMarker } from '../api/sessionMarker';
 import { Button } from '../components/Button';
 import { TextField } from '../components/TextField';
 import { TextLink } from '../components/TextLink';
@@ -63,9 +63,9 @@ export function RegisterPage() {
 
   const submitting = register.isPending || register.isSuccess;
 
-  // Com sessão aberta não há o que cadastrar. Basta o token: se ele não
+  // Com sessão aberta não há o que cadastrar. Basta a marca: se a sessão não
   // valer mais, a rota protegida resolve.
-  if (tokenStore.get() !== null) return <Navigate to="/" replace />;
+  if (sessionMarker.get() !== null) return <Navigate to="/" replace />;
 
   function handleChange(field: keyof RegisterDto, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
