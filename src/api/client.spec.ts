@@ -17,10 +17,17 @@ import {
   unwrap,
 } from './client';
 import { ApiError } from './errors';
-import { tokenStore } from './tokenStore';
+import { sessionMarker } from './sessionMarker';
 
 const BASE_URL = 'http://localhost/api';
-const TOKEN = 'token-de-teste.abc.123';
+
+/** Abre uma sessão no navegador e devolve a marca dela. */
+function startSession(): string {
+  sessionMarker.start();
+  const marker = sessionMarker.get();
+  expect(marker).not.toBeNull();
+  return marker!;
+}
 
 const currentUser = {
   id: '6f1c2b8e-0000-4000-8000-000000000001',
@@ -70,7 +77,7 @@ describe('cliente da API', () => {
   const api = createApiClient({ baseUrl: BASE_URL });
 
   beforeEach(() => {
-    tokenStore.clear();
+    sessionMarker.clear();
   });
 
   afterEach(() => {
@@ -78,7 +85,7 @@ describe('cliente da API', () => {
   });
 
   describe('header Authorization', () => {
-    it('não envia Authorization quando não há token', async () => {
+    it('não envia Authorization quando não há sessão', async () => {
       const captured = captureAuthorization();
 
       await api.GET('/auth/me');
@@ -86,17 +93,17 @@ describe('cliente da API', () => {
       expect(captured.value).toBeNull();
     });
 
-    it('envia Authorization: Bearer <token> quando há token', async () => {
-      tokenStore.set(TOKEN);
+    it('não envia Authorization com sessão aberta: quem vai é o cookie', async () => {
+      startSession();
       const captured = captureAuthorization();
 
       await api.GET('/auth/me');
 
-      expect(captured.value).toBe(`Bearer ${TOKEN}`);
+      expect(captured.value).toBeNull();
     });
 
-    it('não envia Authorization para outra origem mesmo com token gravado', async () => {
-      tokenStore.set(TOKEN);
+    it('não envia Authorization para outra origem mesmo com sessão aberta', async () => {
+      startSession();
       const captured: { value: string | null | undefined } = {
         value: undefined,
       };
@@ -115,8 +122,8 @@ describe('cliente da API', () => {
       expect(captured.value).toBeNull();
     });
 
-    it('não envia Authorization no POST /auth/login mesmo com token gravado', async () => {
-      tokenStore.set(TOKEN);
+    it('não envia Authorization no POST /auth/login mesmo com sessão aberta', async () => {
+      startSession();
       const captured: { value: string | null | undefined } = {
         value: undefined,
       };
@@ -137,8 +144,8 @@ describe('cliente da API', () => {
       expect(captured.value).toBeNull();
     });
 
-    it('não envia Authorization no POST /auth/register mesmo com token gravado', async () => {
-      tokenStore.set(TOKEN);
+    it('não envia Authorization no POST /auth/register mesmo com sessão aberta', async () => {
+      startSession();
       const captured: { value: string | null | undefined } = {
         value: undefined,
       };
@@ -172,8 +179,8 @@ describe('cliente da API', () => {
   });
 
   describe('401', () => {
-    it('não apaga o token nem chama o onUnauthorized num 401 do POST /auth/login com sessão aberta', async () => {
-      tokenStore.set(TOKEN);
+    it('não apaga a marca nem chama o onUnauthorized num 401 do POST /auth/login com sessão aberta', async () => {
+      const marker = startSession();
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       server.use(
@@ -195,13 +202,13 @@ describe('cliente da API', () => {
         body: { email: 'maria@example.com', password: 'senha-errada' },
       });
 
-      expect(tokenStore.get()).toBe(TOKEN);
+      expect(sessionMarker.get()).toBe(marker);
       expect(onUnauthorized).not.toHaveBeenCalled();
     });
 
-    it('apaga o token e chama o onUnauthorized quando a requisição levou token', async () => {
-      tokenStore.set(TOKEN);
-      const clearSpy = vi.spyOn(tokenStore, 'clear');
+    it('apaga a marca e chama o onUnauthorized quando a requisição saiu com sessão', async () => {
+      startSession();
+      const clearSpy = vi.spyOn(sessionMarker, 'clear');
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       respondMeWith401();
@@ -209,12 +216,62 @@ describe('cliente da API', () => {
       await api.GET('/auth/me');
 
       expect(clearSpy).toHaveBeenCalledTimes(1);
-      expect(tokenStore.get()).toBeNull();
+      expect(sessionMarker.get()).toBeNull();
       expect(onUnauthorized).toHaveBeenCalledTimes(1);
     });
 
-    it('não chama o onUnauthorized num 401 sem token (login com senha errada)', async () => {
-      const clearSpy = vi.spyOn(tokenStore, 'clear');
+    it('não chama o onUnauthorized num 401 de rota autenticada sem sessão', async () => {
+      const clearSpy = vi.spyOn(sessionMarker, 'clear');
+      const onUnauthorized = vi.fn();
+      setOnUnauthorized(onUnauthorized);
+      respondMeWith401();
+
+      await api.GET('/auth/me');
+
+      expect(onUnauthorized).not.toHaveBeenCalled();
+      expect(clearSpy).not.toHaveBeenCalled();
+    });
+
+    it('não derruba a sessão num 401 do POST /auth/logout', async () => {
+      const marker = startSession();
+      const onUnauthorized = vi.fn();
+      setOnUnauthorized(onUnauthorized);
+      server.use(
+        http.post(`${BASE_URL}/auth/logout`, () =>
+          HttpResponse.json(
+            errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
+            { status: 401 },
+          ),
+        ),
+      );
+
+      await api.POST('/auth/logout');
+
+      expect(sessionMarker.get()).toBe(marker);
+      expect(onUnauthorized).not.toHaveBeenCalled();
+    });
+
+    it('não derruba a sessão num 401 de outra origem', async () => {
+      const marker = startSession();
+      const onUnauthorized = vi.fn();
+      setOnUnauthorized(onUnauthorized);
+      server.use(
+        http.get('http://outra-origem.test/api/auth/me', () =>
+          HttpResponse.json(
+            errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
+            { status: 401 },
+          ),
+        ),
+      );
+
+      await api.GET('/auth/me', { baseUrl: 'http://outra-origem.test/api' });
+
+      expect(sessionMarker.get()).toBe(marker);
+      expect(onUnauthorized).not.toHaveBeenCalled();
+    });
+
+    it('não chama o onUnauthorized num 401 sem sessão (login com senha errada)', async () => {
+      const clearSpy = vi.spyOn(sessionMarker, 'clear');
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       server.use(
@@ -234,13 +291,14 @@ describe('cliente da API', () => {
       expect(clearSpy).not.toHaveBeenCalled();
     });
 
-    it('não apaga um token novo gravado enquanto a requisição antiga estava em andamento', async () => {
-      tokenStore.set(TOKEN);
+    it('não apaga a marca de um login novo feito enquanto a requisição antiga estava em andamento', async () => {
+      const old = startSession();
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
+      let fresh: string | null = null;
       server.use(
         http.get(`${BASE_URL}/auth/me`, () => {
-          tokenStore.set('token-novo-do-login');
+          fresh = startSession();
           return HttpResponse.json(
             errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
             { status: 401 },
@@ -250,34 +308,21 @@ describe('cliente da API', () => {
 
       await api.GET('/auth/me');
 
-      expect(tokenStore.get()).toBe('token-novo-do-login');
+      expect(fresh).not.toBe(old);
+      expect(sessionMarker.get()).toBe(fresh);
       expect(onUnauthorized).not.toHaveBeenCalled();
     });
 
-    it('apaga o token e chama o onUnauthorized mesmo com espaço nas pontas do token', async () => {
-      // O Headers tira os espaços das pontas do valor: o 401 precisa ser
-      // ligado ao token que a requisição leu, não ao texto do header.
-      tokenStore.set(`${TOKEN} `);
-      const onUnauthorized = vi.fn();
-      setOnUnauthorized(onUnauthorized);
-      respondMeWith401();
-
-      await api.GET('/auth/me');
-
-      expect(tokenStore.get()).toBeNull();
-      expect(onUnauthorized).toHaveBeenCalledTimes(1);
-    });
-
-    it('apaga o token sem quebrar quando não há onUnauthorized registrado', async () => {
-      tokenStore.set(TOKEN);
+    it('apaga a marca sem quebrar quando não há onUnauthorized registrado', async () => {
+      startSession();
       respondMeWith401();
 
       await expect(api.GET('/auth/me')).resolves.toBeDefined();
-      expect(tokenStore.get()).toBeNull();
+      expect(sessionMarker.get()).toBeNull();
     });
 
-    it('não chama o onUnauthorized numa resposta 200 com token', async () => {
-      tokenStore.set(TOKEN);
+    it('não chama o onUnauthorized numa resposta 200 com sessão', async () => {
+      const marker = startSession();
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       captureAuthorization();
@@ -285,13 +330,13 @@ describe('cliente da API', () => {
       await api.GET('/auth/me');
 
       expect(onUnauthorized).not.toHaveBeenCalled();
-      expect(tokenStore.get()).toBe(TOKEN);
+      expect(sessionMarker.get()).toBe(marker);
     });
   });
 
   describe('outras falhas', () => {
-    it('não apaga o token nem chama o onUnauthorized num 403 com token', async () => {
-      tokenStore.set(TOKEN);
+    it('não apaga a marca nem chama o onUnauthorized num 403 com sessão', async () => {
+      const marker = startSession();
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       server.use(
@@ -304,12 +349,12 @@ describe('cliente da API', () => {
 
       await api.GET('/auth/me');
 
-      expect(tokenStore.get()).toBe(TOKEN);
+      expect(sessionMarker.get()).toBe(marker);
       expect(onUnauthorized).not.toHaveBeenCalled();
     });
 
-    it('rejeita com erro de rede (não ApiError) sem apagar o token nem chamar o onUnauthorized', async () => {
-      tokenStore.set(TOKEN);
+    it('rejeita com erro de rede (não ApiError) sem apagar a marca nem chamar o onUnauthorized', async () => {
+      const marker = startSession();
       const onUnauthorized = vi.fn();
       setOnUnauthorized(onUnauthorized);
       server.use(http.get(`${BASE_URL}/auth/me`, () => HttpResponse.error()));
@@ -318,7 +363,7 @@ describe('cliente da API', () => {
 
       expect(error).toBeInstanceOf(TypeError);
       expect(error).not.toBeInstanceOf(ApiError);
-      expect(tokenStore.get()).toBe(TOKEN);
+      expect(sessionMarker.get()).toBe(marker);
       expect(onUnauthorized).not.toHaveBeenCalled();
     });
   });
@@ -422,7 +467,7 @@ describe('NO_AUTH_PATHS', () => {
 
   it('inclui toda rota pública do contrato que documenta 401', () => {
     // Rota sem security que pode responder 401 (ex.: credencial errada):
-    // se levasse o Bearer, um 401 dela derrubaria a sessão aberta.
+    // se o cliente lembrasse a sessão nela, um 401 derrubaria a aberta.
     const paths = contract.paths as Record<string, Record<string, Operation>>;
     const publicWith401 = Object.entries(paths)
       .filter(([, operations]) =>

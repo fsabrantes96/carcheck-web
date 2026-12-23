@@ -81,7 +81,7 @@ describe('tela Meus anúncios', () => {
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
     });
 
-    it('pede a página 1 com 50 anúncios e o Authorization', async () => {
+    it('pede a página 1 com 50 anúncios, sem o Authorization', async () => {
       const { mine } = open();
 
       await card();
@@ -89,7 +89,7 @@ describe('tela Meus anúncios', () => {
       expect(mine.requests[0]).toEqual({
         page: '1',
         limit: '50',
-        authorization: `Bearer ${MARIA.token}`,
+        authorization: null,
       });
     });
 

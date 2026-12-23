@@ -12,7 +12,7 @@ import {
   listing,
   loginByEmail,
   MARIA,
-  meByToken,
+  meBySession,
   respondCreateAppointment,
   respondInspectors,
   respondListing,
@@ -139,7 +139,7 @@ describe('tela Pedir avaliação', () => {
 
     it('depois de entrar, volta para a tela do pedido', async () => {
       serve();
-      server.use(loginByEmail(MARIA), meByToken(MARIA));
+      server.use(loginByEmail(MARIA), meBySession());
 
       const { user, currentPath } = renderApp(PATH);
       await user.click(await screen.findByLabelText('E-mail'));
@@ -263,7 +263,7 @@ describe('tela Pedir avaliação', () => {
           state: 'SP',
           sort: 'PRICE_ASC',
           limit: '50',
-          authorization: `Bearer ${MARIA.token}`,
+          authorization: null,
         });
       });
 
@@ -503,7 +503,7 @@ describe('tela Pedir avaliação', () => {
         ).toBeInTheDocument();
       });
 
-      it('pede 14 dias de horários do avaliador escolhido, com o token', async () => {
+      it('pede 14 dias de horários do avaliador escolhido, sem Authorization', async () => {
         const { slots } = serve();
 
         const { user } = await openPage();
@@ -513,7 +513,7 @@ describe('tela Pedir avaliação', () => {
         expect(slots.requests[0]).toEqual({
           id: ANA.id,
           days: '14',
-          authorization: `Bearer ${MARIA.token}`,
+          authorization: null,
         });
       });
 
@@ -809,7 +809,7 @@ describe('tela Pedir avaliação', () => {
             inspectorProfileId: ANA.id,
             startsAt: TUE_14,
           },
-          authorization: `Bearer ${MARIA.token}`,
+          authorization: null,
         });
       });
 
@@ -891,7 +891,7 @@ describe('tela Pedir avaliação', () => {
               inspectorProfileId: ANA.id,
               startsAt: TUE_14,
             },
-            authorization: `Bearer ${MARIA.token}`,
+            authorization: null,
           },
         ]);
       });

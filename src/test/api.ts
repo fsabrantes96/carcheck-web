@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '../api/schema';
+import { serverSession } from './serverSession';
 
 type Schemas = components['schemas'];
 export type CurrentUser = Schemas['CurrentUserResponseDto'];
@@ -64,38 +65,68 @@ export function loginResponse(account: {
   return { accessToken: account.token, user: { id, name, email, createdAt } };
 }
 
-/** GET /auth/me respondendo sempre o mesmo usuário; conta as chamadas. */
+/** O 401 de uma rota autenticada chamada sem sessão. */
+function unauthenticated() {
+  return HttpResponse.json(
+    errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
+    { status: 401 },
+  );
+}
+
+/**
+ * GET /auth/me respondendo sempre o mesmo usuário quando há sessão (401 sem
+ * ela); conta as chamadas.
+ */
 export function respondMe(user: CurrentUser) {
   let calls = 0;
-  const handler = http.get<never, never, CurrentUser>(
+  const handler = http.get<never, never, CurrentUser | ErrorResponse>(
     `${API_URL}/auth/me`,
     () => {
       calls += 1;
+      if (serverSession.get() === null) return unauthenticated();
       return HttpResponse.json(user);
     },
   );
   return { handler, calls: () => calls };
 }
 
-/** GET /auth/me que responde o usuário dono do token do Authorization. */
-export function meByToken(...accounts: { token: string; user: CurrentUser }[]) {
+/** GET /auth/me que responde o usuário da sessão; 401 sem sessão. */
+export function meBySession() {
   return http.get<never, never, CurrentUser | ErrorResponse>(
     `${API_URL}/auth/me`,
-    ({ request }) => {
-      const header = request.headers.get('Authorization');
-      const account = accounts.find((a) => header === `Bearer ${a.token}`);
-      if (!account) {
-        return HttpResponse.json(
-          errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
-          { status: 401 },
-        );
-      }
-      return HttpResponse.json(account.user);
+    () => {
+      const user = serverSession.get();
+      return user === null ? unauthenticated() : HttpResponse.json(user);
     },
   );
 }
 
-/** POST /auth/login que aceita as contas dadas (pelo e-mail). */
+type LogoutRespond = () => Response | undefined | Promise<Response | undefined>;
+
+/**
+ * POST /auth/logout; guarda o Authorization de cada requisição. Sem `respond`,
+ * responde 204 e encerra a sessão. `respond` pode devolver uma Response pronta
+ * (erro), que mantém a sessão, `undefined` para o 204, ou esperar.
+ */
+export function respondLogout(respond: LogoutRespond = () => undefined) {
+  const requests: { authorization: string | null }[] = [];
+  const handler = http.post<never, never, ErrorResponse | null>(
+    `${API_URL}/auth/logout`,
+    async ({ request }) => {
+      requests.push({ authorization: request.headers.get('Authorization') });
+      const result = await respond();
+      if (result) return result;
+      serverSession.end();
+      return new HttpResponse(null, { status: 204 });
+    },
+  );
+  return { handler, requests };
+}
+
+/**
+ * POST /auth/login que aceita as contas dadas (pelo e-mail) e abre a sessão
+ * no servidor simulado.
+ */
 export function loginByEmail(
   ...accounts: { token: string; user: CurrentUser }[]
 ) {
@@ -110,6 +141,7 @@ export function loginByEmail(
           { status: 401 },
         );
       }
+      serverSession.start(account.user);
       return HttpResponse.json(loginResponse(account));
     },
   );

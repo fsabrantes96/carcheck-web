@@ -261,12 +261,12 @@ describe('tela Ver laudo', () => {
       expect(await backLink()).toHaveAttribute('href', '/agendamentos');
     });
 
-    it('manda o Authorization nas duas requisições, com o id da URL', async () => {
+    it('não manda o Authorization em nenhuma das duas requisições, com o id da URL', async () => {
       const { detailRequests, reportRequests } = open();
 
       await ready();
 
-      const expected = { id: ID, authorization: `Bearer ${JOAO.token}` };
+      const expected = { id: ID, authorization: null };
       expect(detailRequests).toEqual([expected]);
       expect(reportRequests).toEqual([expected]);
     });

@@ -21,6 +21,7 @@ import {
 } from '../test/api';
 import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
+import { serverSession } from '../test/serverSession';
 
 const PASSWORD = 'senha-secreta-123';
 
@@ -91,7 +92,7 @@ describe('tela de login', () => {
   });
 
   describe('login com sucesso', () => {
-    it('grava o token e navega para a página inicial', async () => {
+    it('grava a marca de sessão e navega para a página inicial', async () => {
       server.use(loginByEmail(MARIA), respondMe(MARIA.user).handler);
       const { user, currentPath } = renderApp('/login');
 
@@ -99,7 +100,40 @@ describe('tela de login', () => {
 
       expect(await screen.findByText(/Maria Souza/)).toBeInTheDocument();
       expect(currentPath()).toBe('/');
-      expect(sessionValue()).toBe(MARIA.token);
+      expect(hasSession()).toBe(true);
+      expect(serverSession.get()).toEqual(MARIA.user);
+    });
+
+    it('não grava o accessToken em nenhum storage', async () => {
+      server.use(loginByEmail(MARIA), respondMe(MARIA.user).handler);
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      const { user } = renderApp('/login');
+
+      await submitLogin(user);
+      await screen.findByText(/Maria Souza/);
+
+      expect(setItem).toHaveBeenCalledWith(
+        'carcheck.session',
+        expect.any(String),
+      );
+      expect(setItem.mock.calls.flat().join(' ')).not.toContain(MARIA.token);
+    });
+
+    it('grava uma marca nova a cada login', async () => {
+      server.use(loginByEmail(MARIA), respondMe(MARIA.user).handler);
+      const { user, router } = renderApp('/login');
+      await submitLogin(user);
+      await screen.findByText(/Maria Souza/);
+      const first = sessionValue();
+
+      clearSession();
+      await act(() => router.navigate('/login'));
+      await submitLogin(user);
+      await screen.findByText(/Maria Souza/);
+
+      expect(first).not.toBeNull();
+      expect(sessionValue()).not.toBeNull();
+      expect(sessionValue()).not.toBe(first);
     });
 
     it('busca o /auth/me uma vez só num login com sucesso', async () => {
@@ -172,7 +206,7 @@ describe('tela de login', () => {
       },
     );
 
-    it('navega mesmo assim quando o /auth/me falha por rede, e a página mostra o erro sem apagar o token', async () => {
+    it('navega mesmo assim quando o /auth/me falha por rede, e a página mostra o erro sem apagar a marca', async () => {
       server.use(
         loginByEmail(MARIA),
         http.get(`${API_URL}/auth/me`, () => HttpResponse.error()),
@@ -188,10 +222,11 @@ describe('tela de login', () => {
         'Não foi possível carregar sua sessão.',
       );
       expect(currentPath()).toBe('/');
-      expect(sessionValue()).toBe(MARIA.token);
+      expect(hasSession()).toBe(true);
+      expect(serverSession.get()).toEqual(MARIA.user);
     });
 
-    it('navega mesmo assim quando o /auth/me responde 500, e a página mostra o erro sem apagar o token', async () => {
+    it('navega mesmo assim quando o /auth/me responde 500, e a página mostra o erro sem apagar a marca', async () => {
       server.use(
         loginByEmail(MARIA),
         http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
@@ -212,7 +247,8 @@ describe('tela de login', () => {
         'Não foi possível carregar sua sessão.',
       );
       expect(currentPath()).toBe('/');
-      expect(sessionValue()).toBe(MARIA.token);
+      expect(hasSession()).toBe(true);
+      expect(serverSession.get()).toEqual(MARIA.user);
     });
 
     it('fica no login sem aninhar o from e mostra a mensagem genérica quando o /auth/me responde 401', async () => {
@@ -238,9 +274,10 @@ describe('tela de login', () => {
   });
 
   describe('login com erro', () => {
-    it('com sessão aberta, um 401 do login mantém o token, não aninha o from e sai sem Authorization', async () => {
+    it('com sessão aberta, um 401 do login mantém a marca, não aninha o from e sai sem Authorization', async () => {
       // Sessão aberta com o /auth/me falhando: a tela mostra o formulário.
       openSession(MARIA);
+      const marker = sessionValue();
       let authorization: string | null | undefined;
       server.use(
         http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
@@ -271,12 +308,13 @@ describe('tela de login', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'E-mail ou senha inválidos.',
       );
-      expect(sessionValue()).toBe(MARIA.token);
+      expect(marker).not.toBeNull();
+      expect(sessionValue()).toBe(marker);
       expect(currentPath()).toBe('/login');
       expect(authorization).toBeNull();
     });
 
-    it('mostra a mensagem de credenciais inválidas no INVALID_CREDENTIALS e não muda o token', async () => {
+    it('mostra a mensagem de credenciais inválidas no INVALID_CREDENTIALS e não abre sessão', async () => {
       respondLoginError(
         401,
         errorBody(401, 'INVALID_CREDENTIALS', 'E-mail ou senha inválidos'),
@@ -491,7 +529,7 @@ describe('tela de login', () => {
       expect(currentPath()).toBe('/');
     });
 
-    it('com token velho (401 no /auth/me), apaga o token e mostra o formulário sem aninhar o from', async () => {
+    it('com a sessão vencida (401 no /auth/me), apaga a marca e mostra o formulário sem aninhar o from', async () => {
       openSession(MARIA);
       server.use(
         http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>

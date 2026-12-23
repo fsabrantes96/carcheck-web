@@ -277,7 +277,7 @@ describe('tela Fotos do anúncio: envio', () => {
       ]);
     });
 
-    it('envia cada arquivo num multipart, com o campo file e o Authorization', async () => {
+    it('envia cada arquivo num multipart, com o campo file e sem o Authorization', async () => {
       const { user, requests } = open();
 
       await choose(user, file(11, 'a.png', 'image/png'));
@@ -295,7 +295,7 @@ describe('tela Fotos do anúncio: envio', () => {
           type: 'image/png',
           fields: ['file'],
           multipart: true,
-          authorization: `Bearer ${MARIA.token}`,
+          authorization: null,
         },
       ]);
     });

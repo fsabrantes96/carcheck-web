@@ -764,7 +764,7 @@ describe('tela Enviar laudo', () => {
   });
 
   describe('envio', () => {
-    it('manda o corpo com a ordem dos itens, os textos sem as pontas e o Authorization', async () => {
+    it('manda o corpo com a ordem dos itens, os textos sem as pontas e sem o Authorization', async () => {
       const { user, reportRequests } = open();
       await ready();
       await choose(user, 'Motor', 'Atenção');
@@ -778,7 +778,7 @@ describe('tela Enviar laudo', () => {
       await waitFor(() => expect(reportRequests).toHaveLength(1));
       expect(reportRequests[0]).toEqual({
         id: ID,
-        authorization: `Bearer ${JOAO.token}`,
+        authorization: null,
         body: {
           items: [
             { item: 'ENGINE', result: 'ATTENTION', note: 'Ruído na partida' },

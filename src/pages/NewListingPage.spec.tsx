@@ -310,7 +310,7 @@ describe('tela Novo anúncio', () => {
   });
 
   describe('envio', () => {
-    it('envia o corpo do contrato, sem espaços nas pontas e com o Authorization', async () => {
+    it('envia o corpo do contrato, sem espaços nas pontas e sem o Authorization', async () => {
       const { user, create } = open();
       await fill(user);
 
@@ -334,7 +334,7 @@ describe('tela Novo anúncio', () => {
                 transmission: 'AUTOMATIC',
               },
             },
-            authorization: `Bearer ${MARIA.token}`,
+            authorization: null,
           },
         ]),
       );

@@ -73,7 +73,7 @@ function request(startsFrom = WEEK_FROM, startsBefore = WEEK_BEFORE) {
     limit: '50',
     startsFrom,
     startsBefore,
-    authorization: `Bearer ${JOAO.token}`,
+    authorization: null,
   };
 }
 
@@ -145,7 +145,7 @@ describe('tela Minha agenda', () => {
     clearSession();
   });
 
-  it('pede só as avaliações confirmadas da semana, da mais cedo à mais tarde, com o Authorization', async () => {
+  it('pede só as avaliações confirmadas da semana, da mais cedo à mais tarde, sem o Authorization', async () => {
     const { appointments } = open();
 
     await card('Honda Civic');

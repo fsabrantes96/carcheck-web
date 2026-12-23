@@ -156,9 +156,9 @@ describe('tela de cadastro', () => {
       });
     });
 
-    // A prova com token é a do client.spec.ts:140: aqui, com token, a tela
-    // redireciona para / antes de mostrar o formulário.
-    it('não envia Authorization sem token', async () => {
+    // A prova com sessão é a do client.spec.ts (POST /auth/register): aqui,
+    // com sessão, a tela redireciona para / antes de mostrar o formulário.
+    it('não envia Authorization sem sessão', async () => {
       const register = respondRegister(MARIA);
       server.use(register.handler);
       const { user } = renderApp('/cadastro');
@@ -190,7 +190,7 @@ describe('tela de cadastro', () => {
       expect(JSON.stringify(router.state.location)).not.toContain(PASSWORD);
     });
 
-    it('não grava token', async () => {
+    it('não abre sessão', async () => {
       server.use(respondRegister(MARIA).handler);
       const { user } = renderApp('/cadastro');
 

@@ -200,7 +200,7 @@ describe('tela Meus agendamentos', () => {
         page: '1',
         limit: '50',
         status: null,
-        authorization: `Bearer ${MARIA.token}`,
+        authorization: null,
       },
     ]);
   });
@@ -663,14 +663,14 @@ describe('tela Meus agendamentos', () => {
       await buttonIn('Honda Civic', CANCEL);
     });
 
-    it('cancela o pedido do cartão certo, sem corpo e com o token', async () => {
+    it('cancela o pedido do cartão certo, sem corpo e sem Authorization', async () => {
       const { user, cancel } = await openToCancel(cancelled(GOL));
 
       await confirmCancel(user, 'VW Gol');
 
       await screen.findByText(CANCELLED_NOTICE);
       expect(cancel.requests).toEqual([
-        { id: 'gol', body: '', authorization: `Bearer ${MARIA.token}` },
+        { id: 'gol', body: '', authorization: null },
       ]);
     });
 

@@ -224,12 +224,12 @@ describe('tela Meus agendamentos: avaliador', () => {
   });
 
   describe('abas', () => {
-    const request = (as: string, token: string = JOAO.token) => ({
+    const request = (as: string) => ({
       as,
       page: '1',
       limit: '50',
       status: null,
-      authorization: `Bearer ${token}`,
+      authorization: null,
     });
 
     it('com o papel INSPECTOR, mostra a aba "Pedidos para avaliar" depois das outras duas', async () => {
@@ -272,7 +272,7 @@ describe('tela Meus agendamentos: avaliador', () => {
       expect(await tab(BUYER_TAB)).toHaveAttribute('aria-current', 'page');
       await byText(BUYER_SUBTITLE);
       await waitFor(() =>
-        expect(appointments.requests).toEqual([request('BUYER', MARIA.token)]),
+        expect(appointments.requests).toEqual([request('BUYER')]),
       );
       expect(currentPath()).toBe(INSPECTOR_PATH);
     });
@@ -617,7 +617,7 @@ describe('tela Meus agendamentos: avaliador', () => {
       expect(notice).toHaveAttribute('role', 'status');
       expect(notice).toHaveFocus();
       expect(accept.requests).toEqual([
-        { id: 'civic', body: '', authorization: `Bearer ${JOAO.token}` },
+        { id: 'civic', body: '', authorization: null },
       ]);
       expect(appointments.requests).toHaveLength(2);
     });
@@ -755,7 +755,7 @@ describe('tela Meus agendamentos: avaliador', () => {
       expect(notice).toHaveAttribute('role', 'status');
       expect(notice).toHaveFocus();
       expect(decline.requests).toEqual([
-        { id: 'civic', body: '', authorization: `Bearer ${JOAO.token}` },
+        { id: 'civic', body: '', authorization: null },
       ]);
       expect(appointments.requests).toHaveLength(2);
       expect(titles('Anteriores')).toEqual(['Honda Civic']);
@@ -822,7 +822,7 @@ describe('tela Meus agendamentos: avaliador', () => {
 
       expect(await byText('Avaliação cancelada.')).toHaveFocus();
       expect(cancel.requests).toEqual([
-        { id: 'civic', body: '', authorization: `Bearer ${JOAO.token}` },
+        { id: 'civic', body: '', authorization: null },
       ]);
     });
   });
