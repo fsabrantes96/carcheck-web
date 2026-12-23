@@ -88,22 +88,24 @@ describe('cliente da API', () => {
     it.each([
       ['GET', () => api.GET('/auth/me')],
       ['POST', () => api.POST('/auth/logout')],
-    ])(
-      'o %s chega ao servidor com credentials same-origin',
-      async (_method, send) => {
-        const received: string[] = [];
-        server.use(
-          http.all(`${BASE_URL}/*`, ({ request }) => {
-            received.push(request.credentials);
-            return new HttpResponse(null, { status: 204 });
-          }),
-        );
+    ])('o %s sai com credentials same-origin', async (_method, send) => {
+      // Conferido no fetch, não no handler: o MSW entrega ao handler um
+      // Request sempre com credentials "same-origin", seja qual for o enviado.
+      server.use(
+        http.all(
+          `${BASE_URL}/*`,
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      );
+      const sent = vi.spyOn(globalThis, 'fetch');
+      onTestFinished(() => sent.mockRestore());
 
-        await send();
+      await send();
 
-        expect(received).toEqual(['same-origin']);
-      },
-    );
+      expect(sent).toHaveBeenCalledTimes(1);
+      const [input, init] = sent.mock.calls[0]!;
+      expect(new Request(input, init).credentials).toBe('same-origin');
+    });
   });
 
   describe('header Authorization', () => {
