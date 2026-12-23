@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '../../api/client';
-import { tokenStore } from '../../api/tokenStore';
+import { sessionMarker } from '../../api/sessionMarker';
 
 export const CURRENT_USER_KEY = ['auth', 'me'] as const;
 
@@ -20,10 +20,13 @@ export const currentUserQuery = queryOptions({
 });
 
 /**
- * Lê o usuário atual. Só busca quando há token: sem token não há sessão, e
- * um GET /auth/me sem Authorization daria 401 à toa.
+ * Lê o usuário atual. Só busca quando há a marca de sessão: sem ela, um
+ * GET /auth/me daria 401 à toa.
  */
 export function useCurrentUser() {
-  const hasToken = tokenStore.get() !== null;
-  return { hasToken, ...useQuery({ ...currentUserQuery, enabled: hasToken }) };
+  const hasSession = sessionMarker.get() !== null;
+  return {
+    hasSession,
+    ...useQuery({ ...currentUserQuery, enabled: hasSession }),
+  };
 }

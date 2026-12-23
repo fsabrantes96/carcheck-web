@@ -5,16 +5,16 @@ import { useCurrentUser } from './currentUser';
 import { loginPathFrom } from './safeRedirect';
 
 /**
- * Layout das rotas que exigem sessão. Sem token, manda para o login com o
- * caminho atual no from. Com token, espera o /auth/me; um 401 dele derruba
+ * Layout das rotas que exigem sessão. Sem sessão, manda para o login com o
+ * caminho atual no from. Com sessão, espera o /auth/me; um 401 dele derruba
  * a sessão pelo onUnauthorized (registerSessionHandlers).
  */
 export function RequireAuth() {
   const location = useLocation();
-  const { hasToken, isPending, isError, refetch, isFetching } =
+  const { hasSession, isPending, isError, refetch, isFetching } =
     useCurrentUser();
 
-  if (!hasToken) {
+  if (!hasSession) {
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to={loginPathFrom(from)} replace />;
   }

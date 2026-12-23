@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -17,6 +17,7 @@ import {
   myListingsPage,
   photo,
   respondDeletePhoto,
+  respondLogout,
   respondMe,
   respondMyListing,
   respondMyListings,
@@ -91,7 +92,7 @@ interface Options {
 }
 
 function open({ listing = withPhotos(0), upload, read }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const state: Server = {
     listing,
     save() {
@@ -159,12 +160,12 @@ async function choose(user: User, ...files: File[]) {
 
 describe('tela Fotos do anúncio: envio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     vi.stubGlobal('File', NodeFile);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
     vi.unstubAllGlobals();
   });
 
@@ -277,7 +278,7 @@ describe('tela Fotos do anúncio: envio', () => {
       ]);
     });
 
-    it('envia cada arquivo num multipart, com o campo file e o Authorization', async () => {
+    it('envia cada arquivo num multipart, com o campo file e sem o Authorization', async () => {
       const { user, requests } = open();
 
       await choose(user, file(11, 'a.png', 'image/png'));
@@ -295,7 +296,7 @@ describe('tela Fotos do anúncio: envio', () => {
           type: 'image/png',
           fields: ['file'],
           multipart: true,
-          authorization: `Bearer ${MARIA.token}`,
+          authorization: null,
         },
       ]);
     });
@@ -577,18 +578,20 @@ describe('tela Fotos do anúncio: envio', () => {
 
     it('quem sai da conta durante o envio não deixa o anúncio no cache', async () => {
       const gate = deferred();
-      const { user, queryClient, sizes, state } = open({
+      const { user, queryClient, sizes, state, currentPath } = open({
         upload: async (current) => {
           await gate.promise;
           return current.save();
         },
       });
+      server.use(respondLogout().handler);
       await choose(user, file(11));
       await waitFor(() => expect(sizes()).toEqual([11]));
       await user.click(screen.getByRole('link', { name: 'Minha conta' }));
       await user.click(
         await present(() => screen.queryByRole('button', { name: 'Sair' })),
       );
+      await waitFor(() => expect(currentPath()).toBe('/login'));
 
       gate.release();
       await waitFor(() => expect(state.listing.photos).toHaveLength(1));

@@ -5,7 +5,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import type { ListingAction } from '../features/listings/listingActions';
 import { UPDATED_STATE } from '../features/listings/myListingsPaths';
 import {
@@ -111,7 +111,7 @@ interface Options {
 }
 
 function open({ pages, respond = {} }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const sequence = pages ?? [myListingsPage([FIRST, SECOND])];
   // A ordem das chamadas à API, de todas as rotas.
   const calls: string[] = [];
@@ -193,11 +193,11 @@ const alertIn = (root: HTMLElement) =>
 
 describe('tela Meus anúncios: ações do anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('botões', () => {
@@ -337,7 +337,7 @@ describe('tela Meus anúncios: ações do anúncio', () => {
 
   describe('envio', () => {
     it.each(ACTIONS)(
-      'em %s, envia à rota do anúncio, com o id e o Authorization',
+      'em %s, envia à rota do anúncio, com o id e sem o Authorization',
       async (action) => {
         const { user, requests } = open({
           pages: [myListingsPage([listedFor(action), SECOND])],
@@ -348,7 +348,7 @@ describe('tela Meus anúncios: ações do anúncio', () => {
 
         await noticeBox(CASES[action].notice);
         expect(requests[action]).toEqual([
-          { id: FIRST.id, authorization: `Bearer ${MARIA.token}` },
+          { id: FIRST.id, authorization: null },
         ]);
         for (const other of ACTIONS.filter((name) => name !== action)) {
           expect(requests[other]).toEqual([]);
@@ -361,7 +361,7 @@ describe('tela Meus anúncios: ações do anúncio', () => {
       ['PAUSED', 'archive'],
       ['SOLD', 'archive'],
     ] as const)(
-      'no status %s, "%s" envia só à rota dela, com o id e o Authorization',
+      'no status %s, "%s" envia só à rota dela, com o id e sem o Authorization',
       async (status, action) => {
         const { user, requests } = open({
           pages: [myListingsPage([{ ...FIRST, status }, SECOND])],
@@ -372,7 +372,7 @@ describe('tela Meus anúncios: ações do anúncio', () => {
 
         await noticeBox(CASES[action].notice);
         expect(requests[action]).toEqual([
-          { id: FIRST.id, authorization: `Bearer ${MARIA.token}` },
+          { id: FIRST.id, authorization: null },
         ]);
         for (const other of ACTIONS.filter((name) => name !== action)) {
           expect(requests[other]).toEqual([]);

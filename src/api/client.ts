@@ -1,7 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { parseApiError } from './errors';
 import type { paths } from './schema';
-import { tokenStore } from './tokenStore';
+import { sessionMarker } from './sessionMarker';
 
 /**
  * As rotas do back não têm prefixo /api. Em dev e no preview, o proxy do
@@ -9,58 +9,56 @@ import { tokenStore } from './tokenStore';
  */
 export const API_BASE_URL = '/api';
 
-const BEARER_PREFIX = 'Bearer ';
-
 let onUnauthorized: (() => void) | null = null;
 
-// Token que cada requisição levou, lido no onRequest. O 401 é comparado com
-// ele, não com o texto do header: o Headers corta espaços das pontas do valor.
-const tokenSentBy = new WeakMap<Request, string>();
+// Marca de sessão que valia no envio de cada requisição, lida no onRequest.
+const sessionSentBy = new WeakMap<Request, string>();
 
 /**
- * Registra o que fazer quando a sessão cai (401 numa requisição que levou
- * token), por exemplo mandar para o login. `null` remove o callback.
+ * Registra o que fazer quando a sessão cai (401 numa requisição que saiu com
+ * sessão), por exemplo mandar para o login. `null` remove o callback.
  */
 export function setOnUnauthorized(callback: (() => void) | null): void {
   onUnauthorized = callback;
 }
 
-// Rotas que nunca levam o Bearer. Sem token enviado, um 401 delas (senha
-// errada) não é tratado como sessão caindo: o token atual continua e o
-// onUnauthorized não é chamado. Tipadas pelo contrato: rota renomeada no
-// back vira erro de tipo. Exportada para o client.spec.ts conferir a lista
-// contra o contrato.
+// Rotas em que se entra sem sessão. Um 401 delas (senha errada) não é sessão
+// caindo: a marca atual continua e o onUnauthorized não é chamado. Tipadas
+// pelo contrato: rota renomeada no back vira erro de tipo. Exportada para o
+// client.spec.ts conferir a lista contra o contrato.
 export const NO_AUTH_PATHS: ReadonlySet<string> = new Set<keyof paths>([
   '/auth/login',
   '/auth/register',
 ]);
 
+// O logout não documenta 401: se vier um, é falha comum do "Sair".
+const LOGOUT_PATH: keyof paths = '/auth/logout';
+
 /**
- * Middleware de autenticação de um cliente. O Bearer só vai para a origem
- * do baseUrl do cliente: o openapi-fetch aceita baseUrl por chamada, e uma
- * chamada para outra origem não pode levar o token.
+ * Middleware de sessão de um cliente. Não põe header nenhum: quem autentica é
+ * o cookie HttpOnly, que o fetch manda sozinho para a própria origem. Aqui só
+ * se percebe a sessão caindo, e só nas respostas da origem do baseUrl do
+ * cliente (o openapi-fetch aceita baseUrl por chamada).
  */
-function createAuthMiddleware(apiOrigin: string): Middleware {
+function createSessionMiddleware(apiOrigin: string): Middleware {
   return {
     onRequest({ request, schemaPath }) {
       if (NO_AUTH_PATHS.has(schemaPath)) return request;
+      if (schemaPath === LOGOUT_PATH) return request;
       if (new URL(request.url).origin !== apiOrigin) return request;
-      const token = tokenStore.get();
-      if (token) {
-        request.headers.set('Authorization', `${BEARER_PREFIX}${token}`);
-        tokenSentBy.set(request, token);
-      }
+      const marker = sessionMarker.get();
+      if (marker !== null) sessionSentBy.set(request, marker);
       return request;
     },
     onResponse({ request, response }) {
       if (response.status !== 401) return;
-      const sentToken = tokenSentBy.get(request);
-      // 401 sem token (ex.: login com senha errada) não é sessão caindo.
-      if (sentToken === undefined) return;
-      // Se outro login gravou um token novo enquanto esta requisição estava
-      // em andamento, o 401 é do token antigo: não derruba a sessão nova.
-      if (tokenStore.get() !== sentToken) return;
-      tokenStore.clear();
+      const sentMarker = sessionSentBy.get(request);
+      // 401 sem sessão (ex.: login com senha errada) não é sessão caindo.
+      if (sentMarker === undefined) return;
+      // Se outro login gravou uma marca nova enquanto esta requisição estava
+      // em andamento, o 401 é da sessão antiga: não derruba a nova.
+      if (sessionMarker.get() !== sentMarker) return;
+      sessionMarker.clear();
       onUnauthorized?.();
     },
   };
@@ -79,7 +77,7 @@ export function createApiClient({
       globalThis.fetch(input, init),
   });
   client.use(
-    createAuthMiddleware(new URL(baseUrl, globalThis.location?.href).origin),
+    createSessionMiddleware(new URL(baseUrl, globalThis.location?.href).origin),
   );
   return client;
 }

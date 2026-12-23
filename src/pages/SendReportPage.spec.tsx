@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import type { AnyAppointment } from '../features/reports/reportAccess';
 import { sendReportPath } from '../features/reports/reportPaths';
@@ -125,7 +125,7 @@ function open({
   now = NOW,
 }: Options = {}) {
   vi.setSystemTime(new Date(now));
-  tokenStore.set(account.token);
+  openSession(account);
   let answerDetail = detail;
   const detailRequests: { id: string; authorization: string | null }[] = [];
   const reportRequests: ReportRequest[] = [];
@@ -241,14 +241,14 @@ function deferred() {
 
 describe('tela Enviar laudo', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     // Só o Date é falso: os timers do MSW e do waitFor seguem reais.
     vi.useFakeTimers({ toFake: ['Date'] });
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('decisão da tela', () => {
@@ -431,7 +431,7 @@ describe('tela Enviar laudo', () => {
       );
     });
 
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
@@ -764,7 +764,7 @@ describe('tela Enviar laudo', () => {
   });
 
   describe('envio', () => {
-    it('manda o corpo com a ordem dos itens, os textos sem as pontas e o Authorization', async () => {
+    it('manda o corpo com a ordem dos itens, os textos sem as pontas e sem o Authorization', async () => {
       const { user, reportRequests } = open();
       await ready();
       await choose(user, 'Motor', 'Atenção');
@@ -778,7 +778,7 @@ describe('tela Enviar laudo', () => {
       await waitFor(() => expect(reportRequests).toHaveLength(1));
       expect(reportRequests[0]).toEqual({
         id: ID,
-        authorization: `Bearer ${JOAO.token}`,
+        authorization: null,
         body: {
           items: [
             { item: 'ENGINE', result: 'ATTENTION', note: 'Ruído na partida' },
@@ -1085,7 +1085,7 @@ describe('tela Enviar laudo', () => {
       await confirm(user);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
   });
 });

@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -72,7 +72,7 @@ function pagination() {
 
 describe('ListingsPage', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('lista', () => {
@@ -617,7 +617,7 @@ describe('ListingsPage', () => {
       );
     });
 
-    it('sem token, "Entrar" leva ao login com o from da URL atual', async () => {
+    it('sem sessão, "Entrar" leva ao login com o from da URL atual', async () => {
       serve(listingsPage([CIVIC], 24));
       const { user, currentPath } = renderApp(
         '/anuncios?cidade=tatui&pagina=2',
@@ -632,8 +632,8 @@ describe('ListingsPage', () => {
       );
     });
 
-    it('com token, mostra "Minha conta" e não chama o /auth/me', async () => {
-      tokenStore.set(MARIA.token);
+    it('com sessão, mostra "Minha conta" e não chama o /auth/me', async () => {
+      openSession(MARIA);
       const me = respondMe(MARIA.user);
       server.use(me.handler);
       serve(listingsPage([CIVIC], 24));
@@ -649,8 +649,8 @@ describe('ListingsPage', () => {
       expect(me.calls()).toBe(0);
     });
 
-    it('com token, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
-      tokenStore.set(MARIA.token);
+    it('com sessão, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -666,7 +666,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /anuncios, não marca "Meus agendamentos" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -677,7 +677,7 @@ describe('ListingsPage', () => {
       ).not.toHaveAttribute('aria-current');
     });
 
-    it('sem token, não tem o link "Meus agendamentos"', async () => {
+    it('sem sessão, não tem o link "Meus agendamentos"', async () => {
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -688,8 +688,8 @@ describe('ListingsPage', () => {
       ).toBeNull();
     });
 
-    it('com token, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
-      tokenStore.set(MARIA.token);
+    it('com sessão, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -705,7 +705,7 @@ describe('ListingsPage', () => {
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('sem token, também tem o link "Anunciar"', async () => {
+    it('sem sessão, também tem o link "Anunciar"', async () => {
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -716,7 +716,7 @@ describe('ListingsPage', () => {
       expect(link).toHaveAttribute('href', '/meus-anuncios');
     });
 
-    it('sem token, "Anunciar" leva ao login com o from de Meus anúncios', async () => {
+    it('sem sessão, "Anunciar" leva ao login com o from de Meus anúncios', async () => {
       serve(listingsPage([CIVIC], 24));
       const { user, currentPath } = renderApp('/anuncios');
       expect(await screen.findByText(CIVIC.title)).toBeInTheDocument();
@@ -731,7 +731,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /meus-anuncios, marca "Anunciar" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(
         respondMe(MARIA.user).handler,
         respondMyListings(myListingsPage([])).handler,
@@ -749,7 +749,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /meus-anuncios/novo, não marca "Anunciar" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
 
       renderApp('/meus-anuncios/novo');

@@ -5,11 +5,11 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// O token só pode ser lido e gravado pelo src/api/tokenStore.ts, que vai
-// trocar o sessionStorage por cookie httpOnly antes de produção. Qualquer
-// outro acesso ao storage do navegador é erro de lint.
+// A sessão fica num cookie HttpOnly; no storage do navegador vai só a marca
+// de sessão, pelo src/api/sessionMarker.ts. Qualquer outro acesso ao storage
+// é erro de lint.
 const STORAGE_MESSAGE =
-  'Use o src/api/tokenStore.ts: só ele acessa o storage do navegador.';
+  'Use o src/api/sessionMarker.ts: só ele acessa o storage do navegador.';
 const STORAGE_NAMES = ['sessionStorage', 'localStorage'];
 const STORAGE_OWNERS = ['window', 'globalThis', 'self'];
 
@@ -60,7 +60,7 @@ export default defineConfig([
   },
   { files: ['**/*.{ts,tsx,js,mjs}'], ...restrictStorage },
   {
-    files: ['src/api/tokenStore.ts'],
+    files: ['src/api/sessionMarker.ts'],
     rules: {
       'no-restricted-globals': 'off',
       'no-restricted-properties': 'off',

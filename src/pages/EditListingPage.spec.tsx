@@ -12,7 +12,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -53,7 +53,7 @@ interface Options {
 
 /** O servidor guarda o anúncio: o PATCH aceito muda o que os GETs devolvem. */
 function open({ listing = LISTING, load, update, path = PATH }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   let stored = listing;
   const read = respondMyListing(load ?? (() => stored));
   const save = respondUpdateListing(async (request) => {
@@ -134,28 +134,28 @@ function reconnect() {
 
 describe('tela Editar anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('carregamento', () => {
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
     });
 
-    it('pede o anúncio pelo id com o Authorization', async () => {
+    it('pede o anúncio pelo id sem o Authorization', async () => {
       const { read } = open();
 
       await ready();
 
       expect(read.requests[0]).toEqual({
         id: LISTING.id,
-        authorization: `Bearer ${MARIA.token}`,
+        authorization: null,
       });
     });
 
@@ -536,7 +536,7 @@ describe('tela Editar anúncio', () => {
   });
 
   describe('envio', () => {
-    it('envia o formulário inteiro, sem espaços nas pontas e com o Authorization', async () => {
+    it('envia o formulário inteiro, sem espaços nas pontas e sem o Authorization', async () => {
       const { user, save: patch } = open();
       await ready();
       await replace(user, 'Título do anúncio', '  Civic impecável ');
@@ -556,7 +556,7 @@ describe('tela Editar anúncio', () => {
               state: 'SP',
               vehicle: LISTING.vehicle,
             },
-            authorization: `Bearer ${MARIA.token}`,
+            authorization: null,
           },
         ]),
       );
@@ -733,7 +733,7 @@ describe('tela Editar anúncio', () => {
       await save(user);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('depois de um erro, dá para enviar de novo', async () => {

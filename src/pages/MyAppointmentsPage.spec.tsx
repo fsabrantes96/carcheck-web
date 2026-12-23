@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -161,16 +161,16 @@ async function confirmCancel(user: User, title = 'Honda Civic') {
 
 describe('tela Meus agendamentos', () => {
   beforeEach(() => {
-    tokenStore.clear();
-    tokenStore.set(MARIA.token);
+    clearSession();
+    openSession(MARIA);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   it('sem login, vai para o login levando o caminho da tela no from', async () => {
-    tokenStore.clear();
+    clearSession();
 
     const { currentPath } = renderApp(PATH);
 
@@ -200,7 +200,7 @@ describe('tela Meus agendamentos', () => {
         page: '1',
         limit: '50',
         status: null,
-        authorization: `Bearer ${MARIA.token}`,
+        authorization: null,
       },
     ]);
   });
@@ -663,14 +663,14 @@ describe('tela Meus agendamentos', () => {
       await buttonIn('Honda Civic', CANCEL);
     });
 
-    it('cancela o pedido do cartão certo, sem corpo e com o token', async () => {
+    it('cancela o pedido do cartão certo, sem corpo e sem Authorization', async () => {
       const { user, cancel } = await openToCancel(cancelled(GOL));
 
       await confirmCancel(user, 'VW Gol');
 
       await screen.findByText(CANCELLED_NOTICE);
       expect(cancel.requests).toEqual([
-        { id: 'gol', body: '', authorization: `Bearer ${MARIA.token}` },
+        { id: 'gol', body: '', authorization: null },
       ]);
     });
 

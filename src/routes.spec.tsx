@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { tokenStore } from './api/tokenStore';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
 import { MARIA, respondMe } from './test/api';
 import { server } from './test/server';
+import { clearSession, openSession } from './test/session';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -18,11 +18,11 @@ function renderAt(path: string) {
 
 describe('rotas', () => {
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   it('renderiza a página inicial com o nome CarCheck e o do usuário quando há sessão', async () => {
-    tokenStore.set(MARIA.token);
+    openSession(MARIA);
     server.use(respondMe(MARIA.user).handler);
 
     renderAt('/');

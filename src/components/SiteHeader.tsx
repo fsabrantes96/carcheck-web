@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router';
-import { tokenStore } from '../api/tokenStore';
+import { sessionMarker } from '../api/sessionMarker';
 import { MY_APPOINTMENTS_PATH } from '../features/appointments/appointmentsPaths';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import { MY_LISTINGS_PATH } from '../features/listings/myListingsPaths';
@@ -10,13 +10,13 @@ const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 /**
- * Cabeçalho das páginas, públicas e protegidas. Decide só por existir token:
- * não chama o /auth/me, porque um token vencido derrubaria o visitante para o
- * login numa página que não exige sessão.
+ * Cabeçalho das páginas, públicas e protegidas. Decide só pela marca de
+ * sessão: não chama o /auth/me, porque uma sessão vencida derrubaria o
+ * visitante para o login numa página que não exige sessão.
  */
 export function SiteHeader() {
   const location = useLocation();
-  const hasToken = tokenStore.get() !== null;
+  const hasSession = sessionMarker.get() !== null;
   const from = `${location.pathname}${location.search}${location.hash}`;
 
   return (
@@ -36,7 +36,7 @@ export function SiteHeader() {
             o cabeçalho caber; o nome dos links continua inteiro para o leitor
             de tela. */}
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Sem token, o RequireAuth leva ao login e volta. */}
+          {/* Sem sessão, o RequireAuth leva ao login e volta. */}
           <NavLink
             to={MY_LISTINGS_PATH}
             end
@@ -44,7 +44,7 @@ export function SiteHeader() {
           >
             Anunciar
           </NavLink>
-          {hasToken ? (
+          {hasSession ? (
             <>
               <NavLink
                 to={MY_APPOINTMENTS_PATH}

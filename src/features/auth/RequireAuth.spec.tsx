@@ -1,6 +1,11 @@
 import { screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { tokenStore } from '../../api/tokenStore';
+import {
+  clearSession,
+  hasSession,
+  openSession,
+  sessionValue,
+} from '../../test/session';
 import {
   API_URL,
   errorBody,
@@ -13,10 +18,10 @@ import { server } from '../../test/server';
 
 describe('rota protegida', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
-  it('redireciona para /login?from=<caminho atual> ao abrir rota protegida sem token', async () => {
+  it('redireciona para /login?from=<caminho atual> ao abrir rota protegida sem sessão', async () => {
     const { currentPath } = renderApp('/?aba=2#topo');
 
     await waitFor(() =>
@@ -25,7 +30,7 @@ describe('rota protegida', () => {
   });
 
   it('mostra carregando enquanto o /auth/me não responde', async () => {
-    tokenStore.set(MARIA.token);
+    openSession(MARIA);
     server.use(
       http.get(`${API_URL}/auth/me`, async () => {
         await delay('infinite');
@@ -41,7 +46,7 @@ describe('rota protegida', () => {
   });
 
   it('mostra a página inicial quando o /auth/me traz um role que o front não conhece', async () => {
-    tokenStore.set(MARIA.token);
+    openSession(MARIA);
     // Role fora do contrato atual: o handler não pode ser tipado pelo
     // CurrentUserResponseDto.
     server.use(
@@ -55,8 +60,9 @@ describe('rota protegida', () => {
     expect(await screen.findByText(/Maria Souza/)).toBeInTheDocument();
   });
 
-  it('mostra erro e o botão de tentar de novo quando o /auth/me falha por rede, sem apagar o token', async () => {
-    tokenStore.set(MARIA.token);
+  it('mostra erro e o botão de tentar de novo quando o /auth/me falha por rede, sem apagar a marca', async () => {
+    openSession(MARIA);
+    const marker = sessionValue();
     server.use(http.get(`${API_URL}/auth/me`, () => HttpResponse.error()));
 
     const { currentPath } = renderApp('/');
@@ -67,12 +73,14 @@ describe('rota protegida', () => {
     expect(
       screen.getByRole('button', { name: 'Tentar de novo' }),
     ).toBeInTheDocument();
-    expect(tokenStore.get()).toBe(MARIA.token);
+    expect(marker).not.toBeNull();
+    expect(sessionValue()).toBe(marker);
     expect(currentPath()).toBe('/');
   });
 
-  it('mostra erro sem apagar o token num 500 do /auth/me', async () => {
-    tokenStore.set(MARIA.token);
+  it('mostra erro sem apagar a marca num 500 do /auth/me', async () => {
+    openSession(MARIA);
+    const marker = sessionValue();
     server.use(
       http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
         HttpResponse.json(
@@ -87,11 +95,12 @@ describe('rota protegida', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível carregar sua sessão.',
     );
-    expect(tokenStore.get()).toBe(MARIA.token);
+    expect(marker).not.toBeNull();
+    expect(sessionValue()).toBe(marker);
   });
 
   it('carrega a página inicial ao tentar de novo depois de uma falha do /auth/me', async () => {
-    tokenStore.set(MARIA.token);
+    openSession(MARIA);
     server.use(
       http.get(`${API_URL}/auth/me`, () => HttpResponse.error(), {
         once: true,
@@ -108,7 +117,7 @@ describe('rota protegida', () => {
   });
 
   it('não aninha outro from num 401 do /auth/me estando no login com maiúscula e barra no fim', async () => {
-    tokenStore.set(MARIA.token);
+    openSession(MARIA);
     server.use(
       http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
         HttpResponse.json(
@@ -122,12 +131,12 @@ describe('rota protegida', () => {
     expect(
       await screen.findByRole('form', { name: 'Entrar' }),
     ).toBeInTheDocument();
-    expect(tokenStore.get()).toBeNull();
+    expect(hasSession()).toBe(false);
     expect(currentPath()).toBe('/Login/?from=%2Fanuncios');
   });
 
-  it('apaga o token, limpa o cache e redireciona para /login?from=<caminho> num 401 do /auth/me, sem chamar o /auth/me de novo', async () => {
-    tokenStore.set(MARIA.token);
+  it('apaga a marca, limpa o cache e redireciona para /login?from=<caminho> num 401 do /auth/me, sem chamar o /auth/me de novo', async () => {
+    openSession(MARIA);
     let meCalls = 0;
     server.use(
       http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () => {
@@ -142,13 +151,13 @@ describe('rota protegida', () => {
     queryClient.setQueryData(['dado-do-usuario'], 'dado da Maria');
 
     // O formulário só aparece depois do redirecionamento e da tela de login
-    // já sem token: um laço de refetch teria chamado o /auth/me de novo.
+    // já sem sessão: um laço de refetch teria chamado o /auth/me de novo.
     expect(
       await screen.findByRole('form', { name: 'Entrar' }),
     ).toBeInTheDocument();
 
     expect(currentPath()).toBe('/login?from=%2F%3Faba%3D2');
-    expect(tokenStore.get()).toBeNull();
+    expect(hasSession()).toBe(false);
     expect(queryClient.getQueryData(['dado-do-usuario'])).toBeUndefined();
     expect(meCalls).toBe(1);
   });

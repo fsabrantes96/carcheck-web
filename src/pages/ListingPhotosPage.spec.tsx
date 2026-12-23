@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import { PUBLISHED_STATE } from '../features/listings/myListingsPaths';
 import {
@@ -20,6 +20,7 @@ import {
   photo,
   respondDeletePhoto,
   respondListings,
+  respondLogout,
   respondMe,
   respondMyListing,
   respondMyListings,
@@ -90,7 +91,7 @@ function open({
   reorder,
   remove,
 }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const state: Server = { listing };
   const detail = respondMyListing(
     async () => (await read?.()) ?? state.listing,
@@ -161,15 +162,15 @@ async function confirmDelete(user: User, n: number) {
 
 describe('tela Fotos do anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('carga', () => {
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
@@ -431,7 +432,7 @@ describe('tela Fotos do anúncio', () => {
       async (_, start) => {
         const gate = deferred();
         let done = false;
-        const { user, router } = open({
+        const { user, router, currentPath } = open({
           reorder: async (state, ids) => {
             await gate.promise;
             done = true;
@@ -444,10 +445,11 @@ describe('tela Fotos do anúncio', () => {
           },
         });
         const list = respondListings(listingsPage([], 0));
-        server.use(list.handler);
+        server.use(list.handler, respondLogout().handler);
         await start(user);
         await user.click(screen.getByRole('link', { name: 'Minha conta' }));
         await user.click(await button('Sair'));
+        await waitFor(() => expect(currentPath()).toBe('/login'));
         await act(() => router.navigate('/anuncios?cidade=tatui'));
         await waitFor(() => expect(list.requests).toHaveLength(1));
 

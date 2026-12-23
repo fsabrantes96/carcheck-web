@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -34,7 +34,7 @@ const CIVIC = myListing();
 function open(
   respond: Parameters<typeof respondMyListings>[0] = myListingsPage([CIVIC]),
 ) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const mine = respondMyListings(respond);
   server.use(respondMe(MARIA.user).handler, mine.handler);
   return { ...renderApp(PATH), mine };
@@ -67,21 +67,21 @@ async function card(title = CIVIC.title) {
 
 describe('tela Meus anúncios', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('consulta', () => {
-    it('sem token, vai para o login com o from', async () => {
+    it('sem sessão, vai para o login com o from', async () => {
       const { currentPath } = renderApp(PATH);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
     });
 
-    it('pede a página 1 com 50 anúncios e o Authorization', async () => {
+    it('pede a página 1 com 50 anúncios, sem o Authorization', async () => {
       const { mine } = open();
 
       await card();
@@ -89,7 +89,7 @@ describe('tela Meus anúncios', () => {
       expect(mine.requests[0]).toEqual({
         page: '1',
         limit: '50',
-        authorization: `Bearer ${MARIA.token}`,
+        authorization: null,
       });
     });
 
@@ -135,7 +135,7 @@ describe('tela Meus anúncios', () => {
     });
 
     it('offline, falha na hora em vez de ficar carregando', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       const mine = respondMyListings(() => HttpResponse.error());
       server.use(respondMe(MARIA.user).handler, mine.handler);
       const { router } = renderApp('/');

@@ -3,6 +3,7 @@ import { configure } from '@testing-library/dom';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { waitForIdleQueries } from './pendingQueries';
 import { server } from './server';
+import { serverSession } from './serverSession';
 
 // Registra os matchers no `expect` global do runner. O
 // '@testing-library/jest-dom/vitest' importa o `vitest` por conta própria e,
@@ -24,6 +25,7 @@ if (typeof window !== 'undefined') {
 
 // Requisição sem handler é erro: nenhum teste chega à rede de verdade.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+beforeEach(() => serverSession.end());
 afterEach(() => server.resetHandlers());
 // Registrado depois, roda antes do resetHandlers (os afterEach rodam em
 // ordem inversa): as buscas do teste terminam com os handlers dele.

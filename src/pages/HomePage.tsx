@@ -2,14 +2,14 @@ import { Button } from '../components/Button';
 import { ButtonLink } from '../components/ButtonLink';
 import { TextLink } from '../components/TextLink';
 import { useCurrentUser } from '../features/auth/currentUser';
-import { useLogout } from '../features/auth/useLogout';
+import { LOGOUT_FAILED_MESSAGE, useLogout } from '../features/auth/useLogout';
 import { INSPECTOR_PROFILE_PATH } from '../features/inspectors/inspectorProfilePaths';
 
 export function HomePage() {
   // Rota protegida: o RequireAuth só renderiza esta página com o usuário
   // já carregado.
   const { data: currentUser } = useCurrentUser();
-  const logout = useLogout();
+  const { logout, pending, failed } = useLogout();
   const displayName = currentUser?.name.trim() || currentUser?.email;
 
   return (
@@ -27,10 +27,15 @@ export function HomePage() {
           </TextLink>
         </div>
       )}
+      {failed && (
+        <p role="alert" className="text-body text-danger">
+          {LOGOUT_FAILED_MESSAGE}
+        </p>
+      )}
       <div className="flex gap-3">
         <ButtonLink to="/anuncios">Ver anúncios</ButtonLink>
-        <Button variant="secondary" onClick={() => void logout()}>
-          Sair
+        <Button variant="secondary" onClick={logout} disabled={pending}>
+          {pending ? 'Saindo…' : 'Sair'}
         </Button>
       </div>
     </main>

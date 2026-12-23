@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -209,12 +209,12 @@ async function confirmDecline(user: User, title = 'Honda Civic') {
 
 describe('tela Meus agendamentos: vendedor', () => {
   beforeEach(() => {
-    tokenStore.clear();
-    tokenStore.set(MARIA.token);
+    clearSession();
+    openSession(MARIA);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('abas', () => {
@@ -223,7 +223,7 @@ describe('tela Meus agendamentos: vendedor', () => {
       page: '1',
       limit: '50',
       status: null,
-      authorization: `Bearer ${MARIA.token}`,
+      authorization: null,
     });
 
     it('sem visao, marca "Meus pedidos" e só consulta como comprador', async () => {
@@ -565,7 +565,7 @@ describe('tela Meus agendamentos: vendedor', () => {
       expect(notice).toHaveAttribute('role', 'status');
       expect(notice).toHaveFocus();
       expect(decline.requests).toEqual([
-        { id: 'civic', body: '', authorization: `Bearer ${MARIA.token}` },
+        { id: 'civic', body: '', authorization: null },
       ]);
       expect(appointments.requests).toHaveLength(2);
       expect(titles('Anteriores')).toEqual(['Honda Civic']);
@@ -600,7 +600,7 @@ describe('tela Meus agendamentos: vendedor', () => {
       expect(notice).toHaveAttribute('role', 'status');
       expect(notice).toHaveFocus();
       expect(accept.requests).toEqual([
-        { id: 'civic', body: '', authorization: `Bearer ${MARIA.token}` },
+        { id: 'civic', body: '', authorization: null },
       ]);
       expect(appointments.requests).toHaveLength(2);
       const civic = await card('Honda Civic');

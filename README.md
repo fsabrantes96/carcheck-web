@@ -45,6 +45,8 @@ O npm 12 bloqueia scripts de instalação de dependências que não estejam no `
 
    O app abre em `http://localhost:5173`. O proxy do Vite repassa `/api/*` para `http://localhost:3000/*` (sem o prefixo `/api`, porque as rotas do back não têm prefixo), então em dev não há CORS. O `npm run preview` usa o mesmo proxy.
 
+   Em desenvolvimento por http, o `.env` do `carcheck-api` precisa de `COOKIE_SECURE=false`, como no `.env.example` dele, por causa do cookie de sessão.
+
 ## Scripts
 
 | Script | O que faz |
@@ -52,7 +54,7 @@ O npm 12 bloqueia scripts de instalação de dependências que não estejam no `
 | `npm run dev` | Servidor de desenvolvimento do Vite |
 | `npm run build` | Build de produção em `dist/` |
 | `npm run preview` | Serve o `dist/` localmente, com o proxy |
-| `npm run lint` | ESLint (type-aware), inclui a proibição de `sessionStorage`/`localStorage` fora do `src/api/tokenStore.ts` |
+| `npm run lint` | ESLint (type-aware), inclui a proibição de `sessionStorage`/`localStorage` fora do `src/api/sessionMarker.ts` |
 | `npm run typecheck` | `tsc --noEmit` do app e dos arquivos de configuração |
 | `npm test` | Vitest (jsdom, Testing Library, MSW) |
 | `npm run test:watch` | Vitest em modo watch |
@@ -83,7 +85,7 @@ Depois rode `npm run typecheck` (o que mudou no contrato aparece como erro de ti
 api/openapi.json        contrato do back (cópia commitada)
 scripts/                api-sync.mjs, api-check.mjs e a geração compartilhada
 src/
-  api/                  schema.d.ts gerado, cliente, erros, enums e tokenStore
+  api/                  schema.d.ts gerado, cliente, erros, enums e sessionMarker
   components/           componentes reutilizáveis
   features/             código por funcionalidade (login, anúncios...)
   pages/                páginas ligadas às rotas

@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import {
   API_URL,
   errorBody,
@@ -61,7 +61,7 @@ function respondRegisterError(status: number, body: ErrorResponse) {
 
 describe('tela de cadastro', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('formulário', () => {
@@ -130,8 +130,8 @@ describe('tela de cadastro', () => {
       ).toHaveAttribute('href', '/login');
     });
 
-    it('com token, vai para a página inicial', async () => {
-      tokenStore.set(MARIA.token);
+    it('com sessão, vai para a página inicial', async () => {
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       const { currentPath } = renderApp('/cadastro');
 
@@ -156,9 +156,9 @@ describe('tela de cadastro', () => {
       });
     });
 
-    // A prova com token é a do client.spec.ts:140: aqui, com token, a tela
-    // redireciona para / antes de mostrar o formulário.
-    it('não envia Authorization sem token', async () => {
+    // A prova com sessão é a do client.spec.ts (POST /auth/register): aqui,
+    // com sessão, a tela redireciona para / antes de mostrar o formulário.
+    it('não envia Authorization sem sessão', async () => {
       const register = respondRegister(MARIA);
       server.use(register.handler);
       const { user } = renderApp('/cadastro');
@@ -190,14 +190,14 @@ describe('tela de cadastro', () => {
       expect(JSON.stringify(router.state.location)).not.toContain(PASSWORD);
     });
 
-    it('não grava token', async () => {
+    it('não abre sessão', async () => {
       server.use(respondRegister(MARIA).handler);
       const { user } = renderApp('/cadastro');
 
       await submitRegister(user);
       await screen.findByText(NOTICE);
 
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('não deixa a senha no cache de mutations', async () => {

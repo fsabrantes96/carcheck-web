@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   appointmentsPage,
@@ -73,7 +73,7 @@ function request(startsFrom = WEEK_FROM, startsBefore = WEEK_BEFORE) {
     limit: '50',
     startsFrom,
     startsBefore,
-    authorization: `Bearer ${JOAO.token}`,
+    authorization: null,
   };
 }
 
@@ -126,7 +126,7 @@ function open(
   ]),
   account: Account = JOAO,
 ) {
-  tokenStore.set(account.token);
+  openSession(account);
   const appointments = respondAppointments(respond);
   server.use(respondMe(account.user).handler, appointments.handler);
   return { ...renderApp(path), appointments };
@@ -134,7 +134,7 @@ function open(
 
 describe('tela Minha agenda', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     // Só o Date é falso: os timers do MSW e do waitFor seguem reais.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(NOW));
@@ -142,10 +142,10 @@ describe('tela Minha agenda', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
-  it('pede só as avaliações confirmadas da semana, da mais cedo à mais tarde, com o Authorization', async () => {
+  it('pede só as avaliações confirmadas da semana, da mais cedo à mais tarde, sem o Authorization', async () => {
     const { appointments } = open();
 
     await card('Honda Civic');
@@ -445,7 +445,7 @@ describe('tela Minha agenda', () => {
     },
   );
 
-  it('sem token, vai para o login com o caminho no from', async () => {
+  it('sem sessão, vai para o login com o caminho no from', async () => {
     const path = '/agenda?inicio=2026-12-28';
 
     const { currentPath } = renderApp(path);
