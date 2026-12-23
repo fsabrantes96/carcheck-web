@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { AppointmentStatus } from '../api/enums';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { buttonClassName } from '../components/buttonClassName';
 import {
   appointmentsPage,
@@ -81,7 +81,7 @@ async function card() {
 }
 
 function open(tab: Tab, status: AppointmentStatus) {
-  tokenStore.set(tab.account.token);
+  openSession(tab.account);
   const appointments = respondAppointments(
     appointmentsPage([tab.item(status)]),
   );
@@ -91,11 +91,11 @@ function open(tab: Tab, status: AppointmentStatus) {
 
 describe('entrada "Ver laudo" em Meus agendamentos', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe.each(TABS)('na aba $name', (tab) => {

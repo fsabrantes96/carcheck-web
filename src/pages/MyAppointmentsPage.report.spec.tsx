@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   REPORT_SENT_STATE,
   sendReportPath,
@@ -71,7 +71,7 @@ async function card() {
 }
 
 function open(item: InspectorAppointment) {
-  tokenStore.set(JOAO.token);
+  openSession(JOAO);
   const appointments = respondAppointments(appointmentsPage([item]));
   server.use(respondMe(JOAO.user).handler, appointments.handler);
   return renderApp(INSPECTOR_PATH);
@@ -79,12 +79,12 @@ function open(item: InspectorAppointment) {
 
 describe('entrada "Enviar laudo" na aba Pedidos para avaliar', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
   it('é um link para a tela do laudo quando o horário já passou', async () => {

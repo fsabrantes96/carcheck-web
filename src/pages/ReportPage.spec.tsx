@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import type { AnyAppointment } from '../features/reports/reportAccess';
 import { reportPath } from '../features/reports/reportPaths';
@@ -106,7 +106,7 @@ function open({
   report = () => inspectionReport(),
 }: Options = {}) {
   vi.setSystemTime(new Date(NOW));
-  tokenStore.set(account.token);
+  openSession(account);
   let answerDetail = detail;
   let answerReport = report;
   const detailRequests: Received[] = [];
@@ -215,14 +215,14 @@ function only(
 
 describe('tela Ver laudo', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     // Só o Date é falso: os timers do MSW e do waitFor seguem reais.
     vi.useFakeTimers({ toFake: ['Date'] });
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
   it('o reportPath é /agendamentos/:id/laudo', () => {

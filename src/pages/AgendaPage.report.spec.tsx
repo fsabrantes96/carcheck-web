@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { sendReportPath } from '../features/reports/reportPaths';
 import {
   appointmentsPage,
@@ -61,7 +61,7 @@ async function card() {
 
 function open(item: InspectorAppointment, startsAt = NOW) {
   vi.setSystemTime(new Date(startsAt));
-  tokenStore.set(JOAO.token);
+  openSession(JOAO);
   const appointments = respondAppointments(appointmentsPage([item]));
   server.use(respondMe(JOAO.user).handler, appointments.handler);
   return renderApp('/agenda');
@@ -69,14 +69,14 @@ function open(item: InspectorAppointment, startsAt = NOW) {
 
 describe('entrada "Enviar laudo" na agenda', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     // Só o Date é falso: os timers do MSW e do waitFor seguem reais.
     vi.useFakeTimers({ toFake: ['Date'] });
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
   it('é um link para a tela do laudo quando o horário já passou', async () => {

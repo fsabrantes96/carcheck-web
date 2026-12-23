@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import { PUBLISHED_STATE } from '../features/listings/myListingsPaths';
 import {
@@ -90,7 +90,7 @@ function open({
   reorder,
   remove,
 }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const state: Server = { listing };
   const detail = respondMyListing(
     async () => (await read?.()) ?? state.listing,
@@ -161,11 +161,11 @@ async function confirmDelete(user: User, n: number) {
 
 describe('tela Fotos do anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('carga', () => {

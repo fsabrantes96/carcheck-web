@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -72,7 +72,7 @@ function pagination() {
 
 describe('ListingsPage', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('lista', () => {
@@ -633,7 +633,7 @@ describe('ListingsPage', () => {
     });
 
     it('com token, mostra "Minha conta" e não chama o /auth/me', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       const me = respondMe(MARIA.user);
       server.use(me.handler);
       serve(listingsPage([CIVIC], 24));
@@ -650,7 +650,7 @@ describe('ListingsPage', () => {
     });
 
     it('com token, tem o link "Meus agendamentos" antes de "Minha conta"', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -666,7 +666,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /anuncios, não marca "Meus agendamentos" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -689,7 +689,7 @@ describe('ListingsPage', () => {
     });
 
     it('com token, tem o link "Anunciar" antes de "Meus agendamentos"', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       serve(listingsPage([CIVIC], 24));
 
       renderApp('/anuncios');
@@ -731,7 +731,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /meus-anuncios, marca "Anunciar" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(
         respondMe(MARIA.user).handler,
         respondMyListings(myListingsPage([])).handler,
@@ -749,7 +749,7 @@ describe('ListingsPage', () => {
     });
 
     it('em /meus-anuncios/novo, não marca "Anunciar" como a página atual', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
 
       renderApp('/meus-anuncios/novo');

@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   API_URL,
@@ -61,7 +61,7 @@ function open({
   update,
 }: Options = {}) {
   const account = role ? JOAO : MARIA;
-  tokenStore.set(account.token);
+  openSession(account);
   // Cópia: o teste troca as roles para o /auth/me seguinte.
   const current: CurrentUser = { ...account.user };
   const me = respondMe(current);
@@ -177,11 +177,11 @@ async function alertWith(text: string) {
 
 describe('tela do perfil de avaliador', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('modo', () => {

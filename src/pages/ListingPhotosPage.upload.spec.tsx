@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -91,7 +91,7 @@ interface Options {
 }
 
 function open({ listing = withPhotos(0), upload, read }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const state: Server = {
     listing,
     save() {
@@ -159,12 +159,12 @@ async function choose(user: User, ...files: File[]) {
 
 describe('tela Fotos do anúncio: envio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
     vi.stubGlobal('File', NodeFile);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
     vi.unstubAllGlobals();
   });
 

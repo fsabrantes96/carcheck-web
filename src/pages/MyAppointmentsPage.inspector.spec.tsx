@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -167,7 +167,7 @@ function open(
   ]),
   account: typeof MARIA | typeof JOAO = JOAO,
 ) {
-  tokenStore.set(account.token);
+  openSession(account);
   const appointments = respondAppointments(respond);
   server.use(respondMe(account.user).handler, appointments.handler);
   return { ...renderApp(path), appointments };
@@ -216,11 +216,11 @@ async function confirmDecline(user: User, title = 'Honda Civic') {
 
 describe('tela Meus agendamentos: avaliador', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('abas', () => {

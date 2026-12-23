@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import {
   API_URL,
   errorBody,
@@ -61,7 +61,7 @@ function respondRegisterError(status: number, body: ErrorResponse) {
 
 describe('tela de cadastro', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('formulário', () => {
@@ -131,7 +131,7 @@ describe('tela de cadastro', () => {
     });
 
     it('com token, vai para a página inicial', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       const { currentPath } = renderApp('/cadastro');
 
@@ -197,7 +197,7 @@ describe('tela de cadastro', () => {
       await submitRegister(user);
       await screen.findByText(NOTICE);
 
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('não deixa a senha no cache de mutations', async () => {

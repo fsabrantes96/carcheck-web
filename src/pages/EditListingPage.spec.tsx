@@ -12,7 +12,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -53,7 +53,7 @@ interface Options {
 
 /** O servidor guarda o anúncio: o PATCH aceito muda o que os GETs devolvem. */
 function open({ listing = LISTING, load, update, path = PATH }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   let stored = listing;
   const read = respondMyListing(load ?? (() => stored));
   const save = respondUpdateListing(async (request) => {
@@ -134,11 +134,11 @@ function reconnect() {
 
 describe('tela Editar anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('carregamento', () => {
@@ -733,7 +733,7 @@ describe('tela Editar anúncio', () => {
       await save(user);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('depois de um erro, dá para enviar de novo', async () => {

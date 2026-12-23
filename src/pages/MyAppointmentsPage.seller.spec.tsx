@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -209,12 +209,12 @@ async function confirmDecline(user: User, title = 'Honda Civic') {
 
 describe('tela Meus agendamentos: vendedor', () => {
   beforeEach(() => {
-    tokenStore.clear();
-    tokenStore.set(MARIA.token);
+    clearSession();
+    openSession(MARIA);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('abas', () => {

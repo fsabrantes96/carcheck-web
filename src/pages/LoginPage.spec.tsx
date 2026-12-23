@@ -2,7 +2,12 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import {
+  clearSession,
+  hasSession,
+  openSession,
+  sessionValue,
+} from '../test/session';
 import {
   API_URL,
   errorBody,
@@ -39,7 +44,7 @@ function respondLoginError(status: number, body: ErrorResponse) {
 
 describe('tela de login', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('formulário', () => {
@@ -94,7 +99,7 @@ describe('tela de login', () => {
 
       expect(await screen.findByText(/Maria Souza/)).toBeInTheDocument();
       expect(currentPath()).toBe('/');
-      expect(tokenStore.get()).toBe(MARIA.token);
+      expect(sessionValue()).toBe(MARIA.token);
     });
 
     it('busca o /auth/me uma vez só num login com sucesso', async () => {
@@ -183,7 +188,7 @@ describe('tela de login', () => {
         'Não foi possível carregar sua sessão.',
       );
       expect(currentPath()).toBe('/');
-      expect(tokenStore.get()).toBe(MARIA.token);
+      expect(sessionValue()).toBe(MARIA.token);
     });
 
     it('navega mesmo assim quando o /auth/me responde 500, e a página mostra o erro sem apagar o token', async () => {
@@ -207,7 +212,7 @@ describe('tela de login', () => {
         'Não foi possível carregar sua sessão.',
       );
       expect(currentPath()).toBe('/');
-      expect(tokenStore.get()).toBe(MARIA.token);
+      expect(sessionValue()).toBe(MARIA.token);
     });
 
     it('fica no login sem aninhar o from e mostra a mensagem genérica quando o /auth/me responde 401', async () => {
@@ -228,14 +233,14 @@ describe('tela de login', () => {
         'Não foi possível entrar. Tente de novo.',
       );
       expect(currentPath()).toBe('/login?from=%2Fanuncios');
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
   });
 
   describe('login com erro', () => {
     it('com sessão aberta, um 401 do login mantém o token, não aninha o from e sai sem Authorization', async () => {
       // Sessão aberta com o /auth/me falhando: a tela mostra o formulário.
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       let authorization: string | null | undefined;
       server.use(
         http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
@@ -266,7 +271,7 @@ describe('tela de login', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'E-mail ou senha inválidos.',
       );
-      expect(tokenStore.get()).toBe(MARIA.token);
+      expect(sessionValue()).toBe(MARIA.token);
       expect(currentPath()).toBe('/login');
       expect(authorization).toBeNull();
     });
@@ -283,7 +288,7 @@ describe('tela de login', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'E-mail ou senha inválidos.',
       );
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('mostra a mensagem de validação no VALIDATION_FAILED', async () => {
@@ -459,7 +464,7 @@ describe('tela de login', () => {
 
   describe('já logado', () => {
     it('redireciona para a página inicial ao abrir /login', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       const { currentPath } = renderApp('/login');
 
@@ -468,7 +473,7 @@ describe('tela de login', () => {
     });
 
     it('redireciona para o from ao abrir /login?from=...', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       // A tela de destino é a lista pública de anúncios.
       server.use(respondListings(listingsPage([], 0)).handler);
@@ -478,7 +483,7 @@ describe('tela de login', () => {
     });
 
     it('ignora um from externo e redireciona para a página inicial', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
       const { currentPath } = renderApp('/login?from=%2F%2Fsite.com');
 
@@ -487,7 +492,7 @@ describe('tela de login', () => {
     });
 
     it('com token velho (401 no /auth/me), apaga o token e mostra o formulário sem aninhar o from', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(
         http.get<never, never, ErrorResponse>(`${API_URL}/auth/me`, () =>
           HttpResponse.json(
@@ -501,7 +506,7 @@ describe('tela de login', () => {
       expect(
         await screen.findByRole('form', { name: 'Entrar' }),
       ).toBeInTheDocument();
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
       expect(currentPath()).toBe('/login');
     });
   });

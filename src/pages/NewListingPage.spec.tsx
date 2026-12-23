@@ -12,7 +12,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, hasSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -47,7 +47,7 @@ function open(
   respond: Parameters<typeof respondCreateListing>[0] = CREATED,
   path = PATH,
 ) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const items: MyListing[] = [];
   const create = respondCreateListing(async (request) => {
     const result =
@@ -131,12 +131,12 @@ function errorResponse(
 
 describe('tela Novo anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('acesso e estrutura', () => {
@@ -531,7 +531,7 @@ describe('tela Novo anúncio', () => {
       await publish(user);
 
       await waitFor(() => expect(currentPath()).toBe(loginPathFrom(PATH)));
-      expect(tokenStore.get()).toBeNull();
+      expect(hasSession()).toBe(false);
     });
 
     it('um novo envio inválido tira o erro do envio anterior', async () => {

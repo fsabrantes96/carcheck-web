@@ -6,7 +6,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import {
   appointmentsPage,
   buyerAppointment,
@@ -161,16 +161,16 @@ async function confirmCancel(user: User, title = 'Honda Civic') {
 
 describe('tela Meus agendamentos', () => {
   beforeEach(() => {
-    tokenStore.clear();
-    tokenStore.set(MARIA.token);
+    clearSession();
+    openSession(MARIA);
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   it('sem login, vai para o login levando o caminho da tela no from', async () => {
-    tokenStore.clear();
+    clearSession();
 
     const { currentPath } = renderApp(PATH);
 

@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -53,7 +53,7 @@ async function findTitle() {
 
 describe('ListingDetailPage', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('conteúdo', () => {
@@ -744,7 +744,7 @@ describe('ListingDetailPage', () => {
     });
 
     it('com token, mostra "Minha conta" e não chama o /auth/me', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       const me = respondMe(MARIA.user);
       server.use(me.handler);
       serve(CIVIC);
@@ -917,7 +917,7 @@ describe('ListingDetailPage', () => {
     });
 
     it('com login, o botão abre a tela do pedido', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       serve(CIVIC);
       server.use(
         respondMe(MARIA.user).handler,

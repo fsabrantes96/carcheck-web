@@ -5,7 +5,7 @@ import {
   SERVER_MESSAGE,
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import type { ListingAction } from '../features/listings/listingActions';
 import { UPDATED_STATE } from '../features/listings/myListingsPaths';
 import {
@@ -111,7 +111,7 @@ interface Options {
 }
 
 function open({ pages, respond = {} }: Options = {}) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const sequence = pages ?? [myListingsPage([FIRST, SECOND])];
   // A ordem das chamadas à API, de todas as rotas.
   const calls: string[] = [];
@@ -193,11 +193,11 @@ const alertIn = (root: HTMLElement) =>
 
 describe('tela Meus anúncios: ações do anúncio', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('botões', () => {

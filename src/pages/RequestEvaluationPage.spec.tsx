@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { formatPrice } from '../features/listings/format';
 import {
   buyerAppointment,
@@ -123,7 +123,7 @@ function buttonNames(group: string) {
 
 describe('tela Pedir avaliação', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('acesso', () => {
@@ -160,7 +160,7 @@ describe('tela Pedir avaliação', () => {
 
   describe('logado', () => {
     beforeEach(() => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       server.use(respondMe(MARIA.user).handler);
     });
 

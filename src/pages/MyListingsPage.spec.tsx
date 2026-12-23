@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { NETWORK_MESSAGE } from '../api/commonMessages';
-import { tokenStore } from '../api/tokenStore';
+import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
@@ -34,7 +34,7 @@ const CIVIC = myListing();
 function open(
   respond: Parameters<typeof respondMyListings>[0] = myListingsPage([CIVIC]),
 ) {
-  tokenStore.set(MARIA.token);
+  openSession(MARIA);
   const mine = respondMyListings(respond);
   server.use(respondMe(MARIA.user).handler, mine.handler);
   return { ...renderApp(PATH), mine };
@@ -67,11 +67,11 @@ async function card(title = CIVIC.title) {
 
 describe('tela Meus anúncios', () => {
   beforeEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   afterEach(() => {
-    tokenStore.clear();
+    clearSession();
   });
 
   describe('consulta', () => {
@@ -135,7 +135,7 @@ describe('tela Meus anúncios', () => {
     });
 
     it('offline, falha na hora em vez de ficar carregando', async () => {
-      tokenStore.set(MARIA.token);
+      openSession(MARIA);
       const mine = respondMyListings(() => HttpResponse.error());
       server.use(respondMe(MARIA.user).handler, mine.handler);
       const { router } = renderApp('/');
