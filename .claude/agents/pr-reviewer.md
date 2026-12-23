@@ -27,7 +27,7 @@ Se o diff não veio no prompt, **pare** e responda pedindo para quem chamou roda
 - **Debug**: `console.log`, `debugger`, código comentado, `TODO` sem contexto.
 - **TypeScript**: `import type` para tipos; nada de `any` sem justificativa; nada de `as` que esconda um tipo do contrato; tipos vindos do `schema.d.ts` em vez de tipos escritos à mão.
 - **Dependências**: versão exata (sem `^`/`~`), `package-lock.json` no diff, `allowScripts` revisado se surgiu pacote com script de instalação.
-- **Storage**: nada de `sessionStorage`/`localStorage` fora do `src/api/tokenStore.ts`; nenhum `eslint-disable` dessas regras.
+- **Storage**: nada de `sessionStorage`/`localStorage` fora do `src/api/sessionMarker.ts`; nenhum `eslint-disable` dessas regras.
 - **React**: hooks seguindo as regras, chaves estáveis em listas, nada de efeito para derivar estado, chamadas da API pelo TanStack Query com `unwrap`.
 - **Idioma**: comentários, textos da tela e mensagens em pt-BR.
 - **Testes**: a mudança tem testes? Eles respeitam as regras de teste do CLAUDE.md (Testing Library por papel e nome, MSW na rede, nada de mockar o cliente)?

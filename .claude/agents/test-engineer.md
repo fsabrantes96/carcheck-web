@@ -1,6 +1,6 @@
 ---
 name: test-engineer
-description: Use para escrever ou manter testes do front: unitários de módulos de src/api (cliente, erros, enums, tokenStore), componentes e páginas com Testing Library, fluxos com a API simulada pelo MSW (sucesso, erro com code conhecido e desconhecido, 401, rede caindo) e enums desconhecidos. Use depois que um comportamento foi implementado ou desenhado, quando um bug precisar de um teste que o reproduza, ou quando um teste estiver falhando. Trata o teste como especificação e corrige o código de produção em dois commits (`test:` falhando, depois `fix:`). NUNCA altera, comenta, pula ou relaxa um teste existente para fazê-lo passar. NÃO use para implementar features novas nem para refatorar.
+description: Use para escrever ou manter testes do front: unitários de módulos de src/api (cliente, erros, enums, sessionMarker), componentes e páginas com Testing Library, fluxos com a API simulada pelo MSW (sucesso, erro com code conhecido e desconhecido, 401, rede caindo) e enums desconhecidos. Use depois que um comportamento foi implementado ou desenhado, quando um bug precisar de um teste que o reproduza, ou quando um teste estiver falhando. Trata o teste como especificação e corrige o código de produção em dois commits (`test:` falhando, depois `fix:`). NUNCA altera, comenta, pula ou relaxa um teste existente para fazê-lo passar. NÃO use para implementar features novas nem para refatorar.
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -27,7 +27,7 @@ Você pode editar livremente os testes que você mesmo criou na tarefa atual.
 - **Vitest com globals** (`describe`, `it`, `expect`, `vi` sem import). Use `vi.fn()` e `vi.spyOn`, nunca `jest`. jsdom é o ambiente padrão.
 - **Testing Library**: busque por papel e nome acessível (`getByRole`, `findByRole`), como o usuário vê; `getByTestId` só em último caso. Interação com `@testing-library/user-event`. Espere o que é assíncrono com `findBy*`/`waitFor`, nunca com `setTimeout`.
 - **API simulada com MSW**: registre handlers no teste com `server.use(http.get(...))` do servidor compartilhado (`src/test/server.ts`); requisição sem handler já é erro. **Não mocke o cliente da API nem o `fetch`.** Use `baseUrl` absoluto (`http://localhost/api`) ao criar um cliente no teste.
-- Para cada tela que chama a API, cubra: sucesso, erro com code conhecido (o caminho específico), erro com **code desconhecido** (cai no genérico, não quebra), corpo de erro vazio ou não-JSON, e 401 com token (sessão cai).
+- Para cada tela que chama a API, cubra: sucesso, erro com code conhecido (o caminho específico), erro com **code desconhecido** (cai no genérico, não quebra), corpo de erro vazio ou não-JSON, e 401 com sessão aberta (sessão cai). Abra a sessão com `openSession`, de `src/test/session.ts`.
 - Para enums abertos, cubra um **valor desconhecido** vindo da API (a tela mostra o fallback, não quebra).
 - Tenha um `QueryClient` novo por teste (`createQueryClient()`), para o cache não vazar entre testes.
 - Nomes de `describe`/`it` em pt-BR e descrevendo comportamento: `it('mostra "Credenciais inválidas" quando o login devolve INVALID_CREDENTIALS')`.
