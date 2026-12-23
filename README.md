@@ -45,6 +45,8 @@ O npm 12 bloqueia scripts de instalação de dependências que não estejam no `
 
    O app abre em `http://localhost:5173`. O proxy do Vite repassa `/api/*` para `http://localhost:3000/*` (sem o prefixo `/api`, porque as rotas do back não têm prefixo), então em dev não há CORS. O `npm run preview` usa o mesmo proxy.
 
+   Em desenvolvimento por http, o `.env` do `carcheck-api` precisa de `COOKIE_SECURE=false`, como no `.env.example` dele, por causa do cookie de sessão.
+
 ## Scripts
 
 | Script | O que faz |
