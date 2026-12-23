@@ -1,5 +1,11 @@
 import { onlineManager } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import { tokenStore } from '../api/tokenStore';
 import { loginPathFrom } from '../features/auth/safeRedirect';
@@ -9,6 +15,7 @@ import {
   listingsPage,
   MARIA,
   myListingsPage,
+  photo,
   respondListing,
   respondListings,
   respondMe,
@@ -182,6 +189,64 @@ describe('ListingsPage', () => {
       await user.click(link);
 
       expect(currentPath()).toBe(`/anuncios/${CIVIC.id}`);
+    });
+
+    const WITH_PHOTOS = listing({ photos: [photo(1), photo(2)] });
+
+    /** O cartão do anúncio, depois que a lista chega. */
+    async function findCard() {
+      await screen.findByRole('link', { name: CIVIC.title });
+      return screen.getByRole('article');
+    }
+
+    /** A capa do cartão, falhando por asserção quando não há. */
+    function cover(card: HTMLElement): HTMLImageElement {
+      const img = card.querySelector('img');
+      expect(img).not.toBeNull();
+      return img!;
+    }
+
+    it('mostra como capa a primeira foto, com o cardUrl, sem texto alternativo', async () => {
+      serve(listingsPage([WITH_PHOTOS], 1));
+      renderApp('/anuncios');
+
+      const img = cover(await findCard());
+
+      expect(img).toHaveAttribute('src', photo(1).cardUrl);
+      expect(img).toHaveAttribute('alt', '');
+      expect(img.parentElement).toHaveClass('h-45');
+    });
+
+    it('sem foto, mostra o ícone de carro no lugar da capa', async () => {
+      serve(listingsPage([CIVIC], 1));
+      renderApp('/anuncios');
+
+      const card = await findCard();
+
+      expect(card.querySelector('img')).toBeNull();
+      expect(card.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('quando a capa não carrega, mostra o ícone de carro no mesmo espaço', async () => {
+      serve(listingsPage([WITH_PHOTOS], 1));
+      renderApp('/anuncios');
+      const card = await findCard();
+
+      fireEvent.error(cover(card));
+
+      expect(card.querySelector('img')).toBeNull();
+      expect(card.querySelector('svg')).not.toBeNull();
+      expect(card.querySelector('svg')?.parentElement).toHaveClass('h-45');
+    });
+
+    it('com capa, o nome do link continua só o título', async () => {
+      serve(listingsPage([WITH_PHOTOS], 1));
+      renderApp('/anuncios');
+
+      const card = await findCard();
+
+      cover(card);
+      expect(within(card).getByRole('link')).toHaveAccessibleName(CIVIC.title);
     });
   });
 

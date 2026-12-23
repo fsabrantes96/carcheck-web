@@ -589,6 +589,14 @@ describe('tela Novo anúncio', () => {
       expect(area.queryByRole('link')).toBeNull();
     });
 
+    it('a prévia mostra o ícone de carro no lugar da foto', async () => {
+      open();
+      await publishButton();
+
+      expect(preview().querySelector('img')).toBeNull();
+      expect(preview().querySelector('svg')).not.toBeNull();
+    });
+
     it('a prévia acompanha o título, o resumo e o preço', async () => {
       const { user } = open();
 

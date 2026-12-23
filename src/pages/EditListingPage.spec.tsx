@@ -19,6 +19,7 @@ import {
   MARIA,
   myListing,
   myListingsPage,
+  photo,
   respondMe,
   respondMyListing,
   respondMyListings,
@@ -431,6 +432,43 @@ describe('tela Editar anúncio', () => {
       expect(
         screen.getByRole('region', { name: 'Dicas para vender mais rápido' }),
       ).toBeInTheDocument();
+    });
+
+    const previewRegion = () =>
+      screen.getByRole('region', { name: 'Como vai aparecer na busca' });
+
+    it('a prévia mostra a capa atual, com o cardUrl da primeira foto', async () => {
+      open({ listing: myListing({ photos: [photo(1), photo(2)] }) });
+      await ready();
+
+      const img = previewRegion().querySelector('img');
+
+      expect(img).not.toBeNull();
+      expect(img).toHaveAttribute('src', photo(1).cardUrl);
+      expect(img).toHaveAttribute('alt', '');
+    });
+
+    it('uma busca nova com outra capa atualiza a prévia', async () => {
+      let stored = myListing({ photos: [photo(1), photo(2)] });
+      open({ load: () => stored });
+      await ready();
+      stored = myListing({ photos: [photo(2), photo(1)] });
+
+      reconnect();
+
+      await waitFor(() =>
+        expect(previewRegion().querySelector('img')?.getAttribute('src')).toBe(
+          photo(2).cardUrl,
+        ),
+      );
+    });
+
+    it('sem foto, a prévia mostra o ícone de carro', async () => {
+      open();
+      await ready();
+
+      expect(previewRegion().querySelector('img')).toBeNull();
+      expect(previewRegion().querySelector('svg')).not.toBeNull();
     });
   });
 

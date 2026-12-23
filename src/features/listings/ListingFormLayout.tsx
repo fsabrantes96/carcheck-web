@@ -60,6 +60,8 @@ interface ListingFormLayoutProps {
   autoFillTitle: boolean;
   /** Cidade fora das fixas, que ganha um chip a mais. */
   extraCity?: string;
+  /** Capa atual do anúncio, para a prévia. Um anúncio novo não tem. */
+  coverUrl?: string;
   submitting: boolean;
   submitLabel: string;
   submittingLabel: string;
@@ -77,6 +79,7 @@ export function ListingFormLayout({
   initialValues,
   autoFillTitle,
   extraCity,
+  coverUrl,
   submitting,
   submitLabel,
   submittingLabel,
@@ -241,7 +244,7 @@ export function ListingFormLayout({
         </fieldset>
       </form>
       <aside className="flex min-w-0 flex-col gap-5">
-        <ListingPreview values={values} />
+        <ListingPreview values={values} coverUrl={coverUrl} />
         <Tips />
       </aside>
     </div>

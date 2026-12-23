@@ -105,6 +105,8 @@ function EditListingForm({ listing }: { listing: MyListing }) {
       initialValues={listingToFormValues(original)}
       autoFillTitle={false}
       extraCity={fixedCity || blankCity ? undefined : original.city}
+      // Do anúncio de agora, e não do original: a capa não é um campo.
+      coverUrl={listing.photos[0]?.cardUrl}
       submitting={update.isPending || update.isSuccess}
       submitLabel="Salvar alterações"
       submittingLabel="Salvando…"

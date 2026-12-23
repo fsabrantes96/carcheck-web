@@ -24,6 +24,20 @@ describe('PhotoImage', () => {
     expect(img).toHaveClass('object-cover');
   });
 
+  it('com fit "contain" e loading "eager", mostra a foto inteira e carrega na hora', () => {
+    // Por spread: o teste falha pela asserção, e não por erro de tipo, enquanto
+    // as props não existem.
+    const asked = { fit: 'contain', loading: 'eager' } as const;
+    const { container } = render(
+      <PhotoImage src={URL_A} alt="Foto 1" className="h-45" {...asked} />,
+    );
+
+    const img = image(container);
+    expect(img).toHaveClass('object-contain');
+    expect(img).not.toHaveClass('object-cover');
+    expect(img).toHaveAttribute('loading', 'eager');
+  });
+
   it('sem URL, mostra o ícone de carro no mesmo espaço', () => {
     const { container } = render(
       <PhotoImage src={undefined} alt="" className="h-45" />,
