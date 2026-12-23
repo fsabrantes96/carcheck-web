@@ -104,7 +104,7 @@ describe('tela de login', () => {
       expect(serverSession.get()).toEqual(MARIA.user);
     });
 
-    it('não grava o accessToken em nenhum storage', async () => {
+    it('grava no storage só a marca de sessão', async () => {
       server.use(loginByEmail(MARIA), respondMe(MARIA.user).handler);
       const setItem = vi.spyOn(Storage.prototype, 'setItem');
       const { user } = renderApp('/login');
@@ -112,11 +112,9 @@ describe('tela de login', () => {
       await submitLogin(user);
       await screen.findByText(/Maria Souza/);
 
-      expect(setItem).toHaveBeenCalledWith(
-        'carcheck.session',
-        expect.any(String),
-      );
-      expect(setItem.mock.calls.flat().join(' ')).not.toContain(MARIA.token);
+      expect(setItem.mock.calls).toEqual([
+        ['carcheck.session', expect.any(String)],
+      ]);
     });
 
     it('grava uma marca nova a cada login', async () => {
