@@ -4,7 +4,6 @@ import { serverSession } from './serverSession';
 
 /** Uma conta dos testes, como MARIA e JOAO. */
 interface Account {
-  token: string;
   user: CurrentUser;
 }
 

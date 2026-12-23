@@ -17,7 +17,6 @@ export type ErrorResponse = Schemas['ErrorResponseDto'];
 export const API_URL = new URL('/api', globalThis.location.href).href;
 
 export const MARIA = {
-  token: 'token-da-maria.abc.123',
   user: {
     id: '6f1c2b8e-0000-4000-8000-000000000001',
     name: 'Maria Souza',
@@ -25,10 +24,9 @@ export const MARIA = {
     createdAt: '2026-11-10T12:00:00.000Z',
     roles: ['USER'],
   },
-} satisfies { token: string; user: CurrentUser };
+} satisfies { user: CurrentUser };
 
 export const JOAO = {
-  token: 'token-do-joao.def.456',
   user: {
     id: '6f1c2b8e-0000-4000-8000-000000000002',
     name: 'João Lima',
@@ -36,7 +34,7 @@ export const JOAO = {
     createdAt: '2026-11-11T12:00:00.000Z',
     roles: ['USER', 'INSPECTOR'],
   },
-} satisfies { token: string; user: CurrentUser };
+} satisfies { user: CurrentUser };
 
 export type Listing = Schemas['ListingResponseDto'];
 export type ListingsPage = Schemas['PaginatedListingsResponseDto'];
@@ -57,12 +55,9 @@ export function errorBody(
 }
 
 /** Corpo do LoginResponseDto (o user do login não tem roles). */
-export function loginResponse(account: {
-  token: string;
-  user: CurrentUser;
-}): LoginResponse {
+export function loginResponse(account: { user: CurrentUser }): LoginResponse {
   const { id, name, email, createdAt } = account.user;
-  return { accessToken: account.token, user: { id, name, email, createdAt } };
+  return { user: { id, name, email, createdAt } };
 }
 
 /** O 401 de uma rota autenticada chamada sem sessão. */
@@ -127,9 +122,7 @@ export function respondLogout(respond: LogoutRespond = () => undefined) {
  * POST /auth/login que aceita as contas dadas (pelo e-mail) e abre a sessão
  * no servidor simulado.
  */
-export function loginByEmail(
-  ...accounts: { token: string; user: CurrentUser }[]
-) {
+export function loginByEmail(...accounts: { user: CurrentUser }[]) {
   return http.post<never, LoginBody, LoginResponse | ErrorResponse>(
     `${API_URL}/auth/login`,
     async ({ request }) => {

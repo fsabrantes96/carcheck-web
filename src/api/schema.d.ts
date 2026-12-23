@@ -505,8 +505,6 @@ export interface components {
             password: string;
         };
         LoginResponseDto: {
-            /** @description Enviar no header Authorization: Bearer <token> */
-            accessToken: string;
             user: components["schemas"]["UserResponseDto"];
         };
         /**
@@ -1226,7 +1224,7 @@ export interface operations {
         responses: {
             200: {
                 headers: {
-                    /** @description Cookie de sessão com o mesmo JWT do accessToken: HttpOnly, SameSite=Strict, Path=/, sem Domain e com Max-Age igual à duração do token. Nome __Host-carcheck_session, com Secure; em desenvolvimento em http (COOKIE_SECURE=false), carcheck_session, sem Secure */
+                    /** @description Cookie de sessão com o JWT: HttpOnly, SameSite=Strict, Path=/, sem Domain e com Max-Age igual à duração do token. Nome __Host-carcheck_session, com Secure; em desenvolvimento em http (COOKIE_SECURE=false), carcheck_session, sem Secure */
                     "Set-Cookie"?: string;
                     /** @description no-store: a resposta não deve ser guardada em cache */
                     "Cache-Control"?: string;
