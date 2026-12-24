@@ -3251,7 +3251,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou */
+            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3336,7 +3336,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou */
+            /** @description Estado não permite (só em AWAITING_SELLER), prazo expirado ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3506,7 +3506,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Estado não permite, prazo expirado ou estado mudou */
+            /** @description Estado não permite, prazo expirado ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3582,7 +3582,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Estado não permite (ex.: já pago ou encerrado, ou o vendedor em AWAITING_SELLER, que recusa em vez de cancelar), prazo expirado ou estado mudou */
+            /** @description Estado não permite (ex.: já pago ou encerrado, ou o vendedor em AWAITING_SELLER, que recusa em vez de cancelar), prazo expirado ou estado mudou, ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
                     [name: string]: unknown;
