@@ -23,7 +23,8 @@ function postLogout() {
 /**
  * Encerra o login deste navegador depois da troca de senha, para o de outra
  * conta não continuar aberto. Ao contrário do "Sair", apaga a marca e limpa o
- * cache mesmo se o POST falhar.
+ * cache mesmo se o POST falhar; nesse caso o cookie pode continuar no
+ * navegador.
  */
 export async function endSessionInThisBrowser(
   queryClient: QueryClient,
