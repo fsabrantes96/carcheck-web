@@ -18,9 +18,6 @@ const GENERIC_MESSAGE = 'Não foi possível enviar o link. Tente de novo.';
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string>();
-  // Voltando pelo "Pedir outro link", o botão com o foco saiu da tela: ele vai
-  // para o campo.
-  const [askedAgain, setAskedAgain] = useState(false);
   // O isPending só muda no próximo render: sem esta trava, dois submits
   // seguidos fariam dois POST.
   const sending = useRef(false);
@@ -64,33 +61,26 @@ export function ForgotPasswordPage() {
         Esqueci minha senha
       </h1>
       {request.isSuccess ? (
-        <>
-          {/* A mesma resposta com ou sem conta: a tela nunca diz se há. */}
-          <div
-            ref={focusOnMount}
-            tabIndex={-1}
-            role="status"
-            className="flex flex-col gap-2 rounded-xl bg-verified-soft p-4 text-body text-ink"
-          >
-            <p>
-              Se este e-mail tiver uma conta, o link chega em instantes. Ele
-              vale por 1 hora.
-            </p>
-            <p>
-              Não chegou? Veja a caixa de spam ou peça outro depois de um
-              minuto.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setAskedAgain(true);
-              request.reset();
-            }}
-          >
-            Pedir outro link
-          </Button>
-        </>
+        // A mesma resposta com ou sem conta: a tela nunca diz se há.
+        <div
+          ref={focusOnMount}
+          tabIndex={-1}
+          role="status"
+          className="flex flex-col gap-2 rounded-xl bg-verified-soft p-4 text-body text-ink"
+        >
+          <p>
+            Se{' '}
+            <span className="text-body-strong wrap-break-word">
+              {request.variables.email}
+            </span>{' '}
+            tiver uma conta, o link chega em instantes. Ele vale por 1 hora.
+          </p>
+          <p>
+            Não chegou? Veja a caixa de spam e confira se o e-mail acima está
+            certo. Para pedir outro link, espere um minuto e comece de novo pelo
+            login.
+          </p>
+        </div>
       ) : (
         <>
           <p className="text-body text-ink">
@@ -111,7 +101,6 @@ export function ForgotPasswordPage() {
               type="email"
               autoComplete="username"
               required
-              autoFocus={askedAgain}
               error={fieldError}
               value={email}
               onChange={(event) => {
