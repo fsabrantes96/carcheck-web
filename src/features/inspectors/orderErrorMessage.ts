@@ -16,6 +16,10 @@ const ORDER_MESSAGES = {
   forbidden: 'Você não pode pedir avaliação deste anúncio.',
   listingGone: 'Este anúncio não está mais disponível.',
   transactionConflict: 'Não foi possível enviar agora. Tente de novo.',
+  emailNotVerified:
+    'Confirme o seu e-mail para pedir a avaliação. Veja o aviso no topo da página.',
+  dailyLimit:
+    'Você chegou ao limite de pedidos de avaliação em 24 horas. Os cancelados também contam. Tente de novo mais tarde.',
   generic: 'Não foi possível enviar o pedido. Tente de novo.',
 } as const;
 
@@ -47,6 +51,13 @@ export function orderErrorMessage(error: unknown): string {
   if (hasCode(error, 'LISTING_NOT_FOUND')) return ORDER_MESSAGES.listingGone;
   if (hasCode(error, 'TRANSACTION_CONFLICT')) {
     return ORDER_MESSAGES.transactionConflict;
+  }
+  if (hasCode(error, 'EMAIL_NOT_VERIFIED')) {
+    return ORDER_MESSAGES.emailNotVerified;
+  }
+  // Antes do status: o limite da conta também vem com 429.
+  if (hasCode(error, 'APPOINTMENT_DAILY_LIMIT')) {
+    return ORDER_MESSAGES.dailyLimit;
   }
   if (hasCode(error, 'TOO_MANY_REQUESTS')) return TOO_MANY_ATTEMPTS_MESSAGE;
   if (hasCode(error, 'INTERNAL_ERROR')) return SERVER_MESSAGE;
