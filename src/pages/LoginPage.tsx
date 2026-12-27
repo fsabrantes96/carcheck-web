@@ -13,7 +13,9 @@ import { Button } from '../components/Button';
 import { LoadingState } from '../components/LoadingState';
 import { TextField } from '../components/TextField';
 import { TextLink } from '../components/TextLink';
+import { FORGOT_PASSWORD_PATH } from '../features/auth/accountLinkPaths';
 import { currentUserQuery, useCurrentUser } from '../features/auth/currentUser';
+import { passwordChangedFrom } from '../features/auth/passwordChangedState';
 import {
   LOGIN_MESSAGES,
   loginErrorMessage,
@@ -37,6 +39,8 @@ export function LoginPage() {
   // Vindo do cadastro: aviso e e-mail já preenchido.
   const location = useLocation();
   const registeredEmail = registeredEmailFrom(location.state);
+  // Vindo da senha nova: só o aviso.
+  const passwordChanged = passwordChangedFrom(location.state);
   const [email, setEmail] = useState(registeredEmail ?? '');
   const [password, setPassword] = useState('');
 
@@ -111,6 +115,14 @@ export function LoginPage() {
           seu e-mail e senha.
         </p>
       )}
+      {passwordChanged && (
+        <p
+          role="status"
+          className="rounded-xl bg-verified-soft p-4 text-body text-ink"
+        >
+          Senha trocada. Entre com a senha nova.
+        </p>
+      )}
       {/* method="post": se o JavaScript falhar, a senha vai no corpo, não na
           URL. O envio normal é interceptado pelo preventDefault. */}
       <form
@@ -150,6 +162,7 @@ export function LoginPage() {
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
+      <TextLink to={FORGOT_PASSWORD_PATH}>Esqueci minha senha</TextLink>
       <TextLink to={REGISTER_PATH}>Criar conta</TextLink>
     </main>
   );

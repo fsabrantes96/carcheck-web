@@ -2,7 +2,11 @@ import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/RootLayout';
 import { AGENDA_PATH } from './features/agenda/agendaPaths';
 import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths';
-import { CONFIRM_EMAIL_PATH } from './features/auth/accountLinkPaths';
+import {
+  CONFIRM_EMAIL_PATH,
+  FORGOT_PASSWORD_PATH,
+  NEW_PASSWORD_PATH,
+} from './features/auth/accountLinkPaths';
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { INSPECTOR_PROFILE_PATH } from './features/inspectors/inspectorProfilePaths';
@@ -20,6 +24,7 @@ import {
 import { AgendaPage } from './pages/AgendaPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { EditListingPage } from './pages/EditListingPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { HomePage } from './pages/HomePage';
 import { InspectorProfilePage } from './pages/InspectorProfilePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
@@ -29,6 +34,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MyAppointmentsPage } from './pages/MyAppointmentsPage';
 import { MyListingsPage } from './pages/MyListingsPage';
 import { NewListingPage } from './pages/NewListingPage';
+import { NewPasswordPage } from './pages/NewPasswordPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ReportPage } from './pages/ReportPage';
@@ -69,6 +75,8 @@ export const routes: RouteObject[] = [
       { path: '/login', element: <LoginPage /> },
       { path: REGISTER_PATH, element: <RegisterPage /> },
       { path: CONFIRM_EMAIL_PATH, element: <ConfirmEmailPage /> },
+      { path: FORGOT_PASSWORD_PATH, element: <ForgotPasswordPage /> },
+      { path: NEW_PASSWORD_PATH, element: <NewPasswordPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

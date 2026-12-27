@@ -91,7 +91,11 @@ describe('esqueci minha senha', () => {
 
     await user.type(screen.getByLabelText('E-mail'), 'a');
 
-    expect(screen.getByLabelText('E-mail')).toBeValid();
+    // Pelo aria-invalid: o toBeValid também olha a validade nativa do
+    // type="email", que reprova o texto ainda sem "@".
+    const field = screen.getByLabelText('E-mail');
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(field).not.toHaveAccessibleDescription();
   });
 
   it('envia o e-mail e troca o formulário pelo aviso, com o foco', async () => {

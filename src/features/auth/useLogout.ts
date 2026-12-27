@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { api, unwrap } from '../../api/client';
@@ -9,6 +13,30 @@ const TIMEOUT_MS = 10_000;
 
 export const LOGOUT_FAILED_MESSAGE =
   'Não foi possível sair. Verifique sua conexão e tente de novo.';
+
+function postLogout() {
+  return unwrap(
+    api.POST('/auth/logout', { signal: AbortSignal.timeout(TIMEOUT_MS) }),
+  );
+}
+
+/**
+ * Encerra o login deste navegador depois da troca de senha, para o de outra
+ * conta não continuar aberto. Ao contrário do "Sair", apaga a marca e limpa o
+ * cache mesmo se o POST falhar.
+ */
+export async function endSessionInThisBrowser(
+  queryClient: QueryClient,
+): Promise<void> {
+  try {
+    await postLogout();
+  } catch {
+    // Segue: a marca e o cache saem de qualquer forma.
+  } finally {
+    sessionMarker.clear();
+    queryClient.clear();
+  }
+}
 
 /**
  * Sair: o back apaga o cookie de sessão (sem revogar o JWT). Só com o 204 o
@@ -28,10 +56,7 @@ export function useLogout(destination: string = LOGIN_PATH) {
     // No modo padrão, offline a mutation ficaria pausada e sairia sozinha
     // quando a rede voltasse.
     networkMode: 'always',
-    mutationFn: () =>
-      unwrap(
-        api.POST('/auth/logout', { signal: AbortSignal.timeout(TIMEOUT_MS) }),
-      ),
+    mutationFn: postLogout,
     // Aqui, e não no mutate: roda mesmo que a pessoa tenha mudado de tela
     // durante o envio, porque o cookie já foi apagado.
     onSuccess: async () => {

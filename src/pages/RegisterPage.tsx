@@ -2,11 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { api, unwrap } from '../api/client';
+import { hasCode } from '../api/errors';
 import type { components } from '../api/schema';
 import { sessionMarker } from '../api/sessionMarker';
 import { Button } from '../components/Button';
 import { TextField } from '../components/TextField';
 import { TextLink } from '../components/TextLink';
+import { FORGOT_PASSWORD_PATH } from '../features/auth/accountLinkPaths';
 import type { RegisteredState } from '../features/auth/registeredState';
 import { registerErrorMessage } from '../features/auth/registerErrorMessage';
 import {
@@ -135,6 +137,9 @@ export function RegisterPage() {
           <p role="alert" className="text-body text-danger">
             {registerErrorMessage(register.error)}
           </p>
+        )}
+        {hasCode(register.error, 'EMAIL_ALREADY_REGISTERED') && (
+          <TextLink to={FORGOT_PASSWORD_PATH}>Esqueci minha senha</TextLink>
         )}
         <Button type="submit" disabled={submitting}>
           Criar conta

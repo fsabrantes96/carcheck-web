@@ -38,6 +38,28 @@ export function normalizeRegister(values: RegisterDto): RegisterDto {
   };
 }
 
+/** Erro do e-mail (já sem os espaços das pontas), ou undefined se vale. */
+export function emailError(email: string): string | undefined {
+  // O tamanho vem antes: a regex fica lenta com um texto colado enorme.
+  if (lengthInChars(email) > EMAIL_MAX_LENGTH) {
+    return REGISTER_FIELD_MESSAGES.emailTooLong;
+  }
+  if (!EMAIL_FORMAT.test(email)) return REGISTER_FIELD_MESSAGES.email;
+  return undefined;
+}
+
+/** Erro de uma senha nova, ou undefined se ela vale. */
+export function passwordError(password: string): string | undefined {
+  if (lengthInChars(password) < PASSWORD_MIN_LENGTH) {
+    return REGISTER_FIELD_MESSAGES.passwordTooShort;
+  }
+  // Cobre também o máximo de 72 caracteres: cada um ocupa ao menos 1 byte.
+  if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
+    return REGISTER_FIELD_MESSAGES.passwordTooLong;
+  }
+  return undefined;
+}
+
 /** Confere os limites do contrato antes de enviar. O servidor confere de novo. */
 export function validateRegister(values: RegisterDto): RegisterFieldErrors {
   const { name, email, password } = normalizeRegister(values);
@@ -48,21 +70,10 @@ export function validateRegister(values: RegisterDto): RegisterFieldErrors {
     errors.name = REGISTER_FIELD_MESSAGES.name;
   }
 
-  // O tamanho vem antes: a regex fica lenta com um texto colado enorme.
-  if (lengthInChars(email) > EMAIL_MAX_LENGTH) {
-    errors.email = REGISTER_FIELD_MESSAGES.emailTooLong;
-  } else if (!EMAIL_FORMAT.test(email)) {
-    errors.email = REGISTER_FIELD_MESSAGES.email;
-  }
-
-  if (lengthInChars(password) < PASSWORD_MIN_LENGTH) {
-    errors.password = REGISTER_FIELD_MESSAGES.passwordTooShort;
-  } else if (
-    // Cobre também o máximo de 72 caracteres: cada um ocupa ao menos 1 byte.
-    new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES
-  ) {
-    errors.password = REGISTER_FIELD_MESSAGES.passwordTooLong;
-  }
+  const invalidEmail = emailError(email);
+  if (invalidEmail !== undefined) errors.email = invalidEmail;
+  const invalidPassword = passwordError(password);
+  if (invalidPassword !== undefined) errors.password = invalidPassword;
 
   return errors;
 }
