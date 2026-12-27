@@ -12,6 +12,7 @@ import {
   meBySession,
   respondConfirmEmail,
   respondLogout,
+  respondMe,
   respondRequestVerification,
   type ErrorResponse,
 } from '../test/api';
@@ -162,7 +163,8 @@ describe('confirmar e-mail', () => {
     it('com sessão, oferece enviar o link de novo, sem chamar o /auth/me', async () => {
       openSession(MARIA);
       const resend = respondRequestVerification();
-      server.use(resend.handler);
+      const me = respondMe(MARIA.user);
+      server.use(resend.handler, me.handler);
       const { user } = renderApp('/confirmar-email');
 
       await user.click(await screen.findByRole('button', { name: RESEND }));
@@ -170,6 +172,7 @@ describe('confirmar e-mail', () => {
       expect(await screen.findByText(SENT)).toBeInTheDocument();
       expect(screen.getByText(OPEN_AGAIN)).toBeInTheDocument();
       expect(resend.requests).toHaveLength(1);
+      expect(me.calls()).toBe(0);
     });
   });
 
@@ -215,12 +218,15 @@ describe('confirmar e-mail', () => {
 
   describe('com código e sessão', () => {
     it('não confirma sozinha nem chama o /auth/me', async () => {
+      const me = respondMe(MARIA.user);
+      server.use(me.handler);
       const { confirm } = openSigned();
 
       expect(await screen.findByText(ONE_STEP)).toBeInTheDocument();
       await delay(100);
 
       expect(confirm.requests).toHaveLength(0);
+      expect(me.calls()).toBe(0);
     });
 
     it('confirma com o botão, leva o foco para o aviso e oferece a página inicial', async () => {
@@ -565,5 +571,117 @@ describe('confirmar e-mail', () => {
       await delay(500);
       expect(resend.requests).toHaveLength(1);
     });
+
+    it('depois de um erro, deixa pedir de novo', async () => {
+      let calls = 0;
+      const { user, resend } = await askAgain(() => {
+        calls += 1;
+        return calls === 1
+          ? failure(429, 'LINK_REQUEST_TOO_SOON')()
+          : undefined;
+      });
+      await screen.findByRole('alert');
+
+      await user.click(screen.getByRole('button', { name: RESEND }));
+
+      expect(await screen.findByText(SENT)).toBeInTheDocument();
+      expect(resend.requests).toHaveLength(2);
+    });
+
+    it('no EMAIL_ALREADY_VERIFIED, avisa como status e sem alerta', async () => {
+      await askAgain(failure(409, 'EMAIL_ALREADY_VERIFIED'));
+
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'O seu e-mail já está confirmado.',
+        ),
+      );
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('com a sessão vencida (401), vai para o login com o from', async () => {
+      const { currentPath } = await askAgain(() => {
+        serverSession.end();
+        return failure(401, 'UNAUTHENTICATED')();
+      });
+
+      await waitFor(() => expect(currentPath()).toBe(LOGIN_FROM));
+      expect(hasSession()).toBe(false);
+    });
+  });
+
+  describe('outro link com a tela aberta', () => {
+    const OTHER_CODE = 'outro-codigo-ficticio';
+    const OTHER_LINK = `/confirmar-email#codigo=${OTHER_CODE}`;
+
+    it.each([
+      ['recusado', failure(400, 'LINK_INVALID'), INVALID],
+      ['confirmado', () => undefined, DONE],
+    ])(
+      'depois de um link %s, volta o botão e envia o código novo',
+      async (_name, respond, message) => {
+        let calls = 0;
+        const { user, router, confirm } = openSigned(() => {
+          calls += 1;
+          return calls === 1 ? respond() : undefined;
+        });
+        await user.click(await confirmButton());
+        await screen.findByText(message);
+
+        await act(() => router.navigate(OTHER_LINK));
+
+        await user.click(await confirmButton());
+        expect(await screen.findByText(DONE)).toBeInTheDocument();
+        expect(confirm.requests).toEqual([
+          { token: CODE },
+          { token: OTHER_CODE },
+        ]);
+      },
+    );
+
+    it('o envio antigo, ao terminar, não apaga o código novo', async () => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let calls = 0;
+      const { user, router, queryClient, confirm } = openSigned(async () => {
+        calls += 1;
+        if (calls === 1) await held;
+        return undefined;
+      });
+      await user.click(await confirmButton());
+      await screen.findByRole('button', { name: 'Confirmando…' });
+      await act(() => router.navigate(OTHER_LINK));
+
+      release();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+      await user.click(await confirmButton());
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(confirm.requests).toEqual([
+        { token: CODE },
+        { token: OTHER_CODE },
+      ]);
+    });
+  });
+
+  it('ao sair da tela, não deixa o código no cache de mutations', async () => {
+    const { user, router, queryClient } = openSigned();
+    await user.click(await confirmButton());
+    await screen.findByText(DONE);
+
+    await act(() => router.navigate('/rota-que-nao-existe'));
+
+    await waitFor(() =>
+      expect(
+        JSON.stringify(
+          queryClient
+            .getMutationCache()
+            .getAll()
+            .map((mutation) => mutation.state.variables),
+        ),
+      ).not.toContain(CODE),
+    );
   });
 });

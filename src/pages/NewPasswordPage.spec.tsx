@@ -5,7 +5,9 @@ import { delay, HttpResponse } from 'msw';
 import { forgetLinkCodes } from '../features/auth/linkCode';
 import {
   errorBody,
+  listingsPage,
   MARIA,
+  respondListings,
   respondLogout,
   respondResetPassword,
   type ErrorResponse,
@@ -359,6 +361,151 @@ describe('senha nova', () => {
       act(() => onlineManager.setOnline(true));
       await delay(500);
       expect(reset.requests).toHaveLength(1);
+    });
+
+    it('depois de um erro, deixa enviar de novo, e o código continua na memória', async () => {
+      let calls = 0;
+      const { user, router, reset } = open(() => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.error() : undefined;
+      });
+      await submit(user);
+      await screen.findByRole('alert');
+      await act(() => router.navigate('/rota-que-nao-existe'));
+      await act(() => router.navigate('/nova-senha'));
+
+      await submit(user);
+
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(reset.requests).toHaveLength(2);
+    });
+
+    it('depois de um erro, envia de novo sem sair da tela', async () => {
+      let calls = 0;
+      const { user, reset } = open(() => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.error() : undefined;
+      });
+      await submit(user);
+      await screen.findByRole('alert');
+
+      await user.click(submitButton());
+
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(reset.requests).toHaveLength(2);
+    });
+
+    it('tira o alerta do envio anterior quando o seguinte é inválido', async () => {
+      const { user } = open(() => HttpResponse.error());
+      await submit(user);
+      await screen.findByRole('alert');
+
+      await user.clear(second());
+      await user.click(submitButton());
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    });
+  });
+
+  describe('durante e depois do envio', () => {
+    function hold() {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { held, release };
+    }
+
+    it('envia a senha como foi digitada, com os espaços das pontas', async () => {
+      const spaced = `  ${PASSWORD}  `;
+      const { user, reset } = open();
+
+      await submit(user, spaced);
+      await screen.findByText(DONE);
+
+      expect(reset.requests).toEqual([{ token: CODE, password: spaced }]);
+    });
+
+    it('durante o logout, continua em "Trocando…", sem pedir o link de novo', async () => {
+      openSession(MARIA);
+      const gate = hold();
+      const reset = respondResetPassword();
+      const logout = respondLogout(async () => {
+        await gate.held;
+        return undefined;
+      });
+      server.use(reset.handler, logout.handler);
+      const { user } = renderApp(LINK);
+      await submit(user);
+
+      await waitFor(() => expect(logout.requests).toHaveLength(1));
+
+      expect(screen.getByRole('button', { name: 'Trocando…' })).toBeDisabled();
+      expect(screen.queryByText(OPEN_AGAIN)).toBeNull();
+      gate.release();
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+    });
+
+    it('quem sai da tela durante o envio fica onde está, e o login antigo é encerrado', async () => {
+      openSession(MARIA);
+      const gate = hold();
+      const reset = respondResetPassword(async () => {
+        await gate.held;
+        return undefined;
+      });
+      const logout = respondLogout();
+      server.use(
+        reset.handler,
+        logout.handler,
+        respondListings(listingsPage([], 0)).handler,
+      );
+      const { user, router, queryClient, currentPath } = renderApp(LINK);
+      await submit(user);
+      await waitFor(() => expect(reset.requests).toHaveLength(1));
+      await act(() => router.navigate('/anuncios'));
+
+      gate.release();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+      await waitFor(() => expect(hasSession()).toBe(false));
+      expect(logout.requests).toHaveLength(1);
+      expect(currentPath()).toBe('/anuncios');
+    });
+  });
+
+  describe('outro link com a tela aberta', () => {
+    const OTHER_CODE = 'outro-codigo-ficticio';
+    const OTHER_LINK = `/nova-senha#codigo=${OTHER_CODE}`;
+
+    it('esvazia os campos e os erros', async () => {
+      const { user, router } = open();
+      await submit(user, 'curta', 'outra');
+
+      await act(() => router.navigate(OTHER_LINK));
+
+      expect(first()).toHaveValue('');
+      expect(second()).toHaveValue('');
+      expect(first()).toHaveAttribute('aria-invalid', 'false');
+      expect(second()).toHaveAttribute('aria-invalid', 'false');
+    });
+
+    it('depois de um LINK_INVALID, volta o formulário e envia o código novo', async () => {
+      let calls = 0;
+      const { user, router, reset } = open(() => {
+        calls += 1;
+        return calls === 1 ? failure(400, 'LINK_INVALID')() : undefined;
+      });
+      await submit(user);
+      await screen.findByText(INVALID);
+
+      await act(() => router.navigate(OTHER_LINK));
+      await submit(user);
+
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(reset.requests[1]).toEqual({
+        token: OTHER_CODE,
+        password: PASSWORD,
+      });
     });
   });
 });

@@ -216,6 +216,32 @@ describe('esqueci minha senha', () => {
     expect(request.requests).toHaveLength(1);
   });
 
+  it('depois de um erro, deixa enviar de novo', async () => {
+    let calls = 0;
+    const { user, request } = open(() => {
+      calls += 1;
+      return calls === 1 ? HttpResponse.error() : undefined;
+    });
+    await submit(user);
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(SENT);
+    expect(request.requests).toHaveLength(2);
+  });
+
+  it('tira o alerta do envio anterior quando o seguinte é inválido', async () => {
+    const { user } = open(() => HttpResponse.error());
+    await submit(user);
+    await screen.findByRole('alert');
+
+    await user.clear(screen.getByLabelText('E-mail'));
+    await user.click(screen.getByRole('button', { name: 'Enviar link' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
   it('"Voltar para o login" leva ao login', async () => {
     const { user, currentPath } = open();
 

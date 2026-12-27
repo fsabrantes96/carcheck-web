@@ -1,5 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import { HttpResponse } from 'msw';
 import {
+  errorBody,
   JOAO,
   MARIA,
   meBySession,
@@ -98,6 +100,25 @@ describe('HomePage', () => {
         ),
       ).toBeInTheDocument();
       expect(resend.requests).toHaveLength(1);
+    });
+
+    it('com a sessão vencida (401) no envio do link, vai para o login com o from', async () => {
+      openSession(UNVERIFIED);
+      const resend = respondRequestVerification(() => {
+        serverSession.end();
+        return HttpResponse.json(
+          errorBody(401, 'UNAUTHENTICATED', 'Token inválido'),
+          { status: 401 },
+        );
+      });
+      server.use(meBySession(), resend.handler);
+      const { user, currentPath } = renderApp('/');
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Enviar o link de novo' }),
+      );
+
+      await waitFor(() => expect(currentPath()).toBe('/login?from=%2F'));
     });
 
     it('o aviso some depois de confirmar o e-mail', async () => {
