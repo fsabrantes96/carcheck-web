@@ -14,10 +14,9 @@ import { clearSession } from '../test/session';
 
 const PATH = '/esqueci-minha-senha';
 const EMAIL = MARIA.user.email;
-const SENT =
-  'Se este e-mail tiver uma conta, o link chega em instantes. Ele vale por 1 hora.';
+const SENT = `Se ${EMAIL} tiver uma conta, o link chega em instantes. Ele vale por 1 hora.`;
 const HELP =
-  'Não chegou? Veja a caixa de spam ou peça outro depois de um minuto.';
+  'Não chegou? Veja a caixa de spam e confira se o e-mail acima está certo. Para pedir outro link, espere um minuto e comece de novo pelo login.';
 const GENERIC = 'Não foi possível enviar o link. Tente de novo.';
 const NETWORK =
   'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
@@ -114,19 +113,25 @@ describe('esqueci minha senha', () => {
     expect(request.requests).toEqual([{ email: EMAIL }]);
   });
 
-  it('"Pedir outro link" volta ao formulário com o e-mail preenchido', async () => {
-    const { user, request } = open();
+  it('depois do envio a tela fica fixa, e quem volta a ela vê o formulário vazio', async () => {
+    const { user, currentPath } = open();
     await submit(user);
 
+    expect(await screen.findByRole('status')).toHaveTextContent(SENT);
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    const back = screen.getByRole('link', { name: 'Voltar para o login' });
+    expect(screen.getAllByRole('link')).toEqual([back]);
+
+    await user.click(back);
+    await waitFor(() => expect(currentPath()).toBe('/login'));
     await user.click(
-      await screen.findByRole('button', { name: 'Pedir outro link' }),
+      await screen.findByRole('link', { name: 'Esqueci minha senha' }),
     );
 
-    expect(screen.getByLabelText('E-mail')).toHaveValue(EMAIL);
-    expect(screen.getByLabelText('E-mail')).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Enviar link' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(SENT);
-    expect(request.requests).toHaveLength(2);
+    await waitFor(() => expect(currentPath()).toBe(PATH));
+    expect(await screen.findByLabelText('E-mail')).toHaveValue('');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('mostra "Enviando…" e manda um POST só com dois submits', async () => {
