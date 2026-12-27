@@ -123,6 +123,7 @@ describe('esqueci minha senha', () => {
     );
 
     expect(screen.getByLabelText('E-mail')).toHaveValue(EMAIL);
+    expect(screen.getByLabelText('E-mail')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Enviar link' }));
     expect(await screen.findByRole('status')).toHaveTextContent(SENT);
     expect(request.requests).toHaveLength(2);

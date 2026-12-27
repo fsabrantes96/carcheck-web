@@ -138,6 +138,16 @@ describe('confirmar e-mail', () => {
       await waitFor(() => expect(currentPath()).toBe('/confirmar-email'));
     });
 
+    it('um link novo malformado não deixa valer o código anterior', async () => {
+      const { router } = renderApp(LINK);
+      await screen.findByText(SIGN_IN);
+
+      await act(() => router.navigate('/confirmar-email#codigo=abc.def'));
+
+      expect(await screen.findByText(OPEN_AGAIN)).toBeInTheDocument();
+      expect(screen.queryByText(SIGN_IN)).toBeNull();
+    });
+
     it('volta a valer quando a pessoa sai da tela e volta a ela', async () => {
       const { router } = renderApp(LINK);
       await screen.findByText(SIGN_IN);
