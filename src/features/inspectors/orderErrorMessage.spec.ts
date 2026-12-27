@@ -45,6 +45,16 @@ describe('orderErrorMessage', () => {
       'TOO_MANY_REQUESTS',
       'Muitas tentativas. Aguarde um minuto e tente de novo.',
     ],
+    [
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Confirme o seu e-mail para pedir a avaliação. Veja o aviso no topo da página.',
+    ],
+    [
+      429,
+      'APPOINTMENT_DAILY_LIMIT',
+      'Você chegou ao limite de pedidos de avaliação em 24 horas. Os cancelados também contam. Tente de novo mais tarde.',
+    ],
   ])('decide pelo code: %i %s', (status, code, expected) => {
     expect(orderErrorMessage(apiError(status, code))).toBe(expected);
   });

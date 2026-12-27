@@ -27,6 +27,11 @@ describe('inspectorProfileErrorMessage', () => {
     [429, 'TOO_MANY_REQUESTS', TOO_MANY_ATTEMPTS_MESSAGE],
     [500, 'INTERNAL_ERROR', SERVER_MESSAGE],
     [409, 'CODE_NOVO', GENERIC],
+    [
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Confirme o seu e-mail para criar o perfil. Veja o aviso no topo da página.',
+    ],
   ])('%i %s: %s', (status, code, expected) => {
     const error = new ApiError({ status, code, message: 'texto do back' });
 
