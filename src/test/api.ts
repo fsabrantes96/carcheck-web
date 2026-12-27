@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { components } from '../api/schema';
+import type { components, paths } from '../api/schema';
 import { serverSession } from './serverSession';
 
 type Schemas = components['schemas'];
@@ -591,6 +591,72 @@ export function respondDeletePhoto(
     },
   );
   return { handler, requests };
+}
+
+export type ConfirmEmailBody = Schemas['ConfirmEmailVerificationDto'];
+export type RequestPasswordResetBody = Schemas['RequestPasswordResetDto'];
+export type ResetPasswordBody = Schemas['ResetPasswordDto'];
+
+type NoContentRespond = () =>
+  Response | undefined | Promise<Response | undefined>;
+
+/**
+ * POST que responde 204 e guarda o corpo de cada requisição (null sem corpo).
+ * `respond` pode devolver uma Response pronta (erro), `undefined` para o 204,
+ * ou esperar.
+ */
+function respondNoContent<Body extends Record<string, string> | null>(
+  path: keyof paths,
+  respond: NoContentRespond,
+) {
+  const requests: Body[] = [];
+  const handler = http.post<never, Body, ErrorResponse | null>(
+    `${API_URL}${path}`,
+    async ({ request }) => {
+      const text = await request.text();
+      requests.push((text === '' ? null : JSON.parse(text)) as Body);
+      const result = await respond();
+      return result ?? new HttpResponse(null, { status: 204 });
+    },
+  );
+  return { handler, requests };
+}
+
+/** POST /auth/email-verification/confirm. */
+export function respondConfirmEmail(
+  respond: NoContentRespond = () => undefined,
+) {
+  return respondNoContent<ConfirmEmailBody>(
+    '/auth/email-verification/confirm',
+    respond,
+  );
+}
+
+/** POST /auth/email-verification/request. */
+export function respondRequestVerification(
+  respond: NoContentRespond = () => undefined,
+) {
+  return respondNoContent<null>('/auth/email-verification/request', respond);
+}
+
+/** POST /auth/password-reset/request. */
+export function respondRequestPasswordReset(
+  respond: NoContentRespond = () => undefined,
+) {
+  return respondNoContent<RequestPasswordResetBody>(
+    '/auth/password-reset/request',
+    respond,
+  );
+}
+
+/** POST /auth/password-reset/confirm. */
+export function respondResetPassword(
+  respond: NoContentRespond = () => undefined,
+) {
+  return respondNoContent<ResetPasswordBody>(
+    '/auth/password-reset/confirm',
+    respond,
+  );
 }
 
 /**

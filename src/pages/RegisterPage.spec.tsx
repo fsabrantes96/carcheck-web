@@ -17,7 +17,8 @@ import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 
 const PASSWORD = 'senha-secreta-123';
-const NOTICE = 'Conta criada. Entre com seu e-mail e senha.';
+const NOTICE =
+  'Conta criada. Enviamos um link para confirmar o seu e-mail. Entre com seu e-mail e senha.';
 
 /** Preenche o formulário colando os valores (user.type interpreta { e [). */
 async function fillRegister(

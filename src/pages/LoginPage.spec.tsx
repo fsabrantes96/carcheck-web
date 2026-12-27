@@ -548,7 +548,8 @@ describe('tela de login', () => {
   });
 
   describe('cadastro', () => {
-    const NOTICE = 'Conta criada. Entre com seu e-mail e senha.';
+    const NOTICE =
+      'Conta criada. Enviamos um link para confirmar o seu e-mail. Entre com seu e-mail e senha.';
 
     /** Abre o login com o state dado, como numa navegação dentro do app. */
     async function openLoginWithState(state: unknown) {
