@@ -38,6 +38,9 @@ export function useLinkCode(
   const location = useLocation();
   const navigate = useNavigate();
   const fromHash = parseLinkCode(location.hash);
+  // Um link novo estragado também é um link sem código: o anterior não vale,
+  // senão a tela agiria sobre a conta do link de antes.
+  const broken = fromHash === null && location.hash.startsWith('#codigo=');
   const notify = useRef(onNewLink);
 
   useEffect(() => {
@@ -46,10 +49,9 @@ export function useLinkCode(
 
   useEffect(() => {
     if (location.hash === '') return;
-    if (fromHash !== null) {
-      codes.set(screen, fromHash);
-      notify.current();
-    }
+    if (fromHash !== null) codes.set(screen, fromHash);
+    else if (broken) codes.delete(screen);
+    if (fromHash !== null || broken) notify.current();
     void navigate(
       { pathname: location.pathname, search: location.search },
       {
@@ -58,9 +60,10 @@ export function useLinkCode(
         preventScrollReset: true,
       },
     );
-  }, [screen, fromHash, location, navigate]);
+  }, [screen, fromHash, broken, location, navigate]);
 
   // No primeiro desenho o código ainda está no endereço: sem isto, a tela
   // piscaria o estado de "link sem código".
+  if (broken) return null;
   return fromHash ?? codes.get(screen) ?? null;
 }

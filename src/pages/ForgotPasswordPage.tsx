@@ -18,6 +18,9 @@ const GENERIC_MESSAGE = 'Não foi possível enviar o link. Tente de novo.';
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string>();
+  // Voltando pelo "Pedir outro link", o botão com o foco saiu da tela: ele vai
+  // para o campo.
+  const [askedAgain, setAskedAgain] = useState(false);
   // O isPending só muda no próximo render: sem esta trava, dois submits
   // seguidos fariam dois POST.
   const sending = useRef(false);
@@ -78,7 +81,13 @@ export function ForgotPasswordPage() {
               minuto.
             </p>
           </div>
-          <Button variant="secondary" onClick={() => request.reset()}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setAskedAgain(true);
+              request.reset();
+            }}
+          >
             Pedir outro link
           </Button>
         </>
@@ -102,6 +111,7 @@ export function ForgotPasswordPage() {
               type="email"
               autoComplete="username"
               required
+              autoFocus={askedAgain}
               error={fieldError}
               value={email}
               onChange={(event) => {
