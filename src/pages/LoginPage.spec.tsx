@@ -565,6 +565,42 @@ describe('tela de login', () => {
       ).toHaveAttribute('href', '/cadastro');
     });
 
+    it('tem o link "Esqueci minha senha", entre o formulário e "Criar conta"', async () => {
+      renderApp('/login');
+
+      const forgot = await screen.findByRole('link', {
+        name: 'Esqueci minha senha',
+      });
+      expect(forgot).toHaveAttribute('href', '/esqueci-minha-senha');
+      const following = Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(
+        screen
+          .getByRole('form', { name: 'Entrar' })
+          .compareDocumentPosition(forgot) & following,
+      ).toBeTruthy();
+      expect(
+        forgot.compareDocumentPosition(
+          screen.getByRole('link', { name: 'Criar conta' }),
+        ) & following,
+      ).toBeTruthy();
+    });
+
+    it('mostra o aviso de senha trocada quando vem no state', async () => {
+      await openLoginWithState({ passwordChanged: true });
+
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Senha trocada. Entre com a senha nova.',
+      );
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    });
+
+    it('ignora um passwordChanged que não seja true', async () => {
+      await openLoginWithState({ passwordChanged: 'sim' });
+
+      await screen.findByRole('form', { name: 'Entrar' });
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
     it('mostra o aviso e preenche o e-mail quando vêm no state', async () => {
       await openLoginWithState({ registeredEmail: MARIA.user.email });
 

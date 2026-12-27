@@ -360,6 +360,40 @@ describe('tela de cadastro', () => {
       expect(screen.getByLabelText('Senha')).toHaveValue(PASSWORD);
     });
 
+    it('no EMAIL_ALREADY_REGISTERED, oferece o link "Esqueci minha senha"', async () => {
+      respondRegisterError(
+        409,
+        errorBody(409, 'EMAIL_ALREADY_REGISTERED', 'E-mail já cadastrado'),
+      );
+      const { user } = renderApp('/cadastro');
+
+      await submitRegister(user);
+
+      expect(
+        await screen.findByRole('link', { name: 'Esqueci minha senha' }),
+      ).toHaveAttribute('href', '/esqueci-minha-senha');
+    });
+
+    it.each([
+      [400, 'VALIDATION_FAILED'],
+      [429, 'TOO_MANY_REQUESTS'],
+      [500, 'INTERNAL_ERROR'],
+      [409, 'CONFLICT'],
+    ] as const)(
+      'num erro %i %s, não oferece o link "Esqueci minha senha"',
+      async (status, code) => {
+        respondRegisterError(status, errorBody(status, code, 'Texto do back'));
+        const { user } = renderApp('/cadastro');
+
+        await submitRegister(user);
+        await screen.findByRole('alert');
+
+        expect(
+          screen.queryByRole('link', { name: 'Esqueci minha senha' }),
+        ).toBeNull();
+      },
+    );
+
     it('mostra a mensagem geral no VALIDATION_FAILED, sem o texto do errors[]', async () => {
       respondRegisterError(400, {
         ...errorBody(400, 'VALIDATION_FAILED', 'Dados inválidos'),
