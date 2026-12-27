@@ -71,6 +71,20 @@ describe('HomePage', () => {
       ).toBeTruthy();
     });
 
+    it('diz o que não dá para fazer sem a confirmação', async () => {
+      openSession(UNVERIFIED);
+      server.use(meBySession());
+
+      renderApp('/');
+
+      await screen.findByRole('heading', { name: TITLE });
+      expect(
+        screen.queryByText(
+          'Sem a confirmação, não dá para publicar anúncio, pedir avaliação nem criar perfil de avaliador.',
+        ),
+      ).toBeInTheDocument();
+    });
+
     it('com emailVerified true, não mostra nada', async () => {
       openSession(MARIA);
       server.use(meBySession());
@@ -100,6 +114,27 @@ describe('HomePage', () => {
         ),
       ).toBeInTheDocument();
       expect(resend.requests).toHaveLength(1);
+    });
+
+    it('com o e-mail já confirmado no pedido do link, busca o usuário e o aviso sai', async () => {
+      openSession(UNVERIFIED);
+      const resend = respondRequestVerification(() => {
+        serverSession.start({ ...UNVERIFIED.user, emailVerified: true });
+        return HttpResponse.json(
+          errorBody(409, 'EMAIL_ALREADY_VERIFIED', 'E-mail já confirmado'),
+          { status: 409 },
+        );
+      });
+      server.use(meBySession(), resend.handler);
+      const { user } = renderApp('/');
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Enviar o link de novo' }),
+      );
+
+      await waitFor(() =>
+        expect(screen.queryByRole('heading', { name: TITLE })).toBeNull(),
+      );
     });
 
     it('com a sessão vencida (401) no envio do link, vai para o login com o from', async () => {

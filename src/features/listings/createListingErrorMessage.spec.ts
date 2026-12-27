@@ -22,6 +22,11 @@ describe('createListingErrorMessage', () => {
     [413, 'PAYLOAD_TOO_LARGE', GENERIC],
     [415, 'UNSUPPORTED_MEDIA_TYPE', GENERIC],
     [418, 'CODE_NOVO', GENERIC],
+    [
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Confirme o seu e-mail para publicar o anúncio. Veja o aviso no topo da página.',
+    ],
   ])('%i %s: %s', (status, code, expected) => {
     const error = new ApiError({ status, code, message: 'texto do back' });
 

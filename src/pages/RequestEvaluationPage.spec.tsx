@@ -17,6 +17,7 @@ import {
   respondInspectors,
   respondListing,
   respondMe,
+  respondRequestVerification,
   respondSlots,
   slotsResponse,
   type SlotsResponse,
@@ -1110,6 +1111,192 @@ describe('tela Pedir avaliação', () => {
         expect(mine).toHaveClass('bg-primary');
         expect(mine.compareDocumentPosition(back)).toBe(
           Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      });
+    });
+
+    describe('aviso de e-mail não confirmado', () => {
+      const NOTICE_TITLE = 'Confirme o seu e-mail';
+      const NOTICE_LINK = `Enviamos um link para ${MARIA.user.email}. Abra o e-mail e confirme.`;
+      const NOTICE_TEXT =
+        'Só dá para enviar o pedido depois da confirmação. Se você já confirmou, pode continuar.';
+      const REFUSED =
+        'Confirme o seu e-mail para pedir a avaliação. Veja o aviso no topo da página.';
+      const RESEND = 'Enviar o link de novo';
+
+      const noticeTitle = () =>
+        screen.queryByRole('heading', { name: NOTICE_TITLE });
+      const noticeShown = () =>
+        waitFor(() => expect(noticeTitle()).not.toBeNull());
+      const refusal = () => failure(403, 'EMAIL_NOT_VERIFIED');
+
+      function openAs(
+        emailVerified: boolean,
+        options: Parameters<typeof serve>[0] = {},
+        link?: Parameters<typeof respondRequestVerification>[0],
+      ) {
+        const me = respondMe({ ...MARIA.user, emailVerified });
+        const resend = respondRequestVerification(link);
+        serve(options);
+        server.use(me.handler, resend.handler);
+        return { me };
+      }
+
+      it('com emailVerified false, mostra o aviso antes do resumo do carro, sem travar o envio', async () => {
+        openAs(false);
+
+        const { user } = await openPage();
+
+        await noticeShown();
+        const heading = noticeTitle()!;
+        expect(screen.queryByText(NOTICE_LINK)).toBeInTheDocument();
+        expect(screen.queryByText(NOTICE_TEXT)).toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: RESEND }),
+        ).toBeInTheDocument();
+        expect(
+          screen
+            .getByRole('heading', { level: 1, name: 'Pedir avaliação' })
+            .compareDocumentPosition(heading),
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(
+          heading.compareDocumentPosition(
+            screen.getByRole('region', { name: 'Carro' }),
+          ),
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        await fillOrder(user);
+        expect(sendButton()).toBeEnabled();
+      });
+
+      it('com emailVerified true, não mostra o aviso', async () => {
+        openAs(true);
+
+        await openPage();
+
+        expect(noticeTitle()).toBeNull();
+      });
+
+      it('no 403, mostra a mensagem, mantém o escolhido e não busca o usuário de novo', async () => {
+        const { me } = openAs(false, { create: refusal });
+        const { user, queryClient } = await openPage();
+        await fillOrder(user);
+        const before = me.calls();
+
+        await user.click(sendButton());
+
+        expect(await within(summary()).findByRole('alert')).toHaveTextContent(
+          REFUSED,
+        );
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+        expect(me.calls()).toBe(before);
+        for (const name of [/Ana Lima/, 'Ter 15', '14:00']) {
+          expect(screen.getByRole('button', { name })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
+        }
+        expect(sendButton()).toBeEnabled();
+      });
+
+      it('com o usuário em cache confirmado, o 403 traz o aviso', async () => {
+        openAs(true, { create: refusal });
+        const { user } = await openPage();
+        await fillOrder(user);
+        expect(noticeTitle()).toBeNull();
+
+        await user.click(sendButton());
+
+        await noticeShown();
+      });
+
+      it('o aviso do 403 continua ao trocar o horário', async () => {
+        openAs(true, { create: refusal });
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(sendButton());
+        await noticeShown();
+
+        await user.click(screen.getByRole('button', { name: '15:00' }));
+
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(noticeTitle()).toBeInTheDocument();
+      });
+
+      it('o aviso do 403 sai quando o envio seguinte falha por outro motivo', async () => {
+        let calls = 0;
+        openAs(true, {
+          create: () =>
+            calls++ === 0 ? refusal() : failure(500, 'INTERNAL_ERROR'),
+        });
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(sendButton());
+        await noticeShown();
+
+        await user.click(sendButton());
+
+        await waitFor(() =>
+          expect(screen.queryByRole('alert')).toHaveTextContent(SERVER_MESSAGE),
+        );
+        expect(noticeTitle()).toBeNull();
+      });
+
+      it('com o aviso na tela e o back aceitando, envia como sempre', async () => {
+        openAs(false);
+        const { user } = await openPage();
+        await noticeShown();
+        await fillOrder(user);
+
+        await user.click(sendButton());
+
+        expect(
+          await screen.findByRole('heading', { name: 'Pedido enviado' }),
+        ).toBeInTheDocument();
+      });
+
+      it('o aviso some no "Pedido enviado"', async () => {
+        openAs(false);
+        const { user } = await openPage();
+        await noticeShown();
+        await fillOrder(user);
+
+        await user.click(sendButton());
+
+        await screen.findByRole('heading', { name: 'Pedido enviado' });
+        expect(noticeTitle()).toBeNull();
+      });
+
+      it('com o e-mail já confirmado no pedido do link, avisa sem buscar o usuário de novo', async () => {
+        const { me } = openAs(false, {}, () =>
+          failure(409, 'EMAIL_ALREADY_VERIFIED'),
+        );
+        const { user, queryClient } = await openPage();
+        await noticeShown();
+        const before = me.calls();
+
+        await user.click(screen.getByRole('button', { name: RESEND }));
+
+        await waitFor(() =>
+          expect(
+            screen.queryByText('O seu e-mail já está confirmado.'),
+          ).not.toBeNull(),
+        );
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+        expect(me.calls()).toBe(before);
+        expect(noticeTitle()).toBeInTheDocument();
+      });
+    });
+
+    describe('limite diário de pedidos', () => {
+      it('APPOINTMENT_DAILY_LIMIT: mostra a mensagem do limite perto do botão', async () => {
+        serve({ create: () => failure(429, 'APPOINTMENT_DAILY_LIMIT') });
+        const { user } = await openPage();
+        await fillOrder(user);
+
+        await user.click(sendButton());
+
+        expect(await within(summary()).findByRole('alert')).toHaveTextContent(
+          'Você chegou ao limite de pedidos de avaliação em 24 horas. Os cancelados também contam. Tente de novo mais tarde.',
         );
       });
     });

@@ -20,8 +20,16 @@ function errorMessage(error: unknown): string {
   return accountErrorMessage(error, GENERIC_MESSAGE);
 }
 
-/** Pede outro link de confirmação do e-mail da conta logada. */
-export function ResendVerificationLink() {
+/**
+ * Pede outro link de confirmação do e-mail da conta logada. Com a conta já
+ * confirmada, busca o usuário de novo, menos onde `refreshOnAlreadyVerified`
+ * é false: só a frase aparece.
+ */
+export function ResendVerificationLink({
+  refreshOnAlreadyVerified = true,
+}: {
+  refreshOnAlreadyVerified?: boolean;
+}) {
   const queryClient = useQueryClient();
   // O isPending só muda no próximo render: sem esta trava, dois cliques
   // seguidos fariam dois POST.
@@ -38,7 +46,12 @@ export function ResendVerificationLink() {
     networkMode: 'always',
     mutationFn: () => unwrap(api.POST('/auth/email-verification/request')),
     onError: (error) => {
-      if (hasCode(error, 'EMAIL_ALREADY_VERIFIED')) refreshCurrentUser();
+      if (
+        refreshOnAlreadyVerified &&
+        hasCode(error, 'EMAIL_ALREADY_VERIFIED')
+      ) {
+        refreshCurrentUser();
+      }
     },
     onSettled: () => {
       sending.current = false;

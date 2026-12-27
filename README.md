@@ -19,7 +19,7 @@ SPA em Vite + React + TypeScript, com React Router, Tailwind e TanStack Query. O
 - [x] Laudo: ver, pelos três participantes (`/agendamentos/:id/laudo`)
 - [x] Anúncios: fotos, pelo vendedor (`/meus-anuncios/:id/fotos`)
 - [x] Anúncios: fotos na busca e na página do anúncio
-- [x] Conta: confirmar o e-mail (`/confirmar-email`) e trocar a senha esquecida (`/esqueci-minha-senha`, `/nova-senha`)
+- [x] Conta: confirmar o e-mail (`/confirmar-email`) e trocar a senha esquecida (`/esqueci-minha-senha`, `/nova-senha`), com o aviso de e-mail não confirmado nas telas de novo anúncio, pedir avaliação e criar perfil de avaliador
 - [ ] Avaliadores e agendamentos
 
 ## Pré-requisitos

@@ -1,9 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, unwrap } from '../api/client';
+import { hasCode } from '../api/errors';
 import type { components } from '../api/schema';
 import { SiteHeader } from '../components/SiteHeader';
+import { useCurrentUser } from '../features/auth/currentUser';
+import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
 import { createListingErrorMessage } from '../features/listings/createListingErrorMessage';
 import {
   toCreateListingBody,
@@ -42,6 +45,9 @@ export function NewListingPage() {
   // O isPending só muda no próximo render: sem esta trava, dois submits
   // seguidos publicariam o anúncio duas vezes.
   const sending = useRef(false);
+  const { data: currentUser } = useCurrentUser();
+  // Fora da mutation, que é zerada quando o formulário é corrigido.
+  const [refused, setRefused] = useState(false);
 
   const create = useMutation({
     retry: false,
@@ -51,10 +57,15 @@ export function NewListingPage() {
     mutationFn: (body: CreateListingDto) =>
       unwrap(api.POST('/listings', { body })),
     // Aqui, e não no mutate: vale mesmo para quem saiu da tela.
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: myListingsQuery().queryKey }),
-    onError: () => {
+    onSuccess: () => {
+      setRefused(false);
+      return queryClient.invalidateQueries({
+        queryKey: myListingsQuery().queryKey,
+      });
+    },
+    onError: (error) => {
       sending.current = false;
+      setRefused(hasCode(error, 'EMAIL_NOT_VERIFIED'));
     },
   });
 
@@ -81,6 +92,10 @@ export function NewListingPage() {
         <h1 id={TITLE_ID} className="text-title-1 text-ink">
           Novo anúncio
         </h1>
+        <UnverifiedEmailNotice user={currentUser} refused={refused}>
+          Só dá para publicar depois da confirmação. Se você já confirmou, pode
+          continuar.
+        </UnverifiedEmailNotice>
         <ListingFormLayout
           labelledBy={TITLE_ID}
           initialValues={EMPTY}

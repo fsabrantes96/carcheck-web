@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import { api, unwrap } from '../../api/client';
 import { hasCode } from '../../api/errors';
 import type { components } from '../../api/schema';
+import { useCurrentUser } from '../auth/currentUser';
+import { UnverifiedEmailNotice } from '../auth/UnverifiedEmailNotice';
 import { LISTINGS_STATE } from '../listings/cities';
 import { listingPath } from '../listings/listingsParams';
 import { CarMini } from './CarMini';
@@ -82,6 +84,9 @@ export function OrderForm({ listing }: { listing: Listing }) {
     appointment: Appointment;
     timeZone: string;
   } | null>(null);
+  const { data: currentUser } = useCurrentUser();
+  // Fora da mutation, que é zerada a cada nova escolha.
+  const [refused, setRefused] = useState(false);
 
   // Cada cidade leva a sua UF: a do anúncio, a dele; as fixas, a de cities.ts.
   const state = city === cities[0] ? listing.state : LISTINGS_STATE;
@@ -116,6 +121,7 @@ export function OrderForm({ listing }: { listing: Listing }) {
       unwrap(api.POST('/appointments', { body })),
     onSuccess: (appointment) => setSent({ appointment, timeZone }),
     onError: (error) => {
+      setRefused(hasCode(error, 'EMAIL_NOT_VERIFIED'));
       if (hasCode(error, 'SLOT_UNAVAILABLE')) {
         setStartsAt(null);
         void slots.refetch();
@@ -192,6 +198,10 @@ export function OrderForm({ listing }: { listing: Listing }) {
         </Link>
         <h1 className="text-title-1 text-ink">Pedir avaliação</h1>
       </div>
+      <UnverifiedEmailNotice user={currentUser} refused={refused}>
+        Só dá para enviar o pedido depois da confirmação. Se você já confirmou,
+        pode continuar.
+      </UnverifiedEmailNotice>
       <CarSummary listing={listing} />
       <p className="rounded-xl bg-warning-soft p-3 text-caption text-ink lg:hidden">
         {PAYMENT_NOTICE}

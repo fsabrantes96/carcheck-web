@@ -9,6 +9,7 @@ import { SiteHeader } from '../components/SiteHeader';
 import { appointmentsErrorMessage } from '../features/appointments/appointmentsErrorMessage';
 import { focusOnMount } from '../features/appointments/focusOnMount';
 import { CURRENT_USER_KEY, useCurrentUser } from '../features/auth/currentUser';
+import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
 import {
   inspectorProfileErrorMessage,
   PROFILE_EXISTS_MESSAGE,
@@ -109,6 +110,8 @@ export function InspectorProfilePage() {
   // O isPending só muda no próximo render: sem esta trava, dois submits
   // seguidos enviariam duas vezes.
   const sending = useRef(false);
+  // Só da criação. Fora da mutation, que é zerada quando o formulário muda.
+  const [refused, setRefused] = useState(false);
 
   const editing =
     hasProfile || (currentUser?.roles.includes('INSPECTOR') ?? false);
@@ -147,10 +150,14 @@ export function InspectorProfilePage() {
     mutationFn: (body: CreateBody) =>
       unwrap(api.POST('/inspectors/me', { body })),
     onSuccess: () => {
+      setRefused(false);
       setNotice({ type: 'success', message: 'Perfil criado.' });
       return openProfile();
     },
-    onError: handleError,
+    onError: (error) => {
+      setRefused(hasCode(error, 'EMAIL_NOT_VERIFIED'));
+      return handleError(error);
+    },
     onSettled: () => {
       sending.current = false;
     },
@@ -263,6 +270,12 @@ export function InspectorProfilePage() {
             avaliações.
           </p>
         </div>
+        {creating && (
+          <UnverifiedEmailNotice user={currentUser} refused={refused}>
+            Só dá para criar o perfil depois da confirmação. Se você já
+            confirmou, pode continuar.
+          </UnverifiedEmailNotice>
+        )}
         {notice && (
           <p
             key={notice.message}

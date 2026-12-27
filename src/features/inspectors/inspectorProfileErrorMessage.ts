@@ -16,6 +16,8 @@ const GENERIC_MESSAGE = 'Não foi possível salvar o perfil. Tente de novo.';
 // O front não conhece o mínimo: é configuração do back, fora do contrato.
 const PRICE_TOO_LOW_MESSAGE =
   'O preço está abaixo do mínimo aceito aqui no site.';
+const EMAIL_NOT_VERIFIED_MESSAGE =
+  'Confirme o seu e-mail para criar o perfil. Veja o aviso no topo da página.';
 
 /**
  * Mensagem do envio do perfil de avaliador, pelo code. O que não é ApiError é
@@ -33,6 +35,7 @@ export function inspectorProfileErrorMessage(error: unknown): string {
   ) {
     return PROFILE_NOT_FOUND_MESSAGE;
   }
+  if (hasCode(error, 'EMAIL_NOT_VERIFIED')) return EMAIL_NOT_VERIFIED_MESSAGE;
   if (hasCode(error, 'TRANSACTION_CONFLICT')) return CONFLICT_MESSAGE;
   if (
     hasCode(error, 'VALIDATION_FAILED') ||

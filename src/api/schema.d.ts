@@ -509,7 +509,7 @@ export interface components {
          * @description Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND" | "EMAIL_ALREADY_VERIFIED" | "LINK_REQUEST_TOO_SOON" | "LINK_REQUEST_DAILY_LIMIT" | "LINK_INVALID" | "LINK_FROM_ANOTHER_ACCOUNT";
+        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND" | "EMAIL_ALREADY_VERIFIED" | "LINK_REQUEST_TOO_SOON" | "LINK_REQUEST_DAILY_LIMIT" | "LINK_INVALID" | "LINK_FROM_ANOTHER_ACCOUNT" | "EMAIL_NOT_VERIFIED" | "APPOINTMENT_DAILY_LIMIT";
         ErrorResponseDto: {
             /**
              * @description Status HTTP
@@ -585,7 +585,7 @@ export interface components {
             createdAt: string;
             /** @description Roles atuais do usuário, lidas do banco (uma mudança vale na hora, sem novo login) */
             roles: components["schemas"]["Role"][];
-            /** @description Se o e-mail da conta já foi confirmado pelo link, lido do banco a cada requisição. Nenhuma ação depende disso */
+            /** @description Se o e-mail da conta já foi confirmado pelo link, lido do banco a cada requisição. Sem confirmação, publicar anúncio, pedir avaliação e criar perfil de avaliador respondem 403 EMAIL_NOT_VERIFIED. */
             emailVerified: boolean;
         };
         ConfirmEmailVerificationDto: {
@@ -1928,6 +1928,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description E-mail da conta sem confirmação (EMAIL_NOT_VERIFIED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description "Você já possui perfil de avaliador", ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
             409: {
                 headers: {
@@ -2303,6 +2312,15 @@ export interface operations {
             };
             /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description E-mail da conta sem confirmação (EMAIL_NOT_VERIFIED) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3449,7 +3467,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Agendar no próprio anúncio, ou consigo mesmo como avaliador */
+            /** @description E-mail da conta sem confirmação (EMAIL_NOT_VERIFIED), ou agendar no próprio anúncio, ou consigo mesmo como avaliador */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3494,7 +3512,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Muitas requisições. Tente novamente em instantes. Limite: 10 requisições por minuto por IP. */
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 10 requisições por minuto por IP. Há também um limite por conta: 10 pedidos em 24 horas, em qualquer estado (APPOINTMENT_DAILY_LIMIT). */
             429: {
                 headers: {
                     [name: string]: unknown;
