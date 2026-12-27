@@ -757,6 +757,23 @@ describe('tela Novo anúncio', () => {
       expect(noticeTitle()).toBeInTheDocument();
     });
 
+    it('o aviso do 403 sai quando o envio seguinte falha por outro motivo', async () => {
+      let calls = 0;
+      const { user } = openAs(true, () =>
+        calls++ === 0 ? refusal() : errorResponse(500, 'INTERNAL_ERROR'),
+      );
+      await fill(user);
+      await publish(user);
+      await present(noticeTitle);
+
+      await publish(user);
+
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).toHaveTextContent(SERVER_MESSAGE),
+      );
+      expect(noticeTitle()).toBeNull();
+    });
+
     it('com o aviso na tela e o back aceitando, publica como sempre', async () => {
       const { user } = openAs(false);
       await present(noticeTitle);

@@ -1222,6 +1222,25 @@ describe('tela Pedir avaliação', () => {
         expect(noticeTitle()).toBeInTheDocument();
       });
 
+      it('o aviso do 403 sai quando o envio seguinte falha por outro motivo', async () => {
+        let calls = 0;
+        openAs(true, {
+          create: () =>
+            calls++ === 0 ? refusal() : failure(500, 'INTERNAL_ERROR'),
+        });
+        const { user } = await openPage();
+        await fillOrder(user);
+        await user.click(sendButton());
+        await noticeShown();
+
+        await user.click(sendButton());
+
+        await waitFor(() =>
+          expect(screen.queryByRole('alert')).toHaveTextContent(SERVER_MESSAGE),
+        );
+        expect(noticeTitle()).toBeNull();
+      });
+
       it('com o aviso na tela e o back aceitando, envia como sempre', async () => {
         openAs(false);
         const { user } = await openPage();

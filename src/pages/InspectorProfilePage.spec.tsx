@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { NETWORK_MESSAGE } from '../api/commonMessages';
+import { NETWORK_MESSAGE, SERVER_MESSAGE } from '../api/commonMessages';
 import { clearSession, openSession } from '../test/session';
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
@@ -932,6 +932,22 @@ describe('tela do perfil de avaliador', () => {
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(noticeTitle()).toBeInTheDocument();
+    });
+
+    it('o aviso do 403 sai quando o envio seguinte falha por outro motivo', async () => {
+      let calls = 0;
+      const { user } = openAs(true, {
+        create: () =>
+          calls++ === 0 ? refusal() : failure(500, 'INTERNAL_ERROR'),
+      });
+      await fillAll(user);
+      await user.click(await button(CREATE));
+      await present(noticeTitle);
+
+      await user.click(await button(CREATE));
+
+      await alertWith(SERVER_MESSAGE);
+      expect(noticeTitle()).not.toBeInTheDocument();
     });
 
     it('com o aviso na tela e o back aceitando, cria o perfil e o aviso sai', async () => {
