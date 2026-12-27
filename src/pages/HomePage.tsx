@@ -2,7 +2,7 @@ import { Button } from '../components/Button';
 import { ButtonLink } from '../components/ButtonLink';
 import { TextLink } from '../components/TextLink';
 import { useCurrentUser } from '../features/auth/currentUser';
-import { ResendVerificationLink } from '../features/auth/ResendVerificationLink';
+import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
 import { LOGOUT_FAILED_MESSAGE, useLogout } from '../features/auth/useLogout';
 import { INSPECTOR_PROFILE_PATH } from '../features/inspectors/inspectorProfilePaths';
 
@@ -33,20 +33,10 @@ export function HomePage() {
           {LOGOUT_FAILED_MESSAGE}
         </p>
       )}
-      {currentUser?.emailVerified === false && (
-        <section
-          aria-labelledby="verify-email-title"
-          className="flex flex-col gap-2 rounded-xl bg-warning-soft p-4"
-        >
-          <h2 id="verify-email-title" className="text-body-strong text-ink">
-            Confirme o seu e-mail
-          </h2>
-          <p className="text-body wrap-break-word text-ink">
-            Enviamos um link para {currentUser.email}. Abra o e-mail e confirme.
-          </p>
-          <ResendVerificationLink />
-        </section>
-      )}
+      <UnverifiedEmailNotice user={currentUser} refreshOnAlreadyVerified>
+        Sem a confirmação, não dá para publicar anúncio, pedir avaliação nem
+        criar perfil de avaliador.
+      </UnverifiedEmailNotice>
       <div className="flex gap-3">
         <ButtonLink to="/anuncios">Ver anúncios</ButtonLink>
         <Button variant="secondary" onClick={logout} disabled={pending}>
