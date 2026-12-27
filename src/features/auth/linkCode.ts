@@ -26,6 +26,26 @@ export function forgetLinkCodes(): void {
 }
 
 /**
+ * Esquece o código quando a tela sai: na senha nova, quem voltar a ela na
+ * mesma aba não pode agir sobre a conta do link.
+ */
+export function useForgetLinkCodeOnLeave(screen: LinkScreen): void {
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // O StrictMode desmonta e monta de novo na abertura: só esquece se a
+      // tela não voltou.
+      queueMicrotask(() => {
+        if (!mounted.current) codes.delete(screen);
+      });
+    };
+  }, [screen]);
+}
+
+/**
  * O código do link desta tela. Assim que a tela abre, o hash sai do endereço
  * (replace): com ele lá, a volta ao login o levaria no "from", que é uma
  * query. `onNewLink` é chamado quando chega um link com código, para a tela

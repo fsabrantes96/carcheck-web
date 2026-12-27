@@ -24,17 +24,18 @@ function postLogout() {
  * Encerra o login deste navegador depois da troca de senha, para o de outra
  * conta não continuar aberto. Ao contrário do "Sair", apaga a marca e limpa o
  * cache mesmo se o POST falhar; nesse caso o cookie pode continuar no
- * navegador.
+ * navegador. Uma marca gravada por outro login durante o POST fica.
  */
 export async function endSessionInThisBrowser(
   queryClient: QueryClient,
 ): Promise<void> {
+  const marker = sessionMarker.get();
   try {
     await postLogout();
   } catch {
     // Segue: a marca e o cache saem de qualquer forma.
   } finally {
-    sessionMarker.clear();
+    if (sessionMarker.get() === marker) sessionMarker.clear();
     queryClient.clear();
   }
 }

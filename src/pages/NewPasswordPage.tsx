@@ -14,7 +14,11 @@ import {
   INVALID_LINK_MESSAGE,
   OPEN_LINK_AGAIN_MESSAGE,
 } from '../features/auth/accountLinkPaths';
-import { forgetLinkCode, useLinkCode } from '../features/auth/linkCode';
+import {
+  forgetLinkCode,
+  useForgetLinkCodeOnLeave,
+  useLinkCode,
+} from '../features/auth/linkCode';
 import type { PasswordChangedState } from '../features/auth/passwordChangedState';
 import { passwordError } from '../features/auth/registerValidation';
 import { LOGIN_PATH } from '../features/auth/safeRedirect';
@@ -82,6 +86,7 @@ export function NewPasswordPage() {
     },
   });
 
+  useForgetLinkCodeOnLeave('new-password');
   const code = useLinkCode('new-password', () => {
     sending.current = false;
     reset.reset();
