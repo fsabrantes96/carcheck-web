@@ -331,6 +331,32 @@ describe('confirmar e-mail', () => {
       expect(confirm.requests).toEqual([{ token: CODE }, { token: CODE }]);
     });
 
+    it('com o link de outra conta, a troca de login em outra aba traz o botão de volta', async () => {
+      openSession(MARIA);
+      const confirm = respondConfirmEmail(() =>
+        serverSession.get()?.id === JOAO.user.id
+          ? undefined
+          : failure(403, 'LINK_FROM_ANOTHER_ACCOUNT')(),
+      );
+      server.use(confirm.handler);
+      const { user } = renderApp(LINK);
+      await user.click(await confirmButton());
+      expect(await screen.findByRole('alert')).toHaveTextContent(OTHER_ACCOUNT);
+
+      openSession(JOAO);
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'carcheck.session' }),
+        );
+      });
+
+      const button = await confirmButton();
+      expect(screen.queryByText(OTHER_ACCOUNT)).toBeNull();
+      await user.click(button);
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(confirm.requests).toEqual([{ token: CODE }, { token: CODE }]);
+    });
+
     it('com o link de outra conta e o logout falhando, continua logada e avisa', async () => {
       openSession(MARIA);
       const confirm = respondConfirmEmail(
