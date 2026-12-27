@@ -5,8 +5,10 @@ import { delay, HttpResponse } from 'msw';
 import { forgetLinkCodes } from '../features/auth/linkCode';
 import {
   errorBody,
+  JOAO,
   listingsPage,
   MARIA,
+  meBySession,
   respondListings,
   respondLogout,
   respondResetPassword,
@@ -14,7 +16,12 @@ import {
 } from '../test/api';
 import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
-import { clearSession, hasSession, openSession } from '../test/session';
+import {
+  clearSession,
+  hasSession,
+  openSession,
+  sessionValue,
+} from '../test/session';
 
 const CODE = 'codigo-ficticio_ABC-123';
 const LINK = `/nova-senha#codigo=${CODE}`;
@@ -363,21 +370,16 @@ describe('senha nova', () => {
       expect(reset.requests).toHaveLength(1);
     });
 
-    it('depois de um erro, deixa enviar de novo, e o código continua na memória', async () => {
-      let calls = 0;
-      const { user, router, reset } = open(() => {
-        calls += 1;
-        return calls === 1 ? HttpResponse.error() : undefined;
-      });
+    it('depois de um erro, sair da tela esquece o código', async () => {
+      const { user, router } = open(() => HttpResponse.error());
       await submit(user);
       await screen.findByRole('alert');
+
       await act(() => router.navigate('/rota-que-nao-existe'));
       await act(() => router.navigate('/nova-senha'));
 
-      await submit(user);
-
-      expect(await screen.findByText(DONE)).toBeInTheDocument();
-      expect(reset.requests).toHaveLength(2);
+      expect(screen.queryByText(OPEN_AGAIN)).toBeInTheDocument();
+      expect(screen.queryByRole('form')).toBeNull();
     });
 
     it('depois de um erro, envia de novo sem sair da tela', async () => {
@@ -444,6 +446,33 @@ describe('senha nova', () => {
       expect(screen.queryByText(OPEN_AGAIN)).toBeNull();
       gate.release();
       expect(await screen.findByText(DONE)).toBeInTheDocument();
+    });
+
+    it('se outra aba entrar durante o logout, a marca nova não é apagada', async () => {
+      openSession(MARIA);
+      const gate = hold();
+      const reset = respondResetPassword();
+      // 204 sem encerrar a sessão simulada: no servidor, já vale a do João.
+      const logout = respondLogout(async () => {
+        await gate.held;
+        return new HttpResponse(null, { status: 204 });
+      });
+      server.use(reset.handler, logout.handler, meBySession());
+      const { user, currentPath } = renderApp(LINK);
+      await submit(user);
+      await waitFor(() => expect(logout.requests).toHaveLength(1));
+
+      openSession(JOAO);
+      const newMarker = sessionValue();
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'carcheck.session' }),
+        );
+      });
+      gate.release();
+      await waitFor(() => expect(currentPath()).not.toContain('nova-senha'));
+
+      expect(sessionValue()).toBe(newMarker);
     });
 
     it('quem sai da tela durante o envio fica onde está, e o login antigo é encerrado', async () => {
