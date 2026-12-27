@@ -23,6 +23,7 @@ import {
   respondMe,
   respondMyListing,
   respondMyListings,
+  respondRequestVerification,
   type MyListing,
 } from '../test/api';
 import { renderApp } from '../test/renderApp';
@@ -651,6 +652,149 @@ describe('tela Novo anúncio', () => {
         'Conte revisões, troca de peças e detalhes de lataria.',
         'Carro com avaliação inspira confiança: aprove os pedidos de avaliação dos compradores.',
       ]);
+    });
+  });
+
+  describe('aviso de e-mail não confirmado', () => {
+    const NOTICE_TITLE = 'Confirme o seu e-mail';
+    const NOTICE_LINK = `Enviamos um link para ${MARIA.user.email}. Abra o e-mail e confirme.`;
+    const NOTICE_TEXT =
+      'Só dá para publicar depois da confirmação. Se você já confirmou, pode continuar.';
+    const REFUSED =
+      'Confirme o seu e-mail para publicar o anúncio. Veja o aviso no topo da página.';
+    const RESEND = 'Enviar o link de novo';
+
+    const noticeTitle = () =>
+      screen.queryByRole('heading', { name: NOTICE_TITLE });
+    const resendButton = () =>
+      present(() => screen.queryByRole('button', { name: RESEND }));
+    const refusal = () => errorResponse(403, 'EMAIL_NOT_VERIFIED');
+
+    function openAs(
+      emailVerified: boolean,
+      respond: Parameters<typeof respondCreateListing>[0] = CREATED,
+      link?: Parameters<typeof respondRequestVerification>[0],
+    ) {
+      openSession(MARIA);
+      const me = respondMe({ ...MARIA.user, emailVerified });
+      const create = respondCreateListing(respond);
+      const resend = respondRequestVerification(link);
+      server.use(
+        me.handler,
+        create.handler,
+        resend.handler,
+        respondMyListing(CREATED).handler,
+      );
+      return { ...renderApp(PATH), me, create, resend };
+    }
+
+    it('com emailVerified false, mostra o aviso abaixo do título, fora do formulário, sem travar o botão', async () => {
+      openAs(false);
+
+      const heading = await present(noticeTitle);
+
+      expect(screen.queryByText(NOTICE_LINK)).toBeInTheDocument();
+      expect(screen.queryByText(NOTICE_TEXT)).toBeInTheDocument();
+      await resendButton();
+      expect(
+        screen
+          .getByRole('heading', { level: 1, name: 'Novo anúncio' })
+          .compareDocumentPosition(heading),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const form = screen.getByRole('form', { name: 'Novo anúncio' });
+      expect(form).not.toContainElement(heading);
+      expect(heading.compareDocumentPosition(form)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(await publishButton()).toBeEnabled();
+    });
+
+    it('com emailVerified true, não mostra o aviso', async () => {
+      openAs(true);
+
+      await publishButton();
+
+      expect(noticeTitle()).toBeNull();
+    });
+
+    it('no 403, mostra a mensagem, mantém o preenchido e não busca o usuário de novo', async () => {
+      const { user, me, queryClient } = openAs(false, refusal);
+      await fill(user);
+      const before = me.calls();
+
+      await publish(user);
+
+      expect(await alertBox()).toHaveTextContent(REFUSED);
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(me.calls()).toBe(before);
+      expect(textbox('Marca')).toHaveValue('  Honda ');
+      expect(textbox('Preço')).toHaveValue('98.900,50');
+      expect(textbox('Descrição')).toHaveValue(` ${DESCRIPTION} `);
+      expect(select('Câmbio')).toHaveValue('AUTOMATIC');
+      expect(chip('Tatuí')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('com o usuário em cache confirmado, o 403 traz o aviso', async () => {
+      const { user } = openAs(true, refusal);
+      await fill(user);
+      expect(noticeTitle()).toBeNull();
+
+      await publish(user);
+
+      await present(noticeTitle);
+    });
+
+    it('o aviso do 403 continua quando a mensagem do envio sai', async () => {
+      const { user } = openAs(true, refusal);
+      await fill(user);
+      await publish(user);
+      await present(noticeTitle);
+      await user.clear(textbox('Marca'));
+
+      await publish(user);
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(noticeTitle()).toBeInTheDocument();
+    });
+
+    it('com o aviso na tela e o back aceitando, publica como sempre', async () => {
+      const { user } = openAs(false);
+      await present(noticeTitle);
+      await fill(user);
+
+      await publish(user);
+
+      await present(() => screen.queryByText(PUBLISHED));
+    });
+
+    it('"Enviar o link de novo" pede o link e não envia o formulário', async () => {
+      const { user, create, resend } = openAs(false);
+      await fill(user);
+
+      await user.click(await resendButton());
+
+      await present(() =>
+        screen.queryByText('Enviamos um link novo. Ele chega em instantes.'),
+      );
+      expect(resend.requests).toHaveLength(1);
+      expect(create.requests).toEqual([]);
+    });
+
+    it('com o e-mail já confirmado no pedido do link, avisa sem buscar o usuário de novo', async () => {
+      const { user, me, queryClient } = openAs(false, CREATED, () =>
+        errorResponse(409, 'EMAIL_ALREADY_VERIFIED'),
+      );
+      const resend = await resendButton();
+      const before = me.calls();
+
+      await user.click(resend);
+
+      await present(() =>
+        screen.queryByText('O seu e-mail já está confirmado.'),
+      );
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(me.calls()).toBe(before);
+      expect(noticeTitle()).toBeInTheDocument();
     });
   });
 });

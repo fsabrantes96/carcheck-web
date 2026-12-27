@@ -15,6 +15,7 @@ import {
   respondCreateInspectorProfile,
   respondMe,
   respondMyInspectorProfile,
+  respondRequestVerification,
   respondUpdateInspectorProfile,
   type CurrentUser,
   type MyInspectorProfile,
@@ -831,6 +832,135 @@ describe('tela do perfil de avaliador', () => {
 
       await byText('A rua precisa ter de 3 a 120 caracteres.');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('aviso de e-mail não confirmado', () => {
+    const NOTICE_TITLE = 'Confirme o seu e-mail';
+    const NOTICE_LINK = `Enviamos um link para ${MARIA.user.email}. Abra o e-mail e confirme.`;
+    const NOTICE_TEXT =
+      'Só dá para criar o perfil depois da confirmação. Se você já confirmou, pode continuar.';
+    const REFUSED =
+      'Confirme o seu e-mail para criar o perfil. Veja o aviso no topo da página.';
+    const RESEND = 'Enviar o link de novo';
+
+    const noticeTitle = () =>
+      screen.queryByRole('heading', { name: NOTICE_TITLE });
+    const refusal = () => failure(403, 'EMAIL_NOT_VERIFIED');
+
+    function openAs(emailVerified: boolean, options: Options = {}) {
+      const app = open({ role: false, ...options });
+      app.current.emailVerified = emailVerified;
+      return app;
+    }
+
+    it('com emailVerified false, mostra o aviso abaixo da frase de apoio, fora do formulário, sem travar o botão', async () => {
+      openAs(false);
+
+      const heading = await present(noticeTitle);
+
+      expect(screen.queryByText(NOTICE_LINK)).toBeInTheDocument();
+      expect(screen.queryByText(NOTICE_TEXT)).toBeInTheDocument();
+      await button(RESEND);
+      expect(
+        screen.getByText(/Defina seu preço/).compareDocumentPosition(heading),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const form = screen.getByRole('form', { name: NEW_TITLE });
+      expect(form).not.toContainElement(heading);
+      expect(heading.compareDocumentPosition(form)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(await button(CREATE)).toBeEnabled();
+    });
+
+    it('com emailVerified true, não mostra o aviso', async () => {
+      openAs(true);
+
+      await button(CREATE);
+
+      expect(noticeTitle()).not.toBeInTheDocument();
+    });
+
+    it('na edição, não mostra o aviso', async () => {
+      openAs(false, { role: true });
+
+      await button(SAVE);
+
+      expect(noticeTitle()).not.toBeInTheDocument();
+    });
+
+    it('no 403, mostra a mensagem, mantém o preenchido e não busca o usuário de novo', async () => {
+      const { user, me, queryClient } = openAs(false, { create: refusal });
+      await fillAll(user);
+      const before = me.calls();
+
+      await user.click(await button(CREATE));
+
+      await alertWith(REFUSED);
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(me.calls()).toBe(before);
+      expect(textbox('Preço da avaliação')).toHaveValue('150');
+      expect(textbox('Rua')).toHaveValue(' Rua das Oficinas ');
+      expect(textbox('Sobre você')).toHaveValue(`  ${BIO}  `);
+      expect(chip(CITY_GROUP, 'Boituva')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(chip('Especialidades', 'Motor')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('com o usuário em cache confirmado, o 403 traz o aviso', async () => {
+      const { user } = openAs(true, { create: refusal });
+      await fillAll(user);
+      expect(noticeTitle()).not.toBeInTheDocument();
+
+      await user.click(await button(CREATE));
+
+      await present(noticeTitle);
+    });
+
+    it('o aviso do 403 continua quando a mensagem do envio sai', async () => {
+      const { user } = openAs(true, { create: refusal });
+      await fillAll(user);
+      await user.click(await button(CREATE));
+      await present(noticeTitle);
+
+      await fill(user, 'Preço da avaliação', '200');
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(noticeTitle()).toBeInTheDocument();
+    });
+
+    it('com o aviso na tela e o back aceitando, cria o perfil e o aviso sai', async () => {
+      const { user } = openAs(false);
+      await present(noticeTitle);
+      await fillAll(user);
+
+      await user.click(await button(CREATE));
+
+      await status(CREATED);
+      await button(SAVE);
+      expect(noticeTitle()).not.toBeInTheDocument();
+    });
+
+    it('com o e-mail já confirmado no pedido do link, avisa sem buscar o usuário de novo', async () => {
+      const { user, me, queryClient } = openAs(false);
+      const link = respondRequestVerification(() =>
+        failure(409, 'EMAIL_ALREADY_VERIFIED'),
+      );
+      server.use(link.handler);
+      const resend = await button(RESEND);
+      const before = me.calls();
+
+      await user.click(resend);
+
+      await byText('O seu e-mail já está confirmado.');
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(me.calls()).toBe(before);
+      expect(noticeTitle()).toBeInTheDocument();
     });
   });
 

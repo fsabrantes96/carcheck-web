@@ -71,6 +71,20 @@ describe('HomePage', () => {
       ).toBeTruthy();
     });
 
+    it('diz o que não dá para fazer sem a confirmação', async () => {
+      openSession(UNVERIFIED);
+      server.use(meBySession());
+
+      renderApp('/');
+
+      await screen.findByRole('heading', { name: TITLE });
+      expect(
+        screen.queryByText(
+          'Sem a confirmação, não dá para publicar anúncio, pedir avaliação nem criar perfil de avaliador.',
+        ),
+      ).toBeInTheDocument();
+    });
+
     it('com emailVerified true, não mostra nada', async () => {
       openSession(MARIA);
       server.use(meBySession());
