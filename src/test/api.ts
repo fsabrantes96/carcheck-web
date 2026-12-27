@@ -23,6 +23,7 @@ export const MARIA = {
     email: 'maria@example.com',
     createdAt: '2026-11-10T12:00:00.000Z',
     roles: ['USER'],
+    emailVerified: true,
   },
 } satisfies { user: CurrentUser };
 
@@ -33,6 +34,7 @@ export const JOAO = {
     email: 'joao@example.com',
     createdAt: '2026-11-11T12:00:00.000Z',
     roles: ['USER', 'INSPECTOR'],
+    emailVerified: true,
   },
 } satisfies { user: CurrentUser };
 
