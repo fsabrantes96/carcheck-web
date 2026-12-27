@@ -41,7 +41,7 @@ export function HomePage() {
           <h2 id="verify-email-title" className="text-body-strong text-ink">
             Confirme o seu e-mail
           </h2>
-          <p className="text-body break-words text-ink">
+          <p className="text-body wrap-break-word text-ink">
             Enviamos um link para {currentUser.email}. Abra o e-mail e confirme.
           </p>
           <ResendVerificationLink />
