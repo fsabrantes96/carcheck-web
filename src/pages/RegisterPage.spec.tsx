@@ -17,7 +17,8 @@ import { renderApp } from '../test/renderApp';
 import { server } from '../test/server';
 
 const PASSWORD = 'senha-secreta-123';
-const NOTICE = 'Conta criada. Entre com seu e-mail e senha.';
+const NOTICE =
+  'Conta criada. Enviamos um link para confirmar o seu e-mail. Entre com seu e-mail e senha.';
 
 /** Preenche o formulário colando os valores (user.type interpreta { e [). */
 async function fillRegister(
@@ -358,6 +359,40 @@ describe('tela de cadastro', () => {
       expect(screen.getByLabelText('E-mail')).toHaveValue(MARIA.user.email);
       expect(screen.getByLabelText('Senha')).toHaveValue(PASSWORD);
     });
+
+    it('no EMAIL_ALREADY_REGISTERED, oferece o link "Esqueci minha senha"', async () => {
+      respondRegisterError(
+        409,
+        errorBody(409, 'EMAIL_ALREADY_REGISTERED', 'E-mail já cadastrado'),
+      );
+      const { user } = renderApp('/cadastro');
+
+      await submitRegister(user);
+
+      expect(
+        await screen.findByRole('link', { name: 'Esqueci minha senha' }),
+      ).toHaveAttribute('href', '/esqueci-minha-senha');
+    });
+
+    it.each([
+      [400, 'VALIDATION_FAILED'],
+      [429, 'TOO_MANY_REQUESTS'],
+      [500, 'INTERNAL_ERROR'],
+      [409, 'CONFLICT'],
+    ] as const)(
+      'num erro %i %s, não oferece o link "Esqueci minha senha"',
+      async (status, code) => {
+        respondRegisterError(status, errorBody(status, code, 'Texto do back'));
+        const { user } = renderApp('/cadastro');
+
+        await submitRegister(user);
+        await screen.findByRole('alert');
+
+        expect(
+          screen.queryByRole('link', { name: 'Esqueci minha senha' }),
+        ).toBeNull();
+      },
+    );
 
     it('mostra a mensagem geral no VALIDATION_FAILED, sem o texto do errors[]', async () => {
       respondRegisterError(400, {

@@ -69,6 +69,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email-verification/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email-verification/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inspectors": {
         parameters: {
             query?: never;
@@ -445,7 +509,7 @@ export interface components {
          * @description Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND";
+        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND" | "EMAIL_ALREADY_VERIFIED" | "LINK_REQUEST_TOO_SOON" | "LINK_REQUEST_DAILY_LIMIT" | "LINK_INVALID" | "LINK_FROM_ANOTHER_ACCOUNT";
         ErrorResponseDto: {
             /**
              * @description Status HTTP
@@ -521,6 +585,22 @@ export interface components {
             createdAt: string;
             /** @description Roles atuais do usuário, lidas do banco (uma mudança vale na hora, sem novo login) */
             roles: components["schemas"]["Role"][];
+            /** @description Se o e-mail da conta já foi confirmado pelo link, lido do banco a cada requisição. Nenhuma ação depende disso */
+            emailVerified: boolean;
+        };
+        ConfirmEmailVerificationDto: {
+            /** @description O código que veio no link do e-mail, depois de #codigo= */
+            token: string;
+        };
+        RequestPasswordResetDto: {
+            /** @example maria@email.com */
+            email: string;
+        };
+        ResetPasswordDto: {
+            /** @description O código que veio no link do e-mail, depois de #codigo= */
+            token: string;
+            /** @description No máximo 72 bytes em UTF-8 (acentos ocupam 2 bytes; emoji, 4) */
+            password: string;
         };
         /**
          * @description Sigla da UF (uma das 27)
@@ -1349,7 +1429,7 @@ export interface operations {
                     "application/json": components["schemas"]["CurrentUserResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1359,6 +1439,314 @@ export interface operations {
                 };
             };
             /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    requestEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um link novo vai ser enviado ao e-mail da conta, e os anteriores deixam de valer */
+            204: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description O e-mail já está confirmado (EMAIL_ALREADY_VERIFIED), ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. Há também limites por conta: um link há menos de um minuto (LINK_REQUEST_TOO_SOON) ou links demais em 24 horas (LINK_REQUEST_DAILY_LIMIT) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    confirmEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailVerificationDto"];
+            };
+        };
+        responses: {
+            /** @description E-mail confirmado (ou a conta já estava confirmada). Não abre sessão */
+            204: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados inválidos (lista em errors), corpo malformado ou link que não vale mais (LINK_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description O link é de outra conta (LINK_FROM_ANOTHER_ACCOUNT) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPasswordResetDto"];
+            };
+        };
+        responses: {
+            /** @description Pedido recebido. Responde igual quando o e-mail não tem conta ou a conta já pediu links demais */
+            204: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados inválidos (lista em errors) ou corpo malformado */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordDto"];
+            };
+        };
+        responses: {
+            /** @description Senha trocada, e todos os logins abertos da conta deixam de valer. Não abre sessão */
+            204: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados inválidos (lista em errors), corpo malformado ou link que não vale mais (LINK_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1454,7 +1842,7 @@ export interface operations {
                     "application/json": components["schemas"]["MyInspectorProfileResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1531,7 +1919,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1617,7 +2005,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1718,7 +2106,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1913,7 +2301,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1992,7 +2380,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2051,7 +2439,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2173,7 +2561,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2261,7 +2649,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2364,7 +2752,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2449,7 +2837,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2534,7 +2922,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2629,7 +3017,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2735,7 +3123,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2837,7 +3225,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2992,7 +3380,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3052,7 +3440,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3157,7 +3545,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3224,7 +3612,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3309,7 +3697,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3394,7 +3782,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3479,7 +3867,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3564,7 +3952,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3642,7 +4030,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3713,7 +4101,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Token ausente, inválido ou expirado */
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
             401: {
                 headers: {
                     [name: string]: unknown;
