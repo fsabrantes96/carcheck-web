@@ -13,9 +13,9 @@ export const LOGOUT_FAILED_MESSAGE =
 /**
  * Sair: o back apaga o cookie de sessão (sem revogar o JWT). Só com o 204 o
  * front se desfaz da sessão: numa falha o cookie pode continuar valendo, e a
- * pessoa continua logada.
+ * pessoa continua logada. `destination` é o caminho depois de sair.
  */
-export function useLogout() {
+export function useLogout(destination: string = LOGIN_PATH) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // O isPending só muda no próximo render: sem esta trava, dois cliques
@@ -39,7 +39,7 @@ export function useLogout() {
       // Navega antes de limpar o cache: a página protegida desmonta primeiro
       // e nenhum observer recria a busca do usuário que acabou de sair.
       try {
-        await navigate(LOGIN_PATH, { replace: true });
+        await navigate(destination, { replace: true });
       } catch {
         // A navegação falhou: a marca já foi apagada, e a rota protegida
         // manda para o login no próximo render. O cache é limpo mesmo assim.

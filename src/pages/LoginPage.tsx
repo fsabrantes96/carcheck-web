@@ -107,7 +107,8 @@ export function LoginPage() {
           role="status"
           className="rounded-xl bg-verified-soft p-4 text-body text-ink"
         >
-          Conta criada. Entre com seu e-mail e senha.
+          Conta criada. Enviamos um link para confirmar o seu e-mail. Entre com
+          seu e-mail e senha.
         </p>
       )}
       {/* method="post": se o JavaScript falhar, a senha vai no corpo, não na

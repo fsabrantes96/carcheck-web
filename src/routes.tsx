@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/RootLayout';
 import { AGENDA_PATH } from './features/agenda/agendaPaths';
 import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths';
+import { CONFIRM_EMAIL_PATH } from './features/auth/accountLinkPaths';
 import { REGISTER_PATH } from './features/auth/registeredState';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { INSPECTOR_PROFILE_PATH } from './features/inspectors/inspectorProfilePaths';
@@ -17,6 +18,7 @@ import {
   NEW_LISTING_PATH,
 } from './features/listings/myListingsPaths';
 import { AgendaPage } from './pages/AgendaPage';
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { EditListingPage } from './pages/EditListingPage';
 import { HomePage } from './pages/HomePage';
 import { InspectorProfilePage } from './pages/InspectorProfilePage';
@@ -66,6 +68,7 @@ export const routes: RouteObject[] = [
       { path: `${LISTINGS_PATH}/:id`, element: <ListingDetailPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: REGISTER_PATH, element: <RegisterPage /> },
+      { path: CONFIRM_EMAIL_PATH, element: <ConfirmEmailPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
