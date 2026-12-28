@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { Pagination } from '../../components/Pagination';
 import { appointmentsErrorMessage } from '../appointments/appointmentsErrorMessage';
+import { focusOnMount } from '../appointments/focusOnMount';
 import { MAX_PAGE } from '../listings/listingsParams';
 import { AdminInspectorCard } from './AdminInspectorCard';
 import {
@@ -15,6 +16,7 @@ import {
 } from './adminInspectorsPaths';
 import { adminInspectorsQuery } from './adminInspectorsQuery';
 import { AdminOnly } from './AdminOnly';
+import { useAdminInspectorActions, viewKey } from './useAdminInspectorActions';
 
 const ERROR_MESSAGE =
   'Não foi possível carregar os avaliadores. Tente de novo.';
@@ -69,7 +71,9 @@ export function AdminInspectors() {
   const { data, error, isError, isPending, isFetching, refetch } = useQuery(
     adminInspectorsQuery(status, page),
   );
-  const forbidden = hasCode(error, 'FORBIDDEN');
+  const actions = useAdminInspectorActions(status, page);
+  const { follow, outcome, confirming, sending, kept } = actions;
+  const forbidden = actions.forbidden || hasCode(error, 'FORBIDDEN');
 
   const totalPages = data
     ? Math.min(MAX_PAGE, Math.ceil(data.total / Math.max(data.limit, 1)))
@@ -83,11 +87,34 @@ export function AdminInspectors() {
 
   useEffect(() => {
     if (!pastTheEnd) return;
+    follow(viewKey(status, totalPages));
     void navigate(adminInspectorsPath(status, totalPages), { replace: true });
-  }, [pastTheEnd, status, totalPages, navigate]);
+  }, [pastTheEnd, status, totalPages, navigate, follow]);
 
   return (
     <>
+      {!forbidden && outcome?.type === 'success' && (
+        <p
+          role="status"
+          tabIndex={-1}
+          ref={focusOnMount}
+          className="rounded-xl bg-verified-soft p-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {outcome.message}
+        </p>
+      )}
+
+      {!forbidden && outcome?.type === 'changed' && (
+        <p
+          role="alert"
+          tabIndex={-1}
+          ref={focusOnMount}
+          className="text-body text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {outcome.message}
+        </p>
+      )}
+
       <Tabs status={status} />
 
       {forbidden ? (
@@ -117,7 +144,22 @@ export function AdminInspectors() {
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
               {data.items.map((item) => (
                 <li key={item.id} className="min-w-0">
-                  <AdminInspectorCard inspector={item} />
+                  <AdminInspectorCard
+                    inspector={item}
+                    actions={{
+                      confirming: confirming?.id === item.id,
+                      sending: sending?.id === item.id,
+                      busy: sending !== null,
+                      kept: kept === item.id,
+                      errorMessage:
+                        outcome?.type === 'error' && outcome.id === item.id
+                          ? outcome.message
+                          : null,
+                      onAsk: (action) => actions.ask(item.id, action),
+                      onKeep: actions.keep,
+                      onRun: (action) => actions.run(item.id, action),
+                    }}
+                  />
                 </li>
               ))}
             </ul>
