@@ -1,5 +1,6 @@
 import contract from '../../api/openapi.json';
 import {
+  ADMIN_INSPECTOR_STATUSES,
   APPOINTMENT_ACTIONS,
   APPOINTMENT_ACTORS,
   APPOINTMENT_SORTS,
@@ -70,6 +71,11 @@ describe('listas de valores conhecidos', () => {
     ['Specialty', SPECIALTIES, schemas.Specialty.enum],
     ['InspectionItem', INSPECTION_ITEMS, schemas.InspectionItem.enum],
     ['InspectionResult', INSPECTION_RESULTS, schemas.InspectionResult.enum],
+    [
+      'AdminInspectorStatus',
+      ADMIN_INSPECTOR_STATUSES,
+      schemas.AdminInspectorStatus.enum,
+    ],
   ])(
     '%s tem exatamente os valores do contrato',
     (_name, known, contractValues) => {
@@ -97,6 +103,17 @@ describe('listas de valores conhecidos', () => {
     expect([...(appointmentSort?.enum ?? [])].sort()).toEqual([
       'RECENT',
       'STARTS_AT_ASC',
+    ]);
+  });
+
+  it('AdminInspectorStatus tem exatamente os valores do contrato', () => {
+    const adminInspectorStatus = (
+      schemas as Record<string, { enum?: readonly string[] } | undefined>
+    ).AdminInspectorStatus;
+
+    expect([...(adminInspectorStatus?.enum ?? [])].sort()).toEqual([
+      'PENDING',
+      'VERIFIED',
     ]);
   });
 });
