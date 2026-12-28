@@ -197,6 +197,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inspectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInspectorsForAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inspectors/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyInspector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inspectors/{id}/unverify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unverifyInspector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/listings": {
         parameters: {
             query?: never;
@@ -814,6 +862,67 @@ export interface components {
             to: string;
             /** @description Horários livres, do mais cedo ao mais tarde */
             slots: components["schemas"]["AvailableSlotDto"][];
+        };
+        /**
+         * @description Situação da verificação dos perfis de avaliador.
+         * @enum {string}
+         */
+        AdminInspectorStatus: "PENDING" | "VERIFIED";
+        AdminInspectorChangeDto: {
+            /** @description true: verificou; false: tirou a verificação */
+            verified: boolean;
+            /** Format: date-time */
+            at: string;
+            /** @description Nome do administrador que fez a mudança */
+            adminName: string;
+        };
+        AdminInspectorResponseDto: {
+            /**
+             * Format: uuid
+             * @description Id do perfil do avaliador (não é id de usuário)
+             */
+            id: string;
+            name: string;
+            bio: string;
+            specialties: components["schemas"]["Specialty"][];
+            city: string;
+            /**
+             * @description Sigla da UF (uma das 27)
+             * @example SP
+             */
+            state: components["schemas"]["BrazilianState"];
+            /** @description Bairro do avaliador, ou null se o perfil não tem endereço. O endereço completo não é público */
+            neighborhood: string | null;
+            /**
+             * @deprecated
+             * @description Raio de atendimento em km. Não é usado desde a versão de teste: o avaliador não se desloca, o local da avaliação é o endereço dele
+             */
+            serviceRadiusKm: number;
+            /** @description Preço base em centavos */
+            basePriceCents: number;
+            verified: boolean;
+            /** Format: email */
+            email: string;
+            /** @description O e-mail da conta foi confirmado */
+            emailVerified: boolean;
+            /** @description Endereço completo, ou null se o perfil não tem endereço */
+            address: components["schemas"]["InspectorAddressResponseDto"] | null;
+            /**
+             * Format: date-time
+             * @description Quando o perfil foi criado
+             */
+            createdAt: string;
+            /** @description Avaliações confirmadas (ACCEPTED) que ainda não começaram */
+            upcomingAppointments: number;
+            /** @description Última mudança da verificação feita por estas rotas, ou null se não há registro */
+            lastChange: components["schemas"]["AdminInspectorChangeDto"] | null;
+        };
+        PaginatedAdminInspectorsResponseDto: {
+            items: components["schemas"]["AdminInspectorResponseDto"][];
+            /** @description Total de perfis com o status pedido, em todas as páginas */
+            total: number;
+            page: number;
+            limit: number;
         };
         /**
          * @description Tipo de combustível do veículo.
@@ -2192,6 +2301,252 @@ export interface operations {
             };
             /** @description Avaliador não encontrado (ou ainda não verificado) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listInspectorsForAdmin: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description PENDING: sem verificação, do perfil mais antigo para o mais novo. VERIFIED: verificados, do mais novo para o mais antigo */
+                status: components["schemas"]["AdminInspectorStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfis com o status pedido, paginados */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminInspectorsResponseDto"];
+                };
+            };
+            /** @description status ausente ou fora de AdminInspectorStatus, ou paginação inválida (page de 1 a 200, limit de 1 a 50) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Sem permissão para esta ação": o usuário não tem a role ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    verifyInspector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O perfil verificado; o avaliador é avisado por e-mail */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInspectorResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Sem permissão para esta ação": o usuário não tem a role ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Avaliador não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Este avaliador já está verificado" (INVALID_STATE), ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    unverifyInspector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O perfil sem verificação; os agendamentos já aceitos continuam */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInspectorResponseDto"];
+                };
+            };
+            /** @description Identificador inválido: o id precisa ser uuid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Sem permissão para esta ação": o usuário não tem a role ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Avaliador não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description "Este avaliador não está verificado" (INVALID_STATE), ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

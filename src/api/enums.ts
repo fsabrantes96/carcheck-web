@@ -14,6 +14,7 @@ export type ListingStatus = Schemas['ListingStatus'];
 export type Specialty = Schemas['Specialty'];
 export type InspectionItem = Schemas['InspectionItem'];
 export type InspectionResult = Schemas['InspectionResult'];
+export type AdminInspectorStatus = Schemas['AdminInspectorStatus'];
 
 /**
  * Valor que o front usa no lugar de um enum ou code que ele não conhece.
@@ -139,6 +140,16 @@ export const INSPECTOR_SORTS = allValues<InspectorSort>()([
 export const APPOINTMENT_SORTS = allValues<AppointmentSort>()([
   'RECENT',
   'STARTS_AT_ASC',
+]);
+
+/**
+ * Situação aceita por `GET /admin/inspectors` (parâmetro `status`). É um enum
+ * de parâmetro de pedido: só vai do front para a API, que nunca o devolve,
+ * então não passa por `knownOr` e não tem `UNKNOWN`.
+ */
+export const ADMIN_INSPECTOR_STATUSES = allValues<AdminInspectorStatus>()([
+  'PENDING',
+  'VERIFIED',
 ]);
 
 /**

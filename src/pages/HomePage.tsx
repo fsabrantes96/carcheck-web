@@ -1,6 +1,7 @@
 import { Button } from '../components/Button';
 import { ButtonLink } from '../components/ButtonLink';
 import { TextLink } from '../components/TextLink';
+import { ADMIN_INSPECTORS_PATH } from '../features/admin/adminInspectorsPaths';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
 import { LOGOUT_FAILED_MESSAGE, useLogout } from '../features/auth/useLogout';
@@ -20,12 +21,17 @@ export function HomePage() {
         <p className="text-body text-ink-muted">Olá, {displayName}</p>
       )}
       {currentUser && (
-        <div>
+        <div className="flex flex-wrap gap-4">
           <TextLink to={INSPECTOR_PROFILE_PATH}>
             {currentUser.roles.includes('INSPECTOR')
               ? 'Meu perfil de avaliador'
               : 'Quero ser avaliador'}
           </TextLink>
+          {currentUser.roles.includes('ADMIN') && (
+            <TextLink to={ADMIN_INSPECTORS_PATH}>
+              Verificar avaliadores
+            </TextLink>
+          )}
         </div>
       )}
       {failed && (
