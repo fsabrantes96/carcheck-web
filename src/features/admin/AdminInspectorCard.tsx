@@ -50,7 +50,7 @@ export interface AdminCardActions {
   /** A confirmação acabou de ser desfeita neste cartão. */
   kept: boolean;
   errorMessage: string | null;
-  onAsk: (action: AdminAction) => void;
+  onAsk: () => void;
   onKeep: () => void;
   onRun: (action: AdminAction) => void;
 }
@@ -178,7 +178,7 @@ export function AdminInspectorCard({
             size="sm"
             autoFocus={actions.kept}
             disabled={actions.busy}
-            onClick={() => actions.onAsk(action)}
+            onClick={actions.onAsk}
           >
             {texts.label}
           </Button>

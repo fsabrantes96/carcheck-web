@@ -26,7 +26,8 @@ interface ActionState {
   follow: string | null;
   /** Muda a cada troca feita pela pessoa: descarta a resposta atrasada. */
   visit: number;
-  confirming: { id: string; action: AdminAction } | null;
+  /** O perfil com a confirmação aberta: um por vez na página. */
+  confirming: string | null;
   /** O cartão que recebe o foco de volta depois do "Não". */
   kept: string | null;
   outcome: AdminOutcome | null;
@@ -68,10 +69,8 @@ export function useAdminInspectorActions(
   const queryClient = useQueryClient();
   const view = viewKey(status, page);
   const [state, setState] = useState<ActionState>({ ...IDLE, view, visit: 0 });
-  const [sending, setSending] = useState<{
-    id: string;
-    action: AdminAction;
-  } | null>(null);
+  /** O perfil com o envio em andamento. */
+  const [sending, setSending] = useState<string | null>(null);
   // O back tirou a role: não volta ao trocar de aba.
   const [forbidden, setForbidden] = useState(false);
   // O estado só muda no próximo render: sem esta trava, dois cliques seguidos
@@ -158,12 +157,12 @@ export function useAdminInspectorActions(
     follow: useCallback((target: string) => {
       setState((current) => ({ ...current, follow: target }));
     }, []),
-    ask: (id: string, action: AdminAction) => {
+    ask: (id: string) => {
       if (lock.current) return;
       setState((current) => ({
         ...current,
         ...IDLE,
-        confirming: { id, action },
+        confirming: id,
       }));
     },
     /** "Não, voltar" ou "Não, manter". */
@@ -172,14 +171,14 @@ export function useAdminInspectorActions(
       setState((current) => ({
         ...current,
         ...IDLE,
-        kept: current.confirming?.id ?? null,
+        kept: current.confirming,
       }));
     },
     /** "Sim, …": envia o que estava confirmando. */
     run: (id: string, action: AdminAction) => {
       if (lock.current) return;
       lock.current = true;
-      setSending({ id, action });
+      setSending(id);
       mutation.mutate({ id, action, status, page, visit: state.visit });
     },
   };

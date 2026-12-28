@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { AdminInspectorStatus } from '../../api/enums';
 import { hasCode } from '../../api/errors';
@@ -73,7 +73,11 @@ export function AdminInspectors() {
   );
   const actions = useAdminInspectorActions(status, page);
   const { follow, outcome, confirming, sending, kept } = actions;
-  const forbidden = actions.forbidden || hasCode(error, 'FORBIDDEN');
+  // O 403 fica: uma busca seguinte que falhe por outro motivo não traz a
+  // lista em cache de volta.
+  const [listForbidden, setListForbidden] = useState(false);
+  if (!listForbidden && hasCode(error, 'FORBIDDEN')) setListForbidden(true);
+  const forbidden = actions.forbidden || listForbidden;
 
   const totalPages = data
     ? Math.min(MAX_PAGE, Math.ceil(data.total / Math.max(data.limit, 1)))
@@ -118,7 +122,7 @@ export function AdminInspectors() {
       <Tabs status={status} />
 
       {forbidden ? (
-        <AdminOnly />
+        <AdminOnly announce={actions.forbidden} />
       ) : (
         <>
           {isError && (
@@ -147,15 +151,15 @@ export function AdminInspectors() {
                   <AdminInspectorCard
                     inspector={item}
                     actions={{
-                      confirming: confirming?.id === item.id,
-                      sending: sending?.id === item.id,
+                      confirming: confirming === item.id,
+                      sending: sending === item.id,
                       busy: sending !== null,
                       kept: kept === item.id,
                       errorMessage:
                         outcome?.type === 'error' && outcome.id === item.id
                           ? outcome.message
                           : null,
-                      onAsk: (action) => actions.ask(item.id, action),
+                      onAsk: () => actions.ask(item.id),
                       onKeep: actions.keep,
                       onRun: (action) => actions.run(item.id, action),
                     }}
