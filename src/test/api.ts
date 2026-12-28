@@ -1359,3 +1359,27 @@ export function respondAdminInspectors(
   );
   return { handler, requests };
 }
+
+/**
+ * POST /admin/inspectors/{id}/verify ou /unverify; guarda o id de cada
+ * requisição. `respond` decide por id e devolve o perfil (200), ou uma Response
+ * pronta (erro); pode esperar.
+ */
+export function respondAdminAction(
+  action: 'verify' | 'unverify',
+  respond: (
+    id: string,
+  ) => AdminInspector | Response | Promise<AdminInspector | Response>,
+) {
+  const requests: string[] = [];
+  const handler = http.post<
+    { id: string },
+    never,
+    AdminInspector | ErrorResponse
+  >(`${API_URL}/admin/inspectors/:id/${action}`, async ({ params }) => {
+    requests.push(params.id);
+    const result = await respond(params.id);
+    return result instanceof Response ? result : HttpResponse.json(result);
+  });
+  return { handler, requests };
+}
