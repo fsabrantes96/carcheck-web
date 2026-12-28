@@ -556,6 +556,15 @@ describe('AdminInspectorsPage: verificar e tirar a verificação', () => {
       ).toBeNull();
     });
 
+    it('com 403 FORBIDDEN numa ação, o foco vai para a frase, anunciada', async () => {
+      const { user } = open([ANA], { answer: () => fail(403, 'FORBIDDEN') });
+
+      await confirmVerify(user, ANA.name);
+
+      const sentence = await notice(ADMIN_ONLY);
+      expect(sentence).toHaveAttribute('role', 'alert');
+    });
+
     it('com a sessão vencida (401), vai para o login com o from', async () => {
       const { user, currentPath } = open([ANA], {
         answer: () => {

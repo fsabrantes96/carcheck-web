@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, HttpResponse } from 'msw';
 import {
   adminInspector,
@@ -115,6 +115,33 @@ describe('AdminInspectorsPage', () => {
         screen.queryByRole('button', { name: 'Tentar de novo' }),
       ).toBeNull();
       expect(screen.queryByText(GENERIC)).toBeNull();
+    });
+  });
+
+  describe('depois de um 403', () => {
+    it('a lista em cache não volta quando a busca seguinte falha por rede', async () => {
+      let next: () => Response | ReturnType<typeof adminInspectorsPage> = () =>
+        adminInspectorsPage([ANA]);
+      const { queryClient, list } = open(() => next());
+      await cardOf(ANA.name);
+      const refetch = () =>
+        act(() => queryClient.refetchQueries({ queryKey: ['admin'] }));
+      next = () => fail(403, 'FORBIDDEN');
+      await refetch();
+      await screen.findByText(ADMIN_ONLY);
+      const before = list.requests.length;
+
+      next = () => HttpResponse.error();
+      await refetch();
+      // O TanStack Query avisa a tela num timer: sem a espera, a asserção
+      // olharia o render anterior.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+      expect(list.requests.length).toBeGreaterThan(before);
+      expect(screen.getByText(ADMIN_ONLY)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { level: 2, name: ANA.name }),
+      ).toBeNull();
     });
   });
 
