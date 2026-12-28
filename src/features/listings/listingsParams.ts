@@ -10,16 +10,21 @@ export const LISTINGS_PATH = '/anuncios';
 // Só dígitos, sem zero à esquerda: "01", "1.0", "1e2", "+2" e " 2" valem 1.
 const PAGE_PATTERN = /^[1-9]\d{0,2}$/;
 
+/** A `pagina` da URL; o que for ausente ou inválido vale 1. */
+export function parsePage(searchParams: URLSearchParams): number {
+  const raw = searchParams.get('pagina');
+  const page = raw !== null && PAGE_PATTERN.test(raw) ? Number(raw) : 1;
+  return page <= MAX_PAGE ? page : 1;
+}
+
 /** Cidade e página da URL; o que for ausente ou inválido vira Boituva e 1. */
 export function parseListingsParams(searchParams: URLSearchParams): {
   city: City;
   page: number;
 } {
-  const raw = searchParams.get('pagina');
-  const page = raw !== null && PAGE_PATTERN.test(raw) ? Number(raw) : 1;
   return {
     city: cityBySlug(searchParams.get('cidade')),
-    page: page <= MAX_PAGE ? page : 1,
+    page: parsePage(searchParams),
   };
 }
 

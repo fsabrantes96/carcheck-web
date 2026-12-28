@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/RootLayout';
+import { ADMIN_INSPECTORS_PATH } from './features/admin/adminInspectorsPaths';
 import { AGENDA_PATH } from './features/agenda/agendaPaths';
 import { MY_APPOINTMENTS_PATH } from './features/appointments/appointmentsPaths';
 import {
@@ -21,6 +22,7 @@ import {
   MY_LISTINGS_PATH,
   NEW_LISTING_PATH,
 } from './features/listings/myListingsPaths';
+import { AdminInspectorsPage } from './pages/AdminInspectorsPage';
 import { AgendaPage } from './pages/AgendaPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { EditListingPage } from './pages/EditListingPage';
@@ -54,6 +56,7 @@ export const routes: RouteObject[] = [
           { path: MY_APPOINTMENTS_PATH, element: <MyAppointmentsPage /> },
           { path: AGENDA_PATH, element: <AgendaPage /> },
           { path: INSPECTOR_PROFILE_PATH, element: <InspectorProfilePage /> },
+          { path: ADMIN_INSPECTORS_PATH, element: <AdminInspectorsPage /> },
           { path: MY_LISTINGS_PATH, element: <MyListingsPage /> },
           { path: NEW_LISTING_PATH, element: <NewListingPage /> },
           {
