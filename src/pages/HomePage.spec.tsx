@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 import {
+  ADMINA,
   errorBody,
   JOAO,
   MARIA,
@@ -47,6 +48,35 @@ describe('HomePage', () => {
       '/perfil-avaliador',
     );
   });
+
+  it('com a role ADMIN, tem o link "Verificar avaliadores"', async () => {
+    openSession(ADMINA);
+    server.use(respondMe(ADMINA.user).handler);
+
+    renderApp('/');
+
+    expect(
+      await screen.findByRole('link', { name: 'Verificar avaliadores' }),
+    ).toHaveAttribute('href', '/admin/avaliadores');
+  });
+
+  it.each([
+    ['um usuário comum', MARIA, 'Quero ser avaliador'],
+    ['um avaliador', JOAO, 'Meu perfil de avaliador'],
+  ])(
+    'para %s, não tem o link "Verificar avaliadores"',
+    async (_, account, profile) => {
+      openSession(account);
+      server.use(respondMe(account.user).handler);
+
+      renderApp('/');
+
+      await screen.findByRole('link', { name: profile });
+      expect(
+        screen.queryByRole('link', { name: 'Verificar avaliadores' }),
+      ).toBeNull();
+    },
+  );
 
   describe('aviso de e-mail não confirmado', () => {
     const UNVERIFIED = { user: { ...MARIA.user, emailVerified: false } };

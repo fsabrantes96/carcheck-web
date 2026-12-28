@@ -1265,3 +1265,97 @@ export function respondCreateAppointment(
   });
   return { handler, requests };
 }
+
+/** Conta com a role ADMIN. */
+export const ADMINA = {
+  user: {
+    id: '6f1c2b8e-0000-4000-8000-000000000003',
+    name: 'Alice Admin',
+    email: 'alice@example.com',
+    createdAt: '2026-11-12T12:00:00.000Z',
+    roles: ['USER', 'ADMIN'],
+    emailVerified: true,
+  },
+} satisfies { user: CurrentUser };
+
+export type AdminInspector = Schemas['AdminInspectorResponseDto'];
+export type AdminInspectorsPage =
+  Schemas['PaginatedAdminInspectorsResponseDto'];
+
+/** Perfil visto pelo administrador; o `overrides` troca só os campos do teste. */
+export function adminInspector(
+  overrides: Partial<AdminInspector> = {},
+): AdminInspector {
+  return {
+    ...inspector({ verified: false }),
+    email: 'ana@example.com',
+    emailVerified: true,
+    address: {
+      street: 'Rua das Oficinas',
+      number: '123',
+      complement: null,
+      neighborhood: 'Centro',
+      zipCode: '18550000',
+    },
+    createdAt: '2026-12-01T12:00:00.000Z',
+    upcomingAppointments: 0,
+    lastChange: null,
+    ...overrides,
+  };
+}
+
+/** Corpo do PaginatedAdminInspectorsResponseDto. */
+export function adminInspectorsPage(
+  items: AdminInspector[],
+  total = items.length,
+  page = 1,
+  limit = 20,
+): AdminInspectorsPage {
+  return { items, total, page, limit };
+}
+
+/** Parâmetros de uma requisição ao GET /admin/inspectors. */
+export interface AdminInspectorsRequest {
+  status: string | null;
+  page: string | null;
+  limit: string | null;
+}
+
+/**
+ * GET /admin/inspectors, com o Cache-Control no-store do contrato; guarda os
+ * parâmetros de cada requisição. `respond` é a página devolvida, ou uma função
+ * que decide por requisição e pode devolver uma Response pronta (erro) ou
+ * esperar (delay).
+ */
+export function respondAdminInspectors(
+  respond:
+    | AdminInspectorsPage
+    | ((
+        request: AdminInspectorsRequest,
+      ) =>
+        | AdminInspectorsPage
+        | Response
+        | Promise<AdminInspectorsPage | Response>),
+) {
+  const requests: AdminInspectorsRequest[] = [];
+  const handler = http.get<never, never, AdminInspectorsPage | ErrorResponse>(
+    `${API_URL}/admin/inspectors`,
+    async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const received: AdminInspectorsRequest = {
+        status: searchParams.get('status'),
+        page: searchParams.get('page'),
+        limit: searchParams.get('limit'),
+      };
+      requests.push(received);
+      const result =
+        typeof respond === 'function' ? await respond(received) : respond;
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+    },
+  );
+  return { handler, requests };
+}
