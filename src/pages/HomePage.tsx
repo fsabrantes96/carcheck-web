@@ -1,6 +1,7 @@
 import { Button } from '../components/Button';
 import { ButtonLink } from '../components/ButtonLink';
 import { TextLink } from '../components/TextLink';
+import { ACCOUNT_DATA_PATH } from '../features/account/accountDataPaths';
 import { ADMIN_INSPECTORS_PATH } from '../features/admin/adminInspectorsPaths';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
@@ -27,6 +28,7 @@ export function HomePage() {
               ? 'Meu perfil de avaliador'
               : 'Quero ser avaliador'}
           </TextLink>
+          <TextLink to={ACCOUNT_DATA_PATH}>Meus dados</TextLink>
           {currentUser.roles.includes('ADMIN') && (
             <TextLink to={ADMIN_INSPECTORS_PATH}>
               Verificar avaliadores
