@@ -9,6 +9,7 @@ import {
 import { loginPathFrom } from '../features/auth/safeRedirect';
 import {
   errorBody,
+  JOAO,
   MARIA,
   meBySession,
   respondConfirmPhone,
@@ -254,6 +255,23 @@ describe('tela Meus dados: celular', () => {
       await act(() => delay(20));
 
       expect(await textbox(PHONE)).toHaveValue(TYPED);
+    });
+    it('apagar o campo depois de uma busca que trouxe um celular mantém o formulário', async () => {
+      let calls = 0;
+      const { user, read } = open({
+        load: () => {
+          calls += 1;
+          return { phoneMasked: calls === 1 ? null : OLD_MASKED };
+        },
+      });
+      await fill(user, PHONE, TYPED);
+      refetchByReconnect();
+      await waitFor(() => expect(read.calls()).toBe(2));
+      await byText(KEEPS_CURRENT);
+
+      await user.clear(await textbox(PHONE));
+
+      expect(await textbox(PHONE)).toHaveValue('');
     });
   });
 
@@ -768,6 +786,31 @@ describe('tela Meus dados: celular', () => {
       act(() => onlineManager.setOnline(true));
       await act(() => delay(20));
       expect(check.requests).toHaveLength(1);
+    });
+
+    it('a confirmação que chega depois de outro login não entra na consulta', async () => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { user, check, queryClient } = open({
+        confirm: async () => {
+          await held;
+          return { phoneMasked: MASKED };
+        },
+      });
+      await askCode(user);
+      await confirmCode(user);
+      await waitFor(() => expect(check.requests).toHaveLength(1));
+
+      openSession({ user: JOAO.user });
+      release();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+      expect(queryClient.getQueryData(['account', 'phone'])).toEqual({
+        phoneMasked: null,
+      });
+      expect(screen.queryByText(CONFIRMED)).toBeNull();
     });
 
     it('com a sessão vencida (401) no pedido, vai para o login com o from', async () => {

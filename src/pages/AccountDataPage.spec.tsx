@@ -533,6 +533,31 @@ describe('tela Meus dados: CPF e data de nascimento', () => {
       expect(post.requests).toHaveLength(1);
     });
 
+    it('a resposta que chega depois de outro login não entra na consulta', async () => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { user, post, queryClient } = open({
+        save: async () => {
+          await held;
+          return SAVED_DATA;
+        },
+      });
+      await save(user);
+      await waitFor(() => expect(post.requests).toHaveLength(1));
+
+      openSession(JOAO);
+      release();
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+      expect(queryClient.getQueryData(['account', 'personal-data'])).toEqual({
+        cpfMasked: null,
+        birthDate: null,
+      });
+      expect(screen.queryByText(SAVED)).toBeNull();
+    });
+
     it('com a sessão vencida (401), vai para o login com o from', async () => {
       const { user, currentPath } = open({
         save: () => {
