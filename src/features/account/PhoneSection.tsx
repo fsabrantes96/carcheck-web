@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, unwrap } from '../../api/client';
 import { hasCode } from '../../api/errors';
 import type { components } from '../../api/schema';
+import { sessionMarker } from '../../api/sessionMarker';
 import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { TextField } from '../../components/TextField';
@@ -135,9 +136,12 @@ export function PhoneSection({
       unwrap(
         api.POST('/auth/phone/confirm', { body: { code: variables.code } }),
       ),
-    onSuccess: (phone) => {
+    onMutate: () => sessionMarker.get(),
+    onSuccess: async (phone, _variables, sentBy) => {
+      // A resposta de outra sessão não entra no cache da atual.
+      if (sessionMarker.get() !== sentBy) return;
       onRefused(false);
-      return showConfirmed(phone);
+      await showConfirmed(phone);
     },
     onError: async (error, { digits, previousMask }) => {
       onRefused(hasCode(error, 'EMAIL_NOT_VERIFIED'));
@@ -333,6 +337,9 @@ export function PhoneSection({
           value={typed}
           onChange={(event) => {
             setTyped(event.target.value);
+            // O que foi digitado segura o formulário, mesmo apagado depois:
+            // uma busca nova que traz um celular não o tira da tela.
+            setSwapping(true);
             setPhoneError(undefined);
           }}
         />
@@ -366,9 +373,7 @@ export function PhoneSection({
       );
     }
     if (pending) return codeForm(pending);
-    // O que foi digitado segura o formulário: uma busca nova que traz um
-    // celular não o tira da tela.
-    if (swapping || data.phoneMasked === null || typed !== '') {
+    if (swapping || data.phoneMasked === null) {
       return numberForm(data.phoneMasked !== null);
     }
     return (

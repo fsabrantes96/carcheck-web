@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, unwrap } from '../../api/client';
 import { hasCode } from '../../api/errors';
 import type { components } from '../../api/schema';
+import { sessionMarker } from '../../api/sessionMarker';
 import { Button } from '../../components/Button';
 import { LoadingState } from '../../components/LoadingState';
 import { TextField } from '../../components/TextField';
@@ -82,7 +83,12 @@ export function PersonalDataSection({
     networkMode: 'always',
     mutationFn: (body: SaveBody) =>
       unwrap(api.POST('/auth/personal-data', { body })),
-    onSuccess: async (data) => {
+    // A sessão de quem enviou: a resposta pode chegar depois de outro login.
+    onMutate: () => sessionMarker.get(),
+    onSuccess: async (data, _body, sentBy) => {
+      // A chave da consulta não diz de quem é o dado: a resposta de outra
+      // sessão escreveria no cache da atual.
+      if (sessionMarker.get() !== sentBy) return;
       onRefused(false);
       await writeAccountData(queryClient, personalDataQuery.queryKey, data);
       setValues(EMPTY);
