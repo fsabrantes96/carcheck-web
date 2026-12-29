@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SiteHeader } from '../components/SiteHeader';
+import { PhoneSection } from '../features/account/PhoneSection';
 import { PersonalDataSection } from '../features/account/PersonalDataSection';
 import { useCurrentUser } from '../features/auth/currentUser';
 import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
@@ -8,7 +9,9 @@ import { UnverifiedEmailNotice } from '../features/auth/UnverifiedEmailNotice';
 export function AccountDataPage() {
   // O RequireAuth só renderiza a página com o usuário já carregado.
   const { data: currentUser } = useCurrentUser();
+  // O último envio de cada parte foi recusado por e-mail não confirmado?
   const [personalDataRefused, setPersonalDataRefused] = useState(false);
+  const [phoneRefused, setPhoneRefused] = useState(false);
 
   return (
     <>
@@ -20,11 +23,15 @@ export function AccountDataPage() {
             Nenhum outro usuário do site vê estes dados.
           </p>
         </div>
-        <UnverifiedEmailNotice user={currentUser} refused={personalDataRefused}>
+        <UnverifiedEmailNotice
+          user={currentUser}
+          refused={personalDataRefused || phoneRefused}
+        >
           Só dá para salvar estes dados depois da confirmação. Se você já
           confirmou, pode continuar.
         </UnverifiedEmailNotice>
         <PersonalDataSection onRefused={setPersonalDataRefused} />
+        <PhoneSection onRefused={setPhoneRefused} />
       </main>
     </>
   );

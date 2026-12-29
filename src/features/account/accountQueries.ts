@@ -25,6 +25,13 @@ export const personalDataQuery = queryOptions({
   ...PRIVATE_DATA_OPTIONS,
 });
 
+/** O celular confirmado (mascarado). */
+export const phoneQuery = queryOptions({
+  queryKey: ['account', 'phone'] as const,
+  queryFn: () => unwrap(api.GET('/auth/phone')),
+  ...PRIVATE_DATA_OPTIONS,
+});
+
 /**
  * Põe na consulta a resposta de um envio. Cancela antes a busca em andamento,
  * que traria o valor antigo, e não recria um dado que já saiu do cache.
