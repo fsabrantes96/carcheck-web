@@ -133,6 +133,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/personal-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPersonalData"];
+        put?: never;
+        post: operations["savePersonalData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/phone/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/phone/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPhone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inspectors": {
         parameters: {
             query?: never;
@@ -557,7 +621,7 @@ export interface components {
          * @description Código do erro, estável e legível por máquina. O cliente decide por ele, não pela mensagem, que é texto para pessoas e pode mudar. A lista pode crescer; trate code desconhecido pelo status HTTP.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND" | "EMAIL_ALREADY_VERIFIED" | "LINK_REQUEST_TOO_SOON" | "LINK_REQUEST_DAILY_LIMIT" | "LINK_INVALID" | "LINK_FROM_ANOTHER_ACCOUNT" | "EMAIL_NOT_VERIFIED" | "APPOINTMENT_DAILY_LIMIT";
+        ErrorCode: "VALIDATION_FAILED" | "INVALID_ID" | "INVALID_URL_PARAM" | "INVALID_BODY" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "ROUTE_NOT_FOUND" | "CONFLICT" | "TRANSACTION_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RANGE_NOT_SATISFIABLE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "EMAIL_ALREADY_REGISTERED" | "LISTING_NOT_FOUND" | "INSPECTOR_NOT_FOUND" | "INSPECTOR_PROFILE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "INSPECTOR_PROFILE_EXISTS" | "INVALID_STATE" | "APPOINTMENT_EXPIRED" | "STATE_CHANGED" | "LISTING_HAS_PAID_APPOINTMENT" | "APPOINTMENT_DUPLICATE" | "SLOT_UNAVAILABLE" | "INSPECTOR_UNAVAILABLE" | "INSPECTOR_NOT_VERIFIED" | "PRICE_BELOW_MINIMUM" | "INVALID_SCHEDULE" | "INSPECTOR_ADDRESS_MISSING" | "REPORT_TOO_EARLY" | "REPORT_NOT_FOUND" | "PHOTO_LIMIT_REACHED" | "INVALID_PHOTO" | "PHOTO_NOT_FOUND" | "EMAIL_ALREADY_VERIFIED" | "LINK_REQUEST_TOO_SOON" | "LINK_REQUEST_DAILY_LIMIT" | "LINK_INVALID" | "LINK_FROM_ANOTHER_ACCOUNT" | "EMAIL_NOT_VERIFIED" | "APPOINTMENT_DAILY_LIMIT" | "UNDERAGE" | "PERSONAL_DATA_ALREADY_SAVED" | "CPF_ALREADY_REGISTERED" | "PHONE_ALREADY_CONFIRMED" | "PHONE_CODE_TOO_SOON" | "PHONE_CODE_DAILY_LIMIT" | "PHONE_CODE_EXPIRED" | "PHONE_CODE_INVALID" | "PHONE_ALREADY_REGISTERED" | "SMS_SEND_FAILED";
         ErrorResponseDto: {
             /**
              * @description Status HTTP
@@ -633,7 +697,7 @@ export interface components {
             createdAt: string;
             /** @description Roles atuais do usuário, lidas do banco (uma mudança vale na hora, sem novo login) */
             roles: components["schemas"]["Role"][];
-            /** @description Se o e-mail da conta já foi confirmado pelo link, lido do banco a cada requisição. Sem confirmação, publicar anúncio, pedir avaliação e criar perfil de avaliador respondem 403 EMAIL_NOT_VERIFIED. */
+            /** @description Se o e-mail da conta já foi confirmado pelo link, lido do banco a cada requisição. Sem confirmação, publicar anúncio, pedir avaliação, criar perfil de avaliador, salvar os dados pessoais e pedir o código do celular respondem 403 EMAIL_NOT_VERIFIED. */
             emailVerified: boolean;
         };
         ConfirmEmailVerificationDto: {
@@ -649,6 +713,53 @@ export interface components {
             token: string;
             /** @description No máximo 72 bytes em UTF-8 (acentos ocupam 2 bytes; emoji, 4) */
             password: string;
+        };
+        SavePersonalDataDto: {
+            /**
+             * @description 11 dígitos, com ou sem a pontuação 000.000.000-00, com os dígitos verificadores certos. Espaços nas pontas são ignorados
+             * @example 123.456.789-09
+             */
+            cpf: string;
+            /**
+             * Format: date
+             * @description aaaa-mm-dd, a partir de 1900-01-01 e não futura (o dia de hoje é o de Brasília)
+             * @example 1990-05-20
+             */
+            birthDate: string;
+        };
+        PersonalDataResponseDto: {
+            /**
+             * @description CPF com só os dois últimos dígitos à mostra
+             * @example ***.***.***-09
+             */
+            cpfMasked: string | null;
+            /**
+             * Format: date
+             * @description Data de nascimento (aaaa-mm-dd)
+             * @example 1990-05-20
+             */
+            birthDate: string | null;
+        };
+        RequestPhoneCodeDto: {
+            /**
+             * @description Celular brasileiro: DDD e 9 dígitos começados por 9, com ou sem espaços, parênteses, hífen e +55
+             * @example (15) 99999-1234
+             */
+            phone: string;
+        };
+        ConfirmPhoneDto: {
+            /**
+             * @description Os 6 dígitos do SMS, em texto. Espaços nas pontas são ignorados
+             * @example 123456
+             */
+            code: string;
+        };
+        PhoneResponseDto: {
+            /**
+             * @description Celular confirmado, com só o DDD e os quatro últimos dígitos à mostra; null sem celular confirmado
+             * @example (15) *****-1234
+             */
+            phoneMasked: string | null;
         };
         /**
          * @description Sigla da UF (uma das 27)
@@ -1856,6 +1967,396 @@ export interface operations {
                 };
             };
             /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getPersonalData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os dados da própria conta, ou os dois campos null se ela ainda não salvou */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalDataResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    savePersonalData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePersonalDataDto"];
+            };
+        };
+        responses: {
+            /** @description CPF e data de nascimento salvos. Não há rota para mudar */
+            201: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalDataResponseDto"];
+                };
+            };
+            /** @description Dados inválidos (lista em errors), corpo malformado ou menor de 18 anos (UNDERAGE) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description E-mail da conta sem confirmação (EMAIL_NOT_VERIFIED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description A conta já salvou os dados (PERSONAL_DATA_ALREADY_SAVED) ou o CPF já está em outra conta (CPF_ALREADY_REGISTERED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    requestPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPhoneCodeDto"];
+            };
+        };
+        responses: {
+            /** @description Código enviado por SMS, válido por 10 minutos. Os códigos anteriores deixam de valer */
+            204: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Celular inválido (lista em errors) ou corpo malformado */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description E-mail da conta sem confirmação (EMAIL_NOT_VERIFIED) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description O celular já é o confirmado desta conta (PHONE_ALREADY_CONFIRMED) ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. Há também um código por minuto por conta (PHONE_CODE_TOO_SOON) e 5 códigos em 24 horas, da conta ou para o mesmo celular (PHONE_CODE_DAILY_LIMIT) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description O SMS não saiu (SMS_SEND_FAILED): não há provedor de SMS ou o envio falhou. Um pedido que falhou no envio conta nos limites */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    confirmPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPhoneDto"];
+            };
+        };
+        responses: {
+            /** @description Celular confirmado. Se a conta já tinha um, o novo o substitui */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneResponseDto"];
+                };
+            };
+            /** @description Código inválido (lista em errors), corpo malformado, código errado (PHONE_CODE_INVALID) ou código que não vale mais (PHONE_CODE_EXPIRED): vencido, usado, trocado por outro ou com 5 erros */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description O celular já está confirmado em outra conta (PHONE_ALREADY_REGISTERED) ou "Conflito ao processar, tente novamente" (conflito de transação no banco; repita a requisição) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Corpo da requisição muito grande (acima de 100kb) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Formato da requisição não suportado: Content-Type diferente de application/json ou application/x-www-form-urlencoded, ou Content-Encoding/charset não suportado. Vem antes da autenticação */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 5 requisições por minuto por IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Erro interno do servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O celular confirmado da própria conta */
+            200: {
+                headers: {
+                    /** @description no-store: a resposta não deve ser guardada em cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneResponseDto"];
+                };
+            };
+            /** @description Token ausente, inválido ou expirado, ou token válido de uma conta que não existe mais ou que trocou a senha */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Muitas requisições. Tente novamente em instantes. Limite: 100 requisições por minuto por IP. */
             429: {
                 headers: {
                     [name: string]: unknown;
