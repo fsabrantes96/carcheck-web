@@ -1383,3 +1383,102 @@ export function respondAdminAction(
   });
   return { handler, requests };
 }
+
+export type PersonalData = Schemas['PersonalDataResponseDto'];
+export type SavePersonalDataBody = Schemas['SavePersonalDataDto'];
+export type Phone = Schemas['PhoneResponseDto'];
+export type RequestPhoneCodeBody = Schemas['RequestPhoneCodeDto'];
+export type ConfirmPhoneBody = Schemas['ConfirmPhoneDto'];
+
+/** A resposta fixa, ou uma função que decide por requisição. */
+type AccountRespond<T> = T | (() => T | Response | Promise<T | Response>);
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+/** GET que responde com no-store e conta as chamadas. */
+function respondPrivate<T extends PersonalData | Phone>(
+  path: keyof paths,
+  respond: AccountRespond<T>,
+) {
+  let calls = 0;
+  const handler = http.get(`${API_URL}${path}`, async () => {
+    calls += 1;
+    const result = typeof respond === 'function' ? await respond() : respond;
+    return result instanceof Response
+      ? result
+      : HttpResponse.json<PersonalData | Phone>(result, { headers: NO_STORE });
+  });
+  return { handler, calls: () => calls };
+}
+
+/** GET /auth/personal-data; sem `respond`, a conta não salvou nada. */
+export function respondPersonalData(
+  respond: AccountRespond<PersonalData> = { cpfMasked: null, birthDate: null },
+) {
+  return respondPrivate('/auth/personal-data', respond);
+}
+
+/** GET /auth/phone; sem `respond`, não há celular confirmado. */
+export function respondPhone(
+  respond: AccountRespond<Phone> = { phoneMasked: null },
+) {
+  return respondPrivate('/auth/phone', respond);
+}
+
+/**
+ * POST /auth/personal-data; guarda o corpo de cada requisição. `respond` é o
+ * que foi salvo (201), ou uma função que pode devolver uma Response pronta
+ * (erro) ou esperar (delay).
+ */
+export function respondSavePersonalData(
+  respond: AccountRespond<PersonalData> = {
+    cpfMasked: '***.***.***-25',
+    birthDate: '1990-05-20',
+  },
+) {
+  const requests: SavePersonalDataBody[] = [];
+  const handler = http.post<
+    never,
+    SavePersonalDataBody,
+    PersonalData | ErrorResponse
+  >(`${API_URL}/auth/personal-data`, async ({ request }) => {
+    requests.push(await request.json());
+    const result = typeof respond === 'function' ? await respond() : respond;
+    return result instanceof Response
+      ? result
+      : HttpResponse.json(result, { status: 201, headers: NO_STORE });
+  });
+  return { handler, requests };
+}
+
+/**
+ * POST /auth/phone/request; guarda o corpo de cada requisição. `respond` pode
+ * devolver uma Response pronta (erro), `undefined` para o 204, ou esperar.
+ */
+export function respondRequestPhoneCode(
+  respond: NoContentRespond = () => undefined,
+) {
+  return respondNoContent<RequestPhoneCodeBody>('/auth/phone/request', respond);
+}
+
+/**
+ * POST /auth/phone/confirm; guarda o corpo de cada requisição. `respond` é o
+ * celular confirmado (200), ou uma função que pode devolver uma Response pronta
+ * (erro) ou esperar (delay).
+ */
+export function respondConfirmPhone(
+  respond: AccountRespond<Phone> = { phoneMasked: '(15) *****-1234' },
+) {
+  const requests: ConfirmPhoneBody[] = [];
+  const handler = http.post<never, ConfirmPhoneBody, Phone | ErrorResponse>(
+    `${API_URL}/auth/phone/confirm`,
+    async ({ request }) => {
+      requests.push(await request.json());
+      const result = typeof respond === 'function' ? await respond() : respond;
+      return result instanceof Response
+        ? result
+        : HttpResponse.json(result, { headers: NO_STORE });
+    },
+  );
+  return { handler, requests };
+}
